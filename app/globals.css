@@ -50,14 +50,151 @@ body {
     animation: arko-hero-enter 500ms ease-out both;
 }
 
+.arko-hero-notes {
+    position: relative;
+    width: min(100%, 28rem);
+    height: 8rem;
+    margin-bottom: 2.75rem;
+}
+
+.arko-hero-note-slot {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transition: translate 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.arko-hero-note-slot--left {
+    transform: translate(-8.25rem, 5.125rem);
+}
+
+.arko-hero-note-slot--center {
+    transform: translate(0, 3.125rem);
+}
+
+.arko-hero-note-slot--right {
+    transform: translate(8.25rem, 5.5rem);
+}
+
+.arko-hero-note-motion {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.arko-hero-note {
+    --arko-note-border: color-mix(in oklch, var(--border), var(--foreground) 8%);
+    position: absolute;
+    display: grid;
+    width: 3.5rem;
+    height: 3.5rem;
+    place-items: center;
+    border: 1.5px solid var(--arko-note-border);
+    color: var(--foreground);
+    transform: translate(-50%, -50%) rotate(var(--arko-note-rotation));
+    background: var(--background);
+    box-shadow: var(--shadow-sm);
+    transition:
+        transform 300ms cubic-bezier(0.34, 1.2, 0.64, 1),
+        border-color 200ms ease,
+        box-shadow 200ms ease;
+}
+
+.arko-hero-note:hover {
+    --arko-note-border: var(--foreground);
+    z-index: 2;
+    transform: translate(-50%, -50%) rotate(var(--arko-note-rotation)) scale(1.1);
+    box-shadow: var(--shadow-md);
+}
+
+.arko-hero-note-label {
+    position: absolute;
+    bottom: calc(100% + 0.625rem);
+    left: 0.125rem;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    transition: color 200ms ease;
+}
+
+.arko-hero-note:hover .arko-hero-note-label {
+    color: var(--foreground);
+}
+
+.arko-hero-note-handle {
+    position: absolute;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: 1.5px solid var(--arko-note-border);
+    border-radius: 999px;
+    background: var(--background);
+    transition: border-color 200ms ease;
+}
+
+.arko-hero-note-handle--top-left {
+    top: -0.3125rem;
+    left: -0.3125rem;
+}
+
+.arko-hero-note-handle--top-right {
+    top: -0.3125rem;
+    right: -0.3125rem;
+}
+
+.arko-hero-note-handle--bottom-left {
+    bottom: -0.3125rem;
+    left: -0.3125rem;
+}
+
+.arko-hero-note-handle--bottom-right {
+    right: -0.3125rem;
+    bottom: -0.3125rem;
+}
+
+@media (pointer: fine) {
+    .arko-home-cursor,
+    .arko-home-cursor a[href],
+    .arko-home-cursor button,
+    .arko-home-cursor [role="button"] {
+        cursor:
+            url("/arko-cursor.svg") 4 4,
+            auto;
+    }
+}
+
+@media (max-width: 639px) {
+    .arko-hero-notes {
+        width: 20rem;
+        max-width: 100%;
+        transform: scale(0.88);
+        transform-origin: 50% 100%;
+    }
+
+    .arko-hero-note-slot--left {
+        transform: translate(-7rem, 5.125rem);
+    }
+
+    .arko-hero-note-slot--right {
+        transform: translate(7rem, 5.5rem);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .arko-edge-flow {
         animation: none;
     }
 
     .arko-ambient-orb,
-    .arko-hero-enter {
+    .arko-hero-enter,
+    .arko-hero-note-slot {
         animation: none;
+        transition: none;
+    }
+
+    .arko-hero-note {
+        transition: none;
     }
 }
 

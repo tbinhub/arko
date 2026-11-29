@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Boxes, Braces, GitBranch, LayoutTemplate } from "lucide-react";
+import { LayoutTemplate } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,12 +13,13 @@ import {
 import { cn } from "@/lib/utils";
 import { CreateDiagramButton } from "@/features/workspace/components/create-diagram-button";
 import { DiagramPreview } from "@/features/workspace/components/diagram-preview";
+import { HeroDiagramNotes } from "@/features/workspace/components/hero-diagram-notes";
 import { WorkflowTemplatePreview } from "@/features/workspace/components/workflow-template-preview";
 
 export function WorkspaceHome() {
     return (
-        <main className="min-h-dvh overflow-hidden bg-background">
-            <header className="relative z-20 border-b bg-background/90 backdrop-blur-xl">
+        <main className="arko-home-cursor min-h-dvh overflow-hidden bg-background">
+            <header className="absolute inset-x-0 top-0 z-20">
                 <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
                     <BrandMark className="gap-2.5 [&_img]:size-7 [&_span]:text-lg" />
                     <CreateDiagramButton
@@ -44,33 +45,8 @@ export function WorkspaceHome() {
                     className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[36rem] bg-[radial-gradient(color-mix(in_oklch,var(--border),transparent_38%)_1px,transparent_1px)] bg-size-[24px_24px] opacity-60 mask-[linear-gradient(to_bottom,black,transparent_90%)]"
                 />
                 <div className="arko-hero-enter mx-auto flex max-w-6xl flex-col items-center text-center">
-                    <div
-                        aria-hidden="true"
-                        className="relative mb-9 h-28 w-full max-w-md sm:mb-11 sm:h-32"
-                    >
-                        <svg
-                            className="absolute inset-0 size-full text-border"
-                            viewBox="0 0 440 128"
-                            fill="none"
-                        >
-                            <path d="M104 77C142 77 145 43 184 43H206" stroke="currentColor" />
-                            <path d="M234 43H257C296 43 298 77 336 77" stroke="currentColor" />
-                            <path d="M220 57V96" stroke="currentColor" />
-                        </svg>
-                        <div className="absolute top-11 left-[9%] grid size-16 -rotate-6 place-items-center rounded-xl border bg-background shadow-sm sm:left-[12%]">
-                            <Braces className="size-6 text-primary" strokeWidth={1.7} />
-                        </div>
-                        <div className="absolute top-0 left-1/2 grid size-16 -translate-x-1/2 rotate-3 place-items-center rounded-xl border bg-background shadow-sm">
-                            <GitBranch className="size-6" strokeWidth={1.7} />
-                        </div>
-                        <div className="absolute top-11 right-[9%] grid size-16 rotate-6 place-items-center rounded-xl border bg-background shadow-sm sm:right-[12%]">
-                            <Boxes className="size-6 text-chart-2" strokeWidth={1.7} />
-                        </div>
-                    </div>
+                    <HeroDiagramNotes />
 
-                    <p className="font-mono text-[0.6875rem] font-medium tracking-[0.22em] text-muted-foreground uppercase sm:text-xs">
-                        Architecture · Systems · Workflows
-                    </p>
                     <h1 className="mt-5 max-w-5xl text-5xl leading-[0.95] font-medium tracking-[-0.055em] text-balance sm:text-6xl lg:text-[5.25rem]">
                         <span className="block">Visualize systems.</span>
                         <span className="block text-primary">Simplify complexity.</span>
@@ -89,7 +65,7 @@ export function WorkspaceHome() {
                                 "h-11 rounded-full px-6 shadow-none",
                             )}
                         >
-                            Browse templates
+                            Explore templates
                         </Link>
                     </div>
                 </div>
@@ -105,7 +81,7 @@ export function WorkspaceHome() {
                             </h2>
                         </div>
                         <p className="max-w-md text-sm leading-6 text-muted-foreground sm:text-right">
-                            Begin with a clean canvas or explore a structured workflow template.
+                            Start with a canvas or explore a workflow template.
                         </p>
                     </div>
 
