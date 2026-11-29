@@ -12,6 +12,7 @@ type CreateDiagramButtonProps = {
     children?: React.ReactNode;
     variant?: "default" | "outline" | "ghost";
     className?: string;
+    showIcon?: boolean;
 };
 
 export function CreateDiagramButton({
@@ -19,6 +20,7 @@ export function CreateDiagramButton({
     children = "New diagram",
     variant = "default",
     className,
+    showIcon = true,
 }: CreateDiagramButtonProps) {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
@@ -39,7 +41,7 @@ export function CreateDiagramButton({
             disabled={isPending}
             onClick={createDiagram}
         >
-            <Plus />
+            {showIcon && <Plus />}
             {isPending ? "Creating…" : children}
         </Button>
     );
