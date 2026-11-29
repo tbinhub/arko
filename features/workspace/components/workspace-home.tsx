@@ -31,7 +31,7 @@ export function WorkspaceHome() {
                 </div>
             </header>
 
-            <section className="relative isolate overflow-hidden border-b px-4 pt-14 pb-20 sm:px-6 sm:pt-16 sm:pb-24 lg:pt-20 lg:pb-28">
+            <section className="relative isolate overflow-hidden px-4 pt-14 pb-16 sm:px-6 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24">
                 <div
                     aria-hidden="true"
                     className="arko-ambient-orb pointer-events-none absolute top-8 -left-52 -z-10 size-[32rem] rounded-full bg-primary/8 blur-3xl"
@@ -71,7 +71,7 @@ export function WorkspaceHome() {
                 </div>
             </section>
 
-            <section className="px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
+            <section className="px-4 pt-12 pb-16 sm:px-6 sm:pt-14 sm:pb-20 lg:pt-16 lg:pb-24">
                 <div className="mx-auto max-w-6xl">
                     <div className="mb-9 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                         <div className="max-w-xl">
@@ -135,7 +135,7 @@ export function WorkspaceHome() {
 
             <section
                 id="templates"
-                className="relative isolate scroll-mt-6 overflow-hidden border-t bg-muted/20 px-4 py-16 sm:px-6 sm:py-20"
+                className="relative isolate scroll-mt-6 overflow-hidden bg-muted/20 px-4 py-16 sm:px-6 sm:py-20"
             >
                 <div
                     aria-hidden="true"
