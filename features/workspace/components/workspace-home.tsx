@@ -160,8 +160,8 @@ export function WorkspaceHome() {
                             </EmptyMedia>
                             <EmptyTitle>Template library is coming next</EmptyTitle>
                             <EmptyDescription>
-                                For now, start with a blank canvas. Curated Arko workflows will
-                                appear here as they are ready.
+                                Start with a blank canvas. Curated Arko workflows will appear here
+                                as they are ready.
                             </EmptyDescription>
                         </EmptyHeader>
                         <CreateDiagramButton variant="outline" className="h-10">
