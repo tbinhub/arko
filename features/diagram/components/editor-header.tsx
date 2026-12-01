@@ -6,14 +6,14 @@ import { useState } from "react";
 import { useReactFlow } from "@xyflow/react";
 import { BrandMark } from "@/components/brand-mark";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { layoutDiagram } from "@/features/diagram/lib/auto-layout";
 import type { ArchitectureEdge, ArchitectureNode } from "@/features/diagram/model/types";
 import { Separator } from "@/components/ui/separator";
+import { DiagramSwitcher } from "@/features/projects/components/diagram-switcher";
 
-export function EditorHeader() {
+export function EditorHeader({ projectId, diagramId }: { projectId: string; diagramId: string }) {
     const title = useDiagramStore((state) => state.document.title);
     const setTitle = useDiagramStore((state) => state.setTitle);
     const undo = useDiagramStore((state) => state.undo);
@@ -44,11 +44,11 @@ export function EditorHeader() {
                 <BrandMark compact className="p-1 hover:bg-muted" />
 
                 <Separator orientation="vertical" className="mx-1 h-6! w-px! shrink-0 bg-border" />
-                <Input
-                    value={title}
-                    onInput={(event) => setTitle(event.currentTarget.value)}
-                    aria-label="Software workflow title"
-                    className="hidden h-8 max-w-56 border-transparent bg-transparent px-2 font-medium shadow-none hover:border-border focus-visible:border-border sm:block"
+                <DiagramSwitcher
+                    projectId={projectId}
+                    diagramId={diagramId}
+                    currentTitle={title}
+                    onRename={setTitle}
                 />
             </div>
             <div className="flex items-center gap-1">
@@ -112,7 +112,7 @@ export function EditorHeader() {
                     <Download className="size-4.5" />
                     Export
                 </Button>
-                <Link href="/" className={buttonVariants({ size: "default" })}>
+                <Link href="/projects" className={buttonVariants({ size: "default" })}>
                     Done
                 </Link>
             </div>

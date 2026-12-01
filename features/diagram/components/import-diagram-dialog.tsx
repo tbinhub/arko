@@ -40,14 +40,14 @@ export function ImportDiagramDialog({ open, onOpenChange, onImport }: ImportDiag
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Import an Arko diagram</DialogTitle>
                     <DialogDescription>
                         Select a versioned Arko JSON document to replace the current canvas.
                     </DialogDescription>
                 </DialogHeader>
-                <Field>
+                <Field className="gap-3">
                     <FieldLabel
                         htmlFor="diagram-file"
                         className="flex min-h-36 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/30 p-6 text-center hover:bg-muted/50"

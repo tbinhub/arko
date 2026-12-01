@@ -13,7 +13,7 @@ export function BrandMark({ className, compact = false }: BrandMarkProps) {
             href="/"
             aria-label="Arko home"
             className={cn(
-                "flex w-fit items-center gap-2 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                "flex w-fit items-center gap-2 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring",
                 className,
             )}
         >

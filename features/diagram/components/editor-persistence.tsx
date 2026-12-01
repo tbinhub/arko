@@ -1,28 +1,28 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { readLocalDocument, writeLocalDocument } from "@/features/diagram/lib/document-repository";
+import { saveDiagram } from "@/features/projects/lib/project-repository";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 
-export function EditorPersistence() {
+export function EditorPersistence({ projectId }: { projectId: string }) {
     const document = useDiagramStore((state) => state.document);
-    const loadDocument = useDiagramStore((state) => state.loadDocument);
-    const initialId = useRef(document.id);
-    const isHydrated = useRef(false);
+    const latestDocument = useRef(document);
 
     useEffect(() => {
-        if (!isHydrated.current) {
-            const savedDocument = readLocalDocument(initialId.current);
-            isHydrated.current = true;
-            if (savedDocument) {
-                loadDocument(savedDocument);
-                return;
-            }
-        }
+        latestDocument.current = document;
+    }, [document]);
 
-        const timeout = window.setTimeout(() => writeLocalDocument(document), 250);
+    useEffect(() => {
+        const timeout = window.setTimeout(() => void saveDiagram(projectId, document), 250);
         return () => window.clearTimeout(timeout);
-    }, [document, loadDocument]);
+    }, [document, projectId]);
+
+    useEffect(
+        () => () => {
+            void saveDiagram(projectId, latestDocument.current);
+        },
+        [projectId],
+    );
 
     return null;
 }

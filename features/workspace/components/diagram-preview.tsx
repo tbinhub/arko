@@ -1,7 +1,8 @@
 import { cn } from "@/lib/utils";
-import type { WorkspaceTemplate } from "@/features/workspace/model/workspace-data";
 
-const accentClasses: Record<WorkspaceTemplate["accent"], string> = {
+type PreviewAccent = "emerald" | "blue" | "violet" | "amber";
+
+const accentClasses: Record<PreviewAccent, string> = {
     emerald: "bg-emerald-500",
     blue: "bg-blue-500",
     violet: "bg-violet-500",
@@ -9,7 +10,7 @@ const accentClasses: Record<WorkspaceTemplate["accent"], string> = {
 };
 
 type DiagramPreviewProps = {
-    accent: WorkspaceTemplate["accent"];
+    accent: PreviewAccent;
     density?: "empty" | "simple" | "dense";
 };
 

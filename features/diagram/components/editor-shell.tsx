@@ -43,14 +43,20 @@ function EditorKeyboardShortcuts({ children }: { children: ReactNode }) {
     return children;
 }
 
-export function EditorShell({ initialDocument }: { initialDocument: DiagramDocument }) {
+export function EditorShell({
+    projectId,
+    initialDocument,
+}: {
+    projectId: string;
+    initialDocument: DiagramDocument;
+}) {
     return (
         <DiagramStoreProvider initialDocument={initialDocument}>
             <ReactFlowProvider>
                 <EditorKeyboardShortcuts>
-                    <EditorPersistence />
+                    <EditorPersistence projectId={projectId} />
                     <main className="flex h-dvh flex-col overflow-hidden bg-background">
-                        <EditorHeader />
+                        <EditorHeader projectId={projectId} diagramId={initialDocument.id} />
                         <div className="flex min-h-0 flex-1">
                             <DiagramCanvas />
                         </div>
