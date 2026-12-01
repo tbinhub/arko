@@ -4,7 +4,6 @@ import {
     Background,
     BackgroundVariant,
     ConnectionMode,
-    Controls,
     MarkerType,
     ReactFlow,
     SelectionMode,
@@ -103,7 +102,6 @@ export function DiagramCanvas() {
                     size={1.2}
                     color="var(--border)"
                 />
-                <Controls position="bottom-left" showInteractive={false} />
             </ReactFlow>
         </div>
     );
