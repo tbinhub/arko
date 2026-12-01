@@ -3,6 +3,7 @@ import { LayoutTemplate } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Reveal } from "@/components/motion/reveal";
 import {
     Empty,
     EmptyDescription,
@@ -18,7 +19,7 @@ import { WorkflowTemplatePreview } from "@/features/workspace/components/workflo
 
 export function WorkspaceHome() {
     return (
-        <main className="arko-home-cursor min-h-dvh overflow-hidden bg-background">
+        <main className="min-h-dvh overflow-hidden bg-background">
             <header className="absolute inset-x-0 top-0 z-20">
                 <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
                     <BrandMark className="gap-2.5 [&_img]:size-7 [&_span]:text-lg" />
@@ -31,7 +32,7 @@ export function WorkspaceHome() {
                 </div>
             </header>
 
-            <section className="relative isolate overflow-hidden px-4 pt-14 pb-16 sm:px-6 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24">
+            <section className="relative isolate flex min-h-svh items-center overflow-hidden px-4 pt-20 pb-16 sm:px-6 sm:pt-24 sm:pb-20 lg:pt-24 lg:pb-24">
                 <div
                     aria-hidden="true"
                     className="arko-ambient-orb pointer-events-none absolute top-8 -left-52 -z-10 size-[32rem] rounded-full bg-primary/8 blur-3xl"
@@ -44,10 +45,10 @@ export function WorkspaceHome() {
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[36rem] bg-[radial-gradient(color-mix(in_oklch,var(--border),transparent_38%)_1px,transparent_1px)] bg-size-[24px_24px] opacity-60 mask-[linear-gradient(to_bottom,black,transparent_90%)]"
                 />
-                <div className="arko-hero-enter mx-auto flex max-w-6xl flex-col items-center text-center">
+                <Reveal className="mx-auto flex max-w-6xl flex-col items-center text-center">
                     <HeroDiagramNotes />
 
-                    <h1 className="mt-5 max-w-5xl text-5xl leading-[0.95] font-medium tracking-[-0.055em] text-balance sm:text-6xl lg:text-[5.25rem]">
+                    <h1 className="mt-5 max-w-5xl text-5xl leading-[0.95] font-medium tracking-[-0.04em] text-balance sm:text-6xl lg:text-[5.25rem]">
                         <span className="block">Visualize systems.</span>
                         <span className="block text-primary">Simplify complexity.</span>
                     </h1>
@@ -68,12 +69,12 @@ export function WorkspaceHome() {
                             Explore templates
                         </Link>
                     </div>
-                </div>
+                </Reveal>
             </section>
 
             <section className="px-4 pt-12 pb-16 sm:px-6 sm:pt-14 sm:pb-20 lg:pt-16 lg:pb-24">
                 <div className="mx-auto max-w-6xl">
-                    <div className="mb-9 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                    <Reveal className="mb-9 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                         <div className="max-w-xl">
                             <p className="text-sm font-medium text-primary">Start creating</p>
                             <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -83,52 +84,56 @@ export function WorkspaceHome() {
                         <p className="max-w-md text-sm leading-6 text-muted-foreground sm:text-right">
                             Start with a canvas or explore a workflow template.
                         </p>
-                    </div>
+                    </Reveal>
 
                     <div className="grid gap-5 lg:grid-cols-[1.35fr_0.65fr]">
-                        <Card className="group gap-0 overflow-hidden py-0 shadow-none transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-primary/35 hover:shadow-lg">
-                            <div className="h-52 border-b bg-muted/20 sm:h-64">
-                                <DiagramPreview accent="emerald" density="empty" />
-                            </div>
-                            <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
-                                <div>
-                                    <h3 className="font-heading text-xl font-semibold tracking-tight">
-                                        Create a new canvas
-                                    </h3>
-                                    <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                                        Start with an open canvas and shape the system your way.
-                                    </p>
-                                </div>
-                                <CreateDiagramButton
-                                    variant="outline"
-                                    className="h-10 rounded-full shadow-none sm:shrink-0"
-                                >
-                                    Create canvas
-                                </CreateDiagramButton>
-                            </CardContent>
-                        </Card>
-
-                        <Link
-                            href="#templates"
-                            className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                        >
-                            <Card className="h-full gap-0 overflow-hidden py-0 shadow-none transition-[transform,border-color,box-shadow] duration-200 group-hover:-translate-y-1 group-hover:border-chart-2/35 group-hover:shadow-lg">
+                        <Reveal>
+                            <Card className="group gap-0 overflow-hidden py-0 shadow-none transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:border-primary/35 hover:shadow-lg">
                                 <div className="h-52 border-b bg-muted/20 sm:h-64">
-                                    <WorkflowTemplatePreview />
+                                    <DiagramPreview accent="emerald" density="empty" />
                                 </div>
-                                <CardContent className="flex items-end justify-between gap-4 p-5 sm:p-6">
+                                <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
                                     <div>
                                         <h3 className="font-heading text-xl font-semibold tracking-tight">
-                                            Workflow templates
+                                            Create a new canvas
                                         </h3>
                                         <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                                            Start from a template workflow.
+                                            Start with an open canvas and shape the system your way.
                                         </p>
                                     </div>
-                                    <LayoutTemplate className="mb-1 size-5 shrink-0 text-primary" />
+                                    <CreateDiagramButton
+                                        variant="outline"
+                                        className="h-10 rounded-full shadow-none sm:shrink-0"
+                                    >
+                                        Create canvas
+                                    </CreateDiagramButton>
                                 </CardContent>
                             </Card>
-                        </Link>
+                        </Reveal>
+
+                        <Reveal delay={0.08}>
+                            <Link
+                                href="#templates"
+                                className="group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                            >
+                                <Card className="h-full gap-0 overflow-hidden py-0 shadow-none transition-[transform,border-color,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:border-chart-2/35 group-hover:shadow-lg">
+                                    <div className="h-52 border-b bg-muted/20 sm:h-64">
+                                        <WorkflowTemplatePreview />
+                                    </div>
+                                    <CardContent className="flex items-end justify-between gap-4 p-5 sm:p-6">
+                                        <div>
+                                            <h3 className="font-heading text-xl font-semibold tracking-tight">
+                                                Workflow templates
+                                            </h3>
+                                            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
+                                                Start from a template workflow.
+                                            </p>
+                                        </div>
+                                        <LayoutTemplate className="mb-1 size-5 shrink-0 text-primary" />
+                                    </CardContent>
+                                </Card>
+                            </Link>
+                        </Reveal>
                     </div>
                 </div>
             </section>
@@ -142,7 +147,7 @@ export function WorkspaceHome() {
                     className="pointer-events-none absolute -right-48 -bottom-56 -z-10 size-[34rem] rounded-full bg-primary/8 blur-3xl"
                 />
                 <div className="mx-auto max-w-6xl">
-                    <div className="max-w-xl">
+                    <Reveal className="max-w-xl">
                         <p className="text-sm font-medium text-primary">Arko library</p>
                         <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
                             Workflow templates
@@ -151,23 +156,25 @@ export function WorkspaceHome() {
                             Start with a template architecture, system design, and workflow
                             diagrams.
                         </p>
-                    </div>
+                    </Reveal>
 
-                    <Empty className="mt-8 min-h-64 border bg-background shadow-none">
-                        <EmptyHeader>
-                            <EmptyMedia variant="icon" className="bg-primary/10 text-primary">
-                                <LayoutTemplate />
-                            </EmptyMedia>
-                            <EmptyTitle>Template library is coming next</EmptyTitle>
-                            <EmptyDescription>
-                                Start with a blank canvas. Curated Arko workflows will appear here
-                                as they are ready.
-                            </EmptyDescription>
-                        </EmptyHeader>
-                        <CreateDiagramButton variant="outline" className="h-10">
-                            Create canvas
-                        </CreateDiagramButton>
-                    </Empty>
+                    <Reveal delay={0.08}>
+                        <Empty className="mt-8 min-h-64 border bg-background shadow-none">
+                            <EmptyHeader>
+                                <EmptyMedia variant="icon" className="bg-primary/10 text-primary">
+                                    <LayoutTemplate />
+                                </EmptyMedia>
+                                <EmptyTitle>Template library is coming next</EmptyTitle>
+                                <EmptyDescription>
+                                    Start with a blank canvas. Curated Arko workflows will appear
+                                    here as they are ready.
+                                </EmptyDescription>
+                            </EmptyHeader>
+                            <CreateDiagramButton variant="outline" className="h-10">
+                                Create canvas
+                            </CreateDiagramButton>
+                        </Empty>
+                    </Reveal>
                 </div>
             </section>
         </main>
