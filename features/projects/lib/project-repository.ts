@@ -1,0 +1,181 @@
+import type { DiagramDocument } from "@/features/diagram/model/types";
+import { createDiagramDocument } from "@/features/diagram/model/templates";
+import { arkoDatabase } from "./arko-database";
+import {
+    projectSchemaVersion,
+    type DiagramRecord,
+    type Project,
+    type ProjectSummary,
+} from "@/features/projects/model/types";
+
+function now() {
+    return new Date().toISOString();
+}
+
+function diagramRecord(projectId: string, document: DiagramDocument): DiagramRecord {
+    return { ...document, projectId };
+}
+
+export function toDiagramDocument(record: DiagramRecord): DiagramDocument {
+    const { projectId, ...document } = record;
+    void projectId;
+    return document;
+}
+
+export async function createProject(name = "Untitled project") {
+    const projectId = crypto.randomUUID();
+    const diagramId = crypto.randomUUID();
+    const timestamp = now();
+    const project: Project = {
+        schemaVersion: projectSchemaVersion,
+        id: projectId,
+        name,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        lastOpenedDiagramId: diagramId,
+    };
+    const document = {
+        ...createDiagramDocument(diagramId),
+        title: "Untitled diagram",
+    };
+
+    await arkoDatabase.transaction("rw", arkoDatabase.projects, arkoDatabase.diagrams, async () => {
+        await arkoDatabase.projects.add(project);
+        await arkoDatabase.diagrams.add(diagramRecord(projectId, document));
+    });
+
+    return { project, document };
+}
+
+export async function createDiagram(projectId: string) {
+    const project = await arkoDatabase.projects.get(projectId);
+    if (!project) throw new Error("Project not found.");
+
+    const count = await arkoDatabase.diagrams.where("projectId").equals(projectId).count();
+    const diagramId = crypto.randomUUID();
+    const timestamp = now();
+    const document = {
+        ...createDiagramDocument(diagramId),
+        title: `Diagram ${count + 1}`,
+    };
+
+    await arkoDatabase.transaction("rw", arkoDatabase.projects, arkoDatabase.diagrams, async () => {
+        await arkoDatabase.diagrams.add(diagramRecord(projectId, document));
+        await arkoDatabase.projects.update(projectId, {
+            updatedAt: timestamp,
+            lastOpenedDiagramId: diagramId,
+        });
+    });
+
+    return document;
+}
+
+export async function saveDiagram(projectId: string, document: DiagramDocument) {
+    const timestamp = now();
+    const nextDocument = { ...document, updatedAt: timestamp };
+
+    await arkoDatabase.transaction("rw", arkoDatabase.projects, arkoDatabase.diagrams, async () => {
+        await arkoDatabase.diagrams.put(diagramRecord(projectId, nextDocument));
+        await arkoDatabase.projects.update(projectId, {
+            updatedAt: timestamp,
+            lastOpenedDiagramId: document.id,
+        });
+    });
+}
+
+export async function markDiagramOpened(projectId: string, diagramId: string) {
+    await arkoDatabase.projects.update(projectId, {
+        lastOpenedDiagramId: diagramId,
+        updatedAt: now(),
+    });
+}
+
+export async function renameProject(projectId: string, name: string) {
+    await arkoDatabase.projects.update(projectId, { name: name.trim(), updatedAt: now() });
+}
+
+export async function renameDiagram(diagramId: string, title: string) {
+    const diagram = await arkoDatabase.diagrams.get(diagramId);
+    if (!diagram) throw new Error("Diagram not found.");
+
+    const timestamp = now();
+    await arkoDatabase.transaction("rw", arkoDatabase.projects, arkoDatabase.diagrams, async () => {
+        await arkoDatabase.diagrams.update(diagramId, {
+            title: title.trim(),
+            updatedAt: timestamp,
+        });
+        await arkoDatabase.projects.update(diagram.projectId, { updatedAt: timestamp });
+    });
+}
+
+export async function duplicateProject(projectId: string) {
+    const source = await arkoDatabase.projects.get(projectId);
+    const diagrams = await arkoDatabase.diagrams.where("projectId").equals(projectId).toArray();
+    if (!source) throw new Error("Project not found.");
+
+    const nextProjectId = crypto.randomUUID();
+    const timestamp = now();
+    const idMap = new Map(diagrams.map((diagram) => [diagram.id, crypto.randomUUID()]));
+    const copies = diagrams.map((diagram) => ({
+        ...diagram,
+        id: idMap.get(diagram.id)!,
+        projectId: nextProjectId,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+    }));
+    const project: Project = {
+        ...source,
+        id: nextProjectId,
+        name: `${source.name} copy`,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        lastOpenedDiagramId: source.lastOpenedDiagramId
+            ? (idMap.get(source.lastOpenedDiagramId) ?? copies[0]?.id ?? null)
+            : (copies[0]?.id ?? null),
+    };
+
+    await arkoDatabase.transaction("rw", arkoDatabase.projects, arkoDatabase.diagrams, async () => {
+        await arkoDatabase.projects.add(project);
+        if (copies.length) await arkoDatabase.diagrams.bulkAdd(copies);
+    });
+
+    return project;
+}
+
+export async function deleteProject(projectId: string) {
+    await arkoDatabase.transaction("rw", arkoDatabase.projects, arkoDatabase.diagrams, async () => {
+        await arkoDatabase.diagrams.where("projectId").equals(projectId).delete();
+        await arkoDatabase.projects.delete(projectId);
+    });
+}
+
+export async function getProjectSummaries(): Promise<ProjectSummary[]> {
+    const [projects, diagrams] = await Promise.all([
+        arkoDatabase.projects.orderBy("updatedAt").reverse().toArray(),
+        arkoDatabase.diagrams.toArray(),
+    ]);
+
+    return projects.map((project) => {
+        const projectDiagrams = diagrams
+            .filter((diagram) => diagram.projectId === project.id)
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+        return {
+            ...project,
+            diagramCount: projectDiagrams.length,
+            previewDiagram: projectDiagrams[0] ?? null,
+        };
+    });
+}
+
+export function getProject(projectId: string) {
+    return arkoDatabase.projects.get(projectId);
+}
+
+export function getDiagram(diagramId: string) {
+    return arkoDatabase.diagrams.get(diagramId);
+}
+
+export function getProjectDiagrams(projectId: string) {
+    return arkoDatabase.diagrams.where("projectId").equals(projectId).sortBy("updatedAt");
+}
