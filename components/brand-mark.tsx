@@ -13,11 +13,18 @@ export function BrandMark({ className, compact = false }: BrandMarkProps) {
             href="/"
             aria-label="Arko home"
             className={cn(
-                "flex w-fit items-center gap-2 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring",
+                "arko-brand-mark flex w-fit items-center gap-2 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring",
                 className,
             )}
         >
-            <Image src="/icon.svg" alt="" width={28} height={28} priority />
+            <Image
+                src="/icon.svg"
+                alt=""
+                width={28}
+                height={28}
+                priority
+                className="arko-brand-icon"
+            />
             {!compact && <span className="text-base font-semibold tracking-tight">Arko</span>}
         </Link>
     );

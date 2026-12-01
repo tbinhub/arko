@@ -32,6 +32,22 @@ body {
     }
 }
 
+@keyframes arko-brand-wiggle {
+    0%,
+    100% {
+        transform: rotate(0deg) translateY(0);
+    }
+    25% {
+        transform: rotate(-10deg) translateY(-1px);
+    }
+    55% {
+        transform: rotate(8deg) translateY(0);
+    }
+    80% {
+        transform: rotate(-4deg) translateY(-0.5px);
+    }
+}
+
 .arko-edge-flow {
     stroke-dasharray: 8 5;
     animation: arko-edge-flow 1s linear infinite;
@@ -48,6 +64,22 @@ body {
 
 .arko-hero-enter {
     animation: arko-hero-enter 500ms ease-out both;
+}
+
+.arko-brand-icon {
+    transform-origin: center;
+}
+
+.arko-brand-mark:hover .arko-brand-icon,
+.arko-brand-mark:focus-visible .arko-brand-icon {
+    animation: arko-brand-wiggle 420ms cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .arko-brand-mark:hover .arko-brand-icon,
+    .arko-brand-mark:focus-visible .arko-brand-icon {
+        animation: none;
+    }
 }
 
 .arko-hero-notes {
