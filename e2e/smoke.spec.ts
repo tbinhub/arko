@@ -19,7 +19,7 @@ test("exposes application metadata", async ({ page, request }) => {
     await page.goto("/");
 
     await expect(page).toHaveTitle("Workspace | Arko");
-    await expect(page.getByRole("heading", { name: "Software Workflow" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Visualize systems/ })).toBeVisible();
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
         "content",
         "Create workflows, software architecture, and system diagrams visually.",
@@ -34,27 +34,12 @@ test("exposes application metadata", async ({ page, request }) => {
     expect(imageResponse.headers()["content-type"]).toContain("image/png");
 });
 
-test("uses the collapsible workspace sidebar", async ({ page }) => {
+test("opens the local projects workspace", async ({ page }) => {
     await page.goto("/");
-
-    const sidebar = page.locator('[data-slot="sidebar"][data-state]');
-    await expect(sidebar).toHaveAttribute("data-state", "expanded");
-    await expect(sidebar.locator('img[src="/icon.svg"]')).toBeVisible();
-
-    const menuTriggers = page.locator('[data-slot="dropdown-menu-trigger"]');
-    const menuContent = page.locator('[data-slot="dropdown-menu-content"][data-open]');
-
-    await menuTriggers.first().click();
-    await expect(menuContent).toBeVisible();
-    expect(
-        await menuContent.evaluate((element) => element.getBoundingClientRect().width),
-    ).toBeGreaterThanOrEqual(224);
-    await page.keyboard.press("Escape");
-    await expect(page.locator('[data-slot="sidebar-footer"]')).toHaveCount(0);
-
-    await page.getByRole("main").getByRole("button", { name: "Toggle Sidebar" }).click();
-    await expect(sidebar).toHaveAttribute("data-state", "collapsed");
-    await expect(page.getByRole("button", { name: "Workspace", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Get Started" }).click();
+    await expect(page).toHaveURL("/projects");
+    await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+    await expect(page.getByText("Create your first project")).toBeVisible();
 });
 
 test("serves discovery metadata and a custom not-found page", async ({ page, request }) => {
@@ -72,10 +57,22 @@ test("serves discovery metadata and a custom not-found page", async ({ page, req
     await expect(page.getByRole("link", { name: "Back to home" })).toBeVisible();
 });
 
-test("opens the empty React Flow canvas", async ({ page }) => {
-    await page.goto("/editor/e2e-preview?template=blank");
+async function createProject(page: import("@playwright/test").Page, name: string) {
+    await page.goto("/projects");
+    await page.getByRole("button", { name: "New project" }).first().click();
+    await page.getByLabel("Project name").fill(name);
+    await page.getByRole("button", { name: "Create project" }).click();
+    await expect(page).toHaveURL(/\/projects\/[^/]+\/diagrams\/[^/]+/);
+}
 
-    await expect(page.getByLabel("Software workflow title")).toHaveValue("Software Workflow");
+function diagramSwitcher(page: import("@playwright/test").Page) {
+    return page.locator('header [data-slot="dropdown-menu-trigger"]:visible');
+}
+
+test("creates a project and opens the empty React Flow canvas", async ({ page }) => {
+    await createProject(page, "Commerce platform");
+
+    await expect(diagramSwitcher(page)).toContainText("Untitled diagram");
     await expect(page.locator(".react-flow")).toBeVisible();
     await expect(page.locator(".react-flow__node")).toHaveCount(0);
     await expect(page.locator(".react-flow__controls")).toBeVisible();
@@ -88,27 +85,30 @@ test("opens the empty React Flow canvas", async ({ page }) => {
     await expect(page.getByRole("menu")).toHaveCount(0);
 });
 
-test("restores locally saved diagram changes", async ({ page }) => {
-    const documentId = `persistence-${Date.now()}`;
-    await page.goto(`/editor/${documentId}?template=blank`);
-    await expect(page.locator(".react-flow__node")).toHaveCount(0);
+test("searches and switches between diagrams", async ({ page }) => {
+    await createProject(page, "Architecture workspace");
+    await diagramSwitcher(page).click();
+    await page.getByRole("menuitem", { name: "New diagram" }).click();
+    await expect(diagramSwitcher(page)).toContainText("Diagram 2");
+    await diagramSwitcher(page).click();
+    await page.locator('input[placeholder="Search diagrams…"]:visible').fill("Untitled");
+    await page.getByRole("menuitem", { name: /Untitled diagram/ }).click();
+    await expect(diagramSwitcher(page)).toContainText("Untitled diagram");
 
-    const title = page.getByLabel("Software workflow title");
-    await title.fill("Resilient commerce platform");
+    await diagramSwitcher(page).click();
+    await page.getByRole("menuitem", { name: /Untitled diagram/ }).hover();
+    await page.getByRole("button", { name: "Rename Untitled diagram" }).click();
+    await page.getByRole("textbox", { name: "Workflow name" }).fill("System context");
+    await page.getByRole("button", { name: "Save name" }).click();
+    await expect(diagramSwitcher(page)).toContainText("System context");
     await page.waitForTimeout(350);
-    await expect
-        .poll(() =>
-            page.evaluate((id) => window.localStorage.getItem(`arko:diagram:${id}`), documentId),
-        )
-        .toContain("Resilient commerce platform");
     await page.reload();
-
-    await expect(title).toHaveValue("Resilient commerce platform");
+    await expect(diagramSwitcher(page)).toContainText("System context");
 });
 
 test("keeps the editor usable on a mobile viewport", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`/editor/mobile-${Date.now()}?template=blank`);
+    await createProject(page, "Mobile workspace");
 
     await expect(page.locator(".react-flow")).toBeVisible();
     await expect(page.locator(".react-flow__node")).toHaveCount(0);
