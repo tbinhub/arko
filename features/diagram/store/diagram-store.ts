@@ -1,13 +1,7 @@
-import type { Connection, EdgeChangeset, NodeChangeset, Viewport, XYPosition } from "@xyflow/react";
+import type { Connection, EdgeChangeset, NodeChangeset, Viewport } from "@xyflow/react";
 import { nanoid } from "nanoid";
 import { createStore } from "zustand/vanilla";
-import { nodeCatalogByKind } from "@/features/diagram/model/catalog";
-import type {
-    ArchitectureEdge,
-    ArchitectureNode,
-    ArchitectureNodeKind,
-    DiagramDocument,
-} from "@/features/diagram/model/types";
+import type { DiagramDocument, DiagramEdge, DiagramNode } from "@/features/diagram/model/types";
 
 type GraphSnapshot = Pick<DiagramDocument, "nodes" | "edges">;
 
@@ -17,19 +11,14 @@ type DiagramEditorState = {
     selectedEdgeIds: string[];
     past: GraphSnapshot[];
     future: GraphSnapshot[];
-    onNodesChange: (changes: NodeChangeset<ArchitectureNode>) => void;
-    onEdgesChange: (changes: EdgeChangeset<ArchitectureEdge>) => void;
+    onNodesChange: (changes: NodeChangeset<DiagramNode>) => void;
+    onEdgesChange: (changes: EdgeChangeset<DiagramEdge>) => void;
     connect: (connection: Connection) => void;
-    addNode: (kind: ArchitectureNodeKind, position: XYPosition) => string;
-    updateNode: (nodeId: string, patch: Partial<ArchitectureNode["data"]>) => void;
-    updateEdge: (edgeId: string, patch: Partial<ArchitectureEdge["data"]>) => void;
     setSelection: (nodeIds: string[], edgeIds: string[]) => void;
     deleteSelection: () => void;
     beginTransaction: () => void;
     setTitle: (title: string) => void;
     setViewport: (viewport: Viewport) => void;
-    loadDocument: (document: DiagramDocument) => void;
-    setNodePositions: (positions: { id: string; position: XYPosition }[]) => void;
     undo: () => void;
     redo: () => void;
 };
@@ -98,82 +87,8 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                             target: connection.target,
                             sourceHandle: connection.sourceHandle,
                             targetHandle: connection.targetHandle,
-                            type: "architecture",
-                            data: { label: "", protocol: "HTTPS", animated: false },
                         },
                     ],
-                }),
-            }));
-        },
-
-        addNode: (kind, position) => {
-            const catalogItem = nodeCatalogByKind[kind];
-            const nodeId = nanoid();
-
-            get().beginTransaction();
-            set((state) => ({
-                document: withGraph(state.document, {
-                    nodes: [
-                        ...state.document.nodes,
-                        {
-                            id: nodeId,
-                            type: "architecture",
-                            position,
-                            data: {
-                                kind,
-                                label: catalogItem.label,
-                                description: catalogItem.description,
-                                accent: catalogItem.accent,
-                                icon: catalogItem.icon,
-                            },
-                        },
-                    ],
-                    edges: state.document.edges,
-                }),
-                selectedNodeIds: [nodeId],
-                selectedEdgeIds: [],
-            }));
-
-            return nodeId;
-        },
-
-        updateNode: (nodeId, patch) => {
-            const nodeExists = get().document.nodes.some((node) => node.id === nodeId);
-            if (!nodeExists) return;
-
-            get().beginTransaction();
-            set((state) => ({
-                document: withGraph(state.document, {
-                    nodes: state.document.nodes.map((node) =>
-                        node.id === nodeId ? { ...node, data: { ...node.data, ...patch } } : node,
-                    ),
-                    edges: state.document.edges,
-                }),
-            }));
-        },
-
-        updateEdge: (edgeId, patch) => {
-            const edgeExists = get().document.edges.some((edge) => edge.id === edgeId);
-            if (!edgeExists) return;
-
-            get().beginTransaction();
-            set((state) => ({
-                document: withGraph(state.document, {
-                    nodes: state.document.nodes,
-                    edges: state.document.edges.map((edge) =>
-                        edge.id === edgeId
-                            ? {
-                                  ...edge,
-                                  data: {
-                                      label: "",
-                                      protocol: "HTTPS",
-                                      animated: false,
-                                      ...edge.data,
-                                      ...patch,
-                                  },
-                              }
-                            : edge,
-                    ),
                 }),
             }));
         },
@@ -221,31 +136,6 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
         setViewport: (viewport) => {
             set((state) => ({
                 document: { ...state.document, viewport, updatedAt: new Date().toISOString() },
-            }));
-        },
-
-        loadDocument: (document) => {
-            set({
-                document: structuredClone(document),
-                selectedNodeIds: [],
-                selectedEdgeIds: [],
-                past: [],
-                future: [],
-            });
-        },
-
-        setNodePositions: (positions) => {
-            if (positions.length === 0) return;
-            get().beginTransaction();
-            const positionsById = new Map(positions.map((item) => [item.id, item.position]));
-            set((state) => ({
-                document: withGraph(state.document, {
-                    nodes: state.document.nodes.map((node) => ({
-                        ...node,
-                        position: positionsById.get(node.id) ?? node.position,
-                    })),
-                    edges: state.document.edges,
-                }),
             }));
         },
 

@@ -162,7 +162,6 @@ export async function getProjectSummaries(): Promise<ProjectSummary[]> {
 
         return {
             ...project,
-            diagramCount: projectDiagrams.length,
             previewDiagram: projectDiagrams[0] ?? null,
         };
     });

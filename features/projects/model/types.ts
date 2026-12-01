@@ -16,6 +16,5 @@ export type DiagramRecord = DiagramDocument & {
 };
 
 export type ProjectSummary = Project & {
-    diagramCount: number;
     previewDiagram: DiagramRecord | null;
 };

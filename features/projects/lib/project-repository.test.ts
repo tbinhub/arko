@@ -33,7 +33,6 @@ describe("project repository", () => {
         expect(summaries[0]).toMatchObject({
             id: project.id,
             name: "Checkout platform",
-            diagramCount: 1,
             lastOpenedDiagramId: document.id,
         });
     });

@@ -1,15 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Download, LayoutDashboard, LoaderCircle, Redo2, Undo2 } from "lucide-react";
-import { useState } from "react";
-import { useReactFlow } from "@xyflow/react";
+import { Download, Redo2, Undo2 } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
-import { layoutDiagram } from "@/features/diagram/lib/auto-layout";
-import type { ArchitectureEdge, ArchitectureNode } from "@/features/diagram/model/types";
 import { Separator } from "@/components/ui/separator";
 import { DiagramSwitcher } from "@/features/projects/components/diagram-switcher";
 
@@ -20,24 +16,6 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
     const redo = useDiagramStore((state) => state.redo);
     const canUndo = useDiagramStore((state) => state.past.length > 0);
     const canRedo = useDiagramStore((state) => state.future.length > 0);
-    const document = useDiagramStore((state) => state.document);
-    const setNodePositions = useDiagramStore((state) => state.setNodePositions);
-    const [isArranging, setIsArranging] = useState(false);
-    const { fitView } = useReactFlow<ArchitectureNode, ArchitectureEdge>();
-
-    async function arrangeDiagram() {
-        setIsArranging(true);
-        try {
-            const positions = await layoutDiagram(document.nodes, document.edges);
-            setNodePositions(positions);
-            window.requestAnimationFrame(
-                () => void fitView({ padding: 0.25, maxZoom: 1, duration: 300 }),
-            );
-        } finally {
-            setIsArranging(false);
-        }
-    }
-
     return (
         <header className="flex h-14 shrink-0 items-center border-b bg-background px-3">
             <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -87,27 +65,6 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
                     </Tooltip>
                 </div>
                 <Separator orientation="vertical" className="mx-2 h-5! w-px! shrink-0 bg-border" />
-                <Tooltip>
-                    <TooltipTrigger
-                        render={
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="hidden sm:inline-flex"
-                                disabled={isArranging || document.nodes.length === 0}
-                                onClick={arrangeDiagram}
-                            />
-                        }
-                    >
-                        {isArranging ? (
-                            <LoaderCircle className="size-4.5 animate-spin" />
-                        ) : (
-                            <LayoutDashboard className="size-4.5" />
-                        )}
-                        <span className="sr-only">Auto arrange</span>
-                    </TooltipTrigger>
-                    <TooltipContent>Auto arrange</TooltipContent>
-                </Tooltip>
                 <Button variant="outline" size="default" className="hidden sm:inline-flex">
                     <Download className="size-4.5" />
                     Export

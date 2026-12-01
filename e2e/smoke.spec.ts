@@ -75,7 +75,7 @@ test("creates a project and opens the empty React Flow canvas", async ({ page })
     await expect(diagramSwitcher(page)).toContainText("Untitled diagram");
     await expect(page.locator(".react-flow")).toBeVisible();
     await expect(page.locator(".react-flow__node")).toHaveCount(0);
-    await expect(page.locator(".react-flow__controls")).toBeVisible();
+    await expect(page.locator(".react-flow__controls")).toHaveCount(0);
     await expect(page.locator(".react-flow__minimap")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "React Flow attribution" })).toHaveCount(0);
 
