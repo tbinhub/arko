@@ -86,7 +86,7 @@ export function DiagramSwitcher({
                     render={
                         <Button
                             variant="ghost"
-                            className="h-10 w-56 min-w-0 justify-start gap-2 px-2 data-popup-open:bg-muted"
+                            className="h-10 w-44 min-w-0 justify-start gap-2 px-2 data-popup-open:bg-muted sm:w-56"
                         />
                     }
                 >

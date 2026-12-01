@@ -7,6 +7,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { FolderKanban, Plus, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/brand-mark";
+import { Reveal } from "@/components/motion/reveal";
 import { Button } from "@/components/ui/button";
 import {
     Empty,
@@ -74,7 +75,7 @@ export function ProjectsScreen() {
             </header>
 
             <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-                <div className="flex items-end justify-between gap-6">
+                <Reveal className="flex items-end justify-between gap-6">
                     <div>
                         <p className="text-sm font-medium text-primary">Your workspace</p>
                         <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -85,7 +86,7 @@ export function ProjectsScreen() {
                             place.
                         </p>
                     </div>
-                </div>
+                </Reveal>
 
                 {projects === undefined ? (
                     <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -95,32 +96,35 @@ export function ProjectsScreen() {
                     </div>
                 ) : projects.length ? (
                     <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                        {projects.map((project) => (
-                            <ProjectCard
-                                key={project.id}
-                                project={project}
-                                onRename={() => setRenaming(project)}
-                                onDuplicate={() => void duplicate(project)}
-                                onDelete={() => setDeleting(project)}
-                            />
+                        {projects.map((project, index) => (
+                            <Reveal key={project.id} delay={Math.min(index * 0.05, 0.2)}>
+                                <ProjectCard
+                                    project={project}
+                                    onRename={() => setRenaming(project)}
+                                    onDuplicate={() => void duplicate(project)}
+                                    onDelete={() => setDeleting(project)}
+                                />
+                            </Reveal>
                         ))}
                     </div>
                 ) : (
-                    <Empty className="mt-10 min-h-96 border bg-muted/15">
-                        <EmptyHeader>
-                            <EmptyMedia variant="icon" className="bg-primary/10 text-primary">
-                                <FolderKanban />
-                            </EmptyMedia>
-                            <EmptyTitle>Create your first project</EmptyTitle>
-                            <EmptyDescription>
-                                A project keeps all diagrams for one system or product together.
-                            </EmptyDescription>
-                        </EmptyHeader>
-                        <Button className="h-9" onClick={() => setCreateOpen(true)}>
-                            <Plus />
-                            Create new project
-                        </Button>
-                    </Empty>
+                    <Reveal>
+                        <Empty className="mt-10 min-h-80 border bg-muted/15 sm:min-h-88">
+                            <EmptyHeader>
+                                <EmptyMedia variant="icon" className="bg-primary/10 text-primary">
+                                    <FolderKanban />
+                                </EmptyMedia>
+                                <EmptyTitle>Create your first project</EmptyTitle>
+                                <EmptyDescription>
+                                    A project keeps all diagrams for one system or product together.
+                                </EmptyDescription>
+                            </EmptyHeader>
+                            <Button className="h-9" onClick={() => setCreateOpen(true)}>
+                                <Plus />
+                                Create new project
+                            </Button>
+                        </Empty>
+                    </Reveal>
                 )}
             </section>
 
@@ -156,7 +160,7 @@ export function ProjectsScreen() {
                             Are you absolutely sure you want to delete?
                         </AlertDialogTitle>
                         <AlertDialogDescription className="text-center">
-                            This action cannot be undone. This will permanently removes the project
+                            This action cannot be undone. This will permanently remove the project
                             and all diagrams stored inside it.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
