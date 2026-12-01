@@ -2,16 +2,10 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { Copy, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Clock3, Copy, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DiagramPreview } from "@/features/workspace/components/diagram-preview";
 import type { ProjectSummary } from "@/features/projects/model/types";
 
@@ -46,37 +40,75 @@ export function ProjectCard({ project, onRename, onDuplicate, onDelete }: Projec
                     />
                 </div>
             </Link>
-            <CardContent className="flex items-start justify-between gap-3 px-4 pt-4 pb-3">
+            <CardContent className="px-5 py-4.5">
                 <Link
                     href={href}
-                    className="min-w-0 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                    className="block min-w-0 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
-                    <h2 className="truncate font-medium">{project.name}</h2>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                        {project.diagramCount} {project.diagramCount === 1 ? "diagram" : "diagrams"}
-                    </p>
+                    <CardTitle className="truncate text-base leading-snug font-medium">
+                        {project.name}
+                    </CardTitle>
                 </Link>
-                <DropdownMenu>
-                    <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
-                        <MoreHorizontal />
-                        <span className="sr-only">Project actions</span>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="min-w-40">
-                        <DropdownMenuItem onClick={onRename}>
-                            <Pencil />
-                            Rename
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={onDuplicate}>
-                            <Copy />
-                            Duplicate
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onClick={onDelete}>
-                            <Trash2 />
-                            Delete
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <div className="mt-3 flex min-w-0 items-center justify-between gap-3">
+                    <div className="min-w-0 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1.5">
+                            <Clock3 className="size-3.5" />
+                            <span className="truncate">
+                                Updated at {updatedLabel(project.updatedAt)}
+                            </span>
+                        </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-0.5">
+                        <Tooltip>
+                            <TooltipTrigger
+                                render={
+                                    <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className="text-muted-foreground hover:text-foreground"
+                                        onClick={onRename}
+                                    />
+                                }
+                            >
+                                <Pencil />
+                                <span className="sr-only">Rename project</span>
+                            </TooltipTrigger>
+                            <TooltipContent>Rename project</TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                            <TooltipTrigger
+                                render={
+                                    <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className="text-muted-foreground hover:text-foreground"
+                                        onClick={onDuplicate}
+                                    />
+                                }
+                            >
+                                <Copy />
+                                <span className="sr-only">Duplicate project</span>
+                            </TooltipTrigger>
+                            <TooltipContent>Duplicate project</TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                            <TooltipTrigger
+                                render={
+                                    <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                        onClick={onDelete}
+                                    />
+                                }
+                            >
+                                <Trash2 />
+                                <span className="sr-only">Delete project</span>
+                            </TooltipTrigger>
+                            <TooltipContent>Delete project</TooltipContent>
+                        </Tooltip>
+                    </div>
+                </div>
             </CardContent>
         </Card>
     );

@@ -152,9 +152,12 @@ export function ProjectsScreen() {
                         <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-destructive/10">
                             <TriangleAlert className="size-6 text-destructive" />
                         </div>
-                        <AlertDialogTitle>Delete {deleting?.name}?</AlertDialogTitle>
+                        <AlertDialogTitle>
+                            Are you absolutely sure you want to delete?
+                        </AlertDialogTitle>
                         <AlertDialogDescription className="text-center">
-                            This permanently removes the project and all diagrams stored inside it.
+                            This action cannot be undone. This will permanently removes the project
+                            and all diagrams stored inside it.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
