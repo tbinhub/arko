@@ -37,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             className={cn(geistSans.variable, geistMono.variable)}
             suppressHydrationWarning
         >
-            <body>
+            <body className="arko-app-cursor">
                 <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
                     <TooltipProvider>{children}</TooltipProvider>
                     <Toaster position="bottom-right" />

@@ -154,13 +154,11 @@ body {
 }
 
 @media (pointer: fine) {
-    .arko-home-cursor,
-    .arko-home-cursor a[href],
-    .arko-home-cursor button,
-    .arko-home-cursor [role="button"] {
+    .arko-app-cursor,
+    .arko-app-cursor * {
         cursor:
             url("/arko-cursor.svg") 4 4,
-            auto;
+            auto !important;
     }
 }
 
