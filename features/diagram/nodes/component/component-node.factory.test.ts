@@ -9,13 +9,17 @@ import { DEFAULT_COMPONENT_ICON } from "./component-node.constants";
 
 describe("component node factory", () => {
     it("creates a stable default component", () => {
-        expect(createComponentNodeData()).toMatchObject({
+        const data = createComponentNodeData();
+
+        expect(data).toMatchObject({
             title: "Component",
             description: "",
             icon: DEFAULT_COMPONENT_ICON,
             layout: "horizontal",
             shape: "rectangle",
         });
+        expect(data.appearance.iconBackgroundTransparent).toBe(false);
+        expect(data.appearance.iconSize).toBe("md");
     });
 
     it("allows supported shape and arrangement combinations", () => {
@@ -70,6 +74,32 @@ describe("component node factory", () => {
                 appearance: { ...data.appearance, shadow: "none" },
             }).appearance.shadow,
         ).toBe(false);
+    });
+
+    it("adds the default icon background mode to legacy nodes", () => {
+        const data = createComponentNodeData();
+        const legacyAppearance: Record<string, unknown> = { ...data.appearance };
+        delete legacyAppearance.iconBackgroundTransparent;
+
+        expect(
+            normalizeComponentNodeData({
+                ...data,
+                appearance: legacyAppearance,
+            }).appearance.iconBackgroundTransparent,
+        ).toBe(false);
+    });
+
+    it("adds the default icon size to legacy nodes", () => {
+        const data = createComponentNodeData();
+        const legacyAppearance: Record<string, unknown> = { ...data.appearance };
+        delete legacyAppearance.iconSize;
+
+        expect(
+            normalizeComponentNodeData({
+                ...data,
+                appearance: legacyAppearance,
+            }).appearance.iconSize,
+        ).toBe("md");
     });
 
     it("limits large text inside a circle", () => {

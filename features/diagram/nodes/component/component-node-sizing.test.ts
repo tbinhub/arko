@@ -17,7 +17,14 @@ describe("component node sizing", () => {
         ).toEqual({ width: 96, height: 72 });
         expect(
             getMinimumComponentNodeDimensions({ layout: "icon-only", shape: "rectangle" }),
-        ).toEqual({ width: 48, height: 48 });
+        ).toEqual({ width: 56, height: 56 });
+        expect(
+            getMinimumComponentNodeDimensions({
+                layout: "icon-only",
+                shape: "rectangle",
+                appearance: { iconSize: "lg" },
+            }),
+        ).toEqual({ width: 64, height: 64 });
     });
 
     it("keeps circles square at their layout-specific recommended size", () => {
@@ -27,5 +34,11 @@ describe("component node sizing", () => {
         expect(
             getRecommendedComponentNodeDimensions({ layout: "icon-only", shape: "circle" }),
         ).toEqual({ width: 72, height: 72 });
+    });
+
+    it("uses a compact square for the vertical arrangement", () => {
+        expect(
+            getRecommendedComponentNodeDimensions({ layout: "vertical", shape: "rectangle" }),
+        ).toEqual({ width: 120, height: 120 });
     });
 });

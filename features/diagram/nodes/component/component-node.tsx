@@ -174,16 +174,12 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                         data-slot="component-node-icon"
                         className={cn(
                             "flex shrink-0 items-center justify-center rounded-lg",
-                            vertical || iconOnly ? "size-10" : "size-9",
                             appearance.iconClassName,
                         )}
                         style={appearance.iconStyle}
                         aria-hidden="true"
                     >
-                        <Icon
-                            className={vertical || iconOnly ? "size-5" : "size-4.5"}
-                            strokeWidth={1.9}
-                        />
+                        <Icon className={appearance.iconGlyphClassName} strokeWidth={1.9} />
                     </span>
                 )}
 

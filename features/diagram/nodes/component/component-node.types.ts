@@ -13,6 +13,7 @@ export const componentColorPresets = [
 export const componentBorderStyles = ["solid", "dashed", "dotted", "none"] as const;
 export const componentBorderWidths = [1, 2, 3] as const;
 export const componentTextSizes = ["sm", "md", "lg"] as const;
+export const componentIconSizes = ["sm", "md", "lg"] as const;
 export const componentTextWeights = ["normal", "medium", "semibold", "bold"] as const;
 export const componentNodeLayouts = ["vertical", "horizontal", "text-only", "icon-only"] as const;
 
@@ -20,6 +21,7 @@ export type ComponentColorPreset = (typeof componentColorPresets)[number];
 export type ComponentBorderStyle = (typeof componentBorderStyles)[number];
 export type ComponentBorderWidth = (typeof componentBorderWidths)[number];
 export type ComponentTextSize = (typeof componentTextSizes)[number];
+export type ComponentIconSize = (typeof componentIconSizes)[number];
 export type ComponentTextWeight = (typeof componentTextWeights)[number];
 export type ComponentNodeLayout = (typeof componentNodeLayouts)[number];
 export type HexColor = `#${string}`;
@@ -40,6 +42,8 @@ export type ComponentNodeAppearance = {
     shadow: boolean;
     iconColor: ComponentColorValue;
     iconBackgroundColor: ComponentColorValue;
+    iconBackgroundTransparent: boolean;
+    iconSize: ComponentIconSize;
     textColor: ComponentColorValue;
     textSize: ComponentTextSize;
     textWeight: ComponentTextWeight;

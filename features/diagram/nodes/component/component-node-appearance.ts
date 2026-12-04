@@ -46,6 +46,18 @@ const textSizeClasses = {
     lg: "text-base",
 } as const;
 
+const iconContainerSizeClasses = {
+    sm: "size-8",
+    md: "size-10",
+    lg: "size-12",
+} as const;
+
+const iconGlyphSizeClasses = {
+    sm: "size-4",
+    md: "size-5",
+    lg: "size-6",
+} as const;
+
 const textWeightClasses = {
     normal: "font-normal",
     medium: "font-medium",
@@ -75,10 +87,13 @@ export function getComponentNodeAppearance(data: ComponentNodeData) {
               borderWidth: appearance.borderStyle === "none" ? 0 : appearance.borderWidth,
           };
 
-    const iconClassName = cn(preset.icon);
+    const iconClassName = cn(preset.icon, iconContainerSizeClasses[appearance.iconSize]);
+    const iconGlyphClassName = iconGlyphSizeClasses[appearance.iconSize];
     const iconStyle: CSSProperties = {
         color: appearance.iconColor ?? undefined,
-        backgroundColor: appearance.iconBackgroundColor ?? undefined,
+        backgroundColor: appearance.iconBackgroundTransparent
+            ? "transparent"
+            : (appearance.iconBackgroundColor ?? undefined),
     };
 
     const textClassName = cn(
@@ -89,6 +104,7 @@ export function getComponentNodeAppearance(data: ComponentNodeData) {
 
     return {
         iconClassName,
+        iconGlyphClassName,
         iconStyle,
         surfaceClassName,
         surfaceStyle,

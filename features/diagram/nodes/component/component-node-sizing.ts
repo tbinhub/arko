@@ -1,4 +1,4 @@
-import type { ComponentNodeData } from "./component-node.types";
+import type { ComponentIconSize, ComponentNodeData } from "./component-node.types";
 
 export type ComponentNodeDimensions = {
     width: number;
@@ -14,7 +14,7 @@ const minimumDimensions = {
 
 const recommendedDimensions = {
     horizontal: { width: 224, height: 72 },
-    vertical: { width: 128, height: 128 },
+    vertical: { width: 120, height: 120 },
     "text-only": { width: 160, height: 72 },
     "icon-only": { width: 72, height: 72 },
 } as const;
@@ -33,19 +33,39 @@ const circleRecommendedDiameter = {
     "icon-only": 72,
 } as const;
 
+const iconOnlyMinimumSize: Record<ComponentIconSize, number> = {
+    sm: 48,
+    md: 56,
+    lg: 64,
+};
+
+type ComponentNodeSizingData = Pick<ComponentNodeData, "layout" | "shape"> & {
+    appearance?: Pick<ComponentNodeData["appearance"], "iconSize">;
+};
+
 export function getMinimumComponentNodeDimensions(
-    data: Pick<ComponentNodeData, "layout" | "shape">,
+    data: ComponentNodeSizingData,
 ): ComponentNodeDimensions {
+    const iconSize = data.appearance?.iconSize ?? "md";
+
     if (data.shape === "circle") {
-        const diameter = circleMinimumDiameter[data.layout];
+        const diameter =
+            data.layout === "icon-only"
+                ? Math.max(circleMinimumDiameter[data.layout], iconOnlyMinimumSize[iconSize])
+                : circleMinimumDiameter[data.layout];
         return { width: diameter, height: diameter };
+    }
+
+    if (data.layout === "icon-only") {
+        const size = iconOnlyMinimumSize[iconSize];
+        return { width: size, height: size };
     }
 
     return minimumDimensions[data.layout];
 }
 
 export function getRecommendedComponentNodeDimensions(
-    data: Pick<ComponentNodeData, "layout" | "shape">,
+    data: ComponentNodeSizingData,
 ): ComponentNodeDimensions {
     if (data.shape === "circle") {
         const diameter = circleRecommendedDiameter[data.layout];

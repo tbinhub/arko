@@ -14,6 +14,8 @@ export const DEFAULT_COMPONENT_APPEARANCE: Readonly<ComponentNodeAppearance> = {
     shadow: false,
     iconColor: null,
     iconBackgroundColor: null,
+    iconBackgroundTransparent: false,
+    iconSize: "md",
     textColor: null,
     textSize: "md",
     textWeight: "medium",
