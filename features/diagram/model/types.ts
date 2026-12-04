@@ -1,8 +1,9 @@
-import type { Edge, Node, Viewport } from "@xyflow/react";
+import type { Edge, Viewport } from "@xyflow/react";
+import type { ComponentNode } from "@/features/diagram/nodes/component/component-node.types";
 
-export const diagramSchemaVersion = 1 as const;
+export const diagramSchemaVersion = 2 as const;
 
-export type DiagramNode = Node;
+export type DiagramNode = ComponentNode;
 export type DiagramEdge = Edge;
 
 export type DiagramDocument = {
