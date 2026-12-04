@@ -1,0 +1,64 @@
+import type { Node } from "@xyflow/react";
+import type { ComponentIconName } from "./component-node-icons";
+
+export const componentColorPresets = [
+    "default",
+    "blue",
+    "green",
+    "amber",
+    "red",
+    "violet",
+    "slate",
+] as const;
+export const componentBorderStyles = ["solid", "dashed", "dotted", "none"] as const;
+export const componentBorderWidths = [1, 2, 3] as const;
+export const componentTextSizes = ["sm", "md", "lg"] as const;
+export const componentTextWeights = ["normal", "medium", "semibold", "bold"] as const;
+export const componentNodeLayouts = ["vertical", "horizontal", "text-only", "icon-only"] as const;
+
+export type ComponentColorPreset = (typeof componentColorPresets)[number];
+export type ComponentBorderStyle = (typeof componentBorderStyles)[number];
+export type ComponentBorderWidth = (typeof componentBorderWidths)[number];
+export type ComponentTextSize = (typeof componentTextSizes)[number];
+export type ComponentTextWeight = (typeof componentTextWeights)[number];
+export type ComponentNodeLayout = (typeof componentNodeLayouts)[number];
+export type HexColor = `#${string}`;
+export type ComponentColorValue = HexColor | null;
+export type ComponentNodeShape = "rectangle" | "circle" | "none";
+
+export type ComponentNodePresentation = {
+    layout: ComponentNodeLayout;
+    shape: ComponentNodeShape;
+};
+
+export type ComponentNodeAppearance = {
+    preset: ComponentColorPreset;
+    backgroundColor: ComponentColorValue;
+    borderColor: ComponentColorValue;
+    borderStyle: ComponentBorderStyle;
+    borderWidth: ComponentBorderWidth;
+    shadow: boolean;
+    iconColor: ComponentColorValue;
+    iconBackgroundColor: ComponentColorValue;
+    textColor: ComponentColorValue;
+    textSize: ComponentTextSize;
+    textWeight: ComponentTextWeight;
+};
+
+export type ComponentNodeData = {
+    title: string;
+    description: string;
+    icon: ComponentIconName;
+    appearance: ComponentNodeAppearance;
+} & ComponentNodePresentation;
+
+export type ComponentNode = Node<ComponentNodeData, "component">;
+
+export type CreateComponentNodeDataInput = {
+    title?: string;
+    description?: string;
+    icon?: string;
+    layout?: ComponentNodeLayout;
+    shape?: ComponentNodeShape;
+    appearance?: Partial<ComponentNodeAppearance>;
+};
