@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useState } from "react";
-import { Boxes, Search } from "lucide-react";
+import { Boxes, ChevronsDown, ChevronsUp, PanelLeftClose, Search } from "lucide-react";
 import { useReactFlow } from "@xyflow/react";
 import {
     Accordion,
@@ -10,7 +10,10 @@ import {
     AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
     ARKO_NODE_DRAG_TYPE,
     nodeLibraryGroups,
@@ -63,8 +66,11 @@ function LibraryItem({ item }: { item: NodeLibraryItem }) {
     );
 }
 
-export function NodeLibraryPanel() {
+export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
     const [query, setQuery] = useState("");
+    const [openGroups, setOpenGroups] = useState<string[]>(() =>
+        nodeLibraryGroups.map((group) => group.id),
+    );
     const deferredQuery = useDeferredValue(query.trim().toLowerCase());
     const groups = nodeLibraryGroups
         .map((group) => ({
@@ -76,7 +82,67 @@ export function NodeLibraryPanel() {
     return (
         <aside className="m-3 flex h-[calc(100%-1.5rem)] min-w-0 flex-col overflow-hidden rounded-xl border bg-sidebar text-sidebar-foreground shadow-md">
             <div className="border-b">
-                <EditorPanelHeader icon={Boxes} title="Arko Library" />
+                <EditorPanelHeader
+                    icon={Boxes}
+                    title="Arko Library"
+                    actions={
+                        <>
+                            <Tooltip>
+                                <TooltipTrigger
+                                    render={
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            aria-label="Expand all groups"
+                                            onClick={() =>
+                                                setOpenGroups(
+                                                    nodeLibraryGroups.map((group) => group.id),
+                                                )
+                                            }
+                                        />
+                                    }
+                                >
+                                    <ChevronsDown />
+                                </TooltipTrigger>
+                                <TooltipContent>Expand all</TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                                <TooltipTrigger
+                                    render={
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            aria-label="Collapse all groups"
+                                            onClick={() => setOpenGroups([])}
+                                        />
+                                    }
+                                >
+                                    <ChevronsUp />
+                                </TooltipTrigger>
+                                <TooltipContent>Collapse all</TooltipContent>
+                            </Tooltip>
+                            <Separator orientation="vertical" className="mx-1 h-4! self-center!" />
+                            <Tooltip>
+                                <TooltipTrigger
+                                    render={
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            aria-label="Hide component library"
+                                            onClick={onHide}
+                                        />
+                                    }
+                                >
+                                    <PanelLeftClose />
+                                </TooltipTrigger>
+                                <TooltipContent>Hide panel</TooltipContent>
+                            </Tooltip>
+                        </>
+                    }
+                />
             </div>
             <div className="p-3 pb-0">
                 <div className="relative">
@@ -93,7 +159,7 @@ export function NodeLibraryPanel() {
             <ScrollArea className="min-h-0 flex-1">
                 <div className="p-3">
                     {groups.length ? (
-                        <Accordion defaultValue={groups.map((group) => group.id)} multiple>
+                        <Accordion value={openGroups} onValueChange={setOpenGroups} multiple>
                             {groups.map((group) => (
                                 <AccordionItem key={group.id} value={group.id} className="border-0">
                                     <AccordionTrigger className="px-1 py-2.5 text-xs font-semibold tracking-wide uppercase hover:no-underline">

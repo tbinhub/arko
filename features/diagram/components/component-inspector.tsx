@@ -1,14 +1,23 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useState } from "react";
 import {
+    AlignHorizontalJustifyCenter,
+    AlignHorizontalJustifyEnd,
+    AlignHorizontalJustifyStart,
+    AlignVerticalJustifyCenter,
+    AlignVerticalJustifyEnd,
+    AlignVerticalJustifyStart,
     Box,
+    ChevronsDown,
+    ChevronsUp,
     Circle,
     Copy,
     Frame,
     LayoutGrid,
     Palette,
     PanelLeft,
+    PanelRightClose,
     PanelTop,
     RectangleHorizontal,
     RotateCcw,
@@ -32,6 +41,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 import {
     Select,
     SelectContent,
@@ -53,6 +63,7 @@ import { createComponentNodeData } from "@/features/diagram/nodes/component/comp
 import type {
     ComponentColorValue,
     ComponentNodeAppearance,
+    ComponentNode,
     ComponentNodeData,
     ComponentNodeLayout,
     HexColor,
@@ -61,15 +72,20 @@ import {
     componentBorderStyles,
     componentBorderWidths,
     componentColorPresets,
+    componentIconSizes,
     componentTextSizes,
     componentTextWeights,
 } from "@/features/diagram/nodes/component/component-node.types";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
+import type { ComponentNodeAlignment } from "@/features/diagram/store/diagram-store";
 import { EditorPanelHeader } from "./editor-panel-header";
 
 const openSections = ["content", "layout", "background", "border", "icon", "typography"];
+const multiSelectionOpenSections = ["arrange", "background", "border", "icon", "typography"];
 const inspectorPanelClassName =
     "m-3 flex h-[calc(100%-1.5rem)] min-h-0 flex-col overflow-hidden rounded-xl border bg-sidebar text-sidebar-foreground shadow-md";
+const inspectorSwitchClassName =
+    "border-border/80 data-unchecked:bg-muted-foreground/30 [&_[data-slot=switch-thumb]]:shadow-sm [&_[data-slot=switch-thumb]]:ring-1 [&_[data-slot=switch-thumb]]:ring-black/10";
 
 function InspectorSection({
     value,
@@ -99,11 +115,13 @@ function InspectorSection({
 
 function InspectorSelect({
     label,
+    ariaLabel,
     value,
     options,
     onValueChange,
 }: {
     label: string;
+    ariaLabel?: string;
     value: string;
     options: readonly { value: string; label: string }[];
     onValueChange: (value: string) => void;
@@ -112,7 +130,10 @@ function InspectorSelect({
         <Field className="gap-1.5">
             <FieldLabel className="text-xs text-muted-foreground">{label}</FieldLabel>
             <Select value={value} onValueChange={(next) => next && onValueChange(next)}>
-                <SelectTrigger className="w-full border-border bg-background! text-foreground! shadow-xs hover:border-foreground/20">
+                <SelectTrigger
+                    aria-label={ariaLabel}
+                    className="w-full border-border bg-background! text-foreground! shadow-xs hover:border-foreground/20"
+                >
                     <SelectValue>
                         {options.find((option) => option.value === value)?.label}
                     </SelectValue>
@@ -255,6 +276,220 @@ function ContentFields({
     );
 }
 
+function AppearanceSections({
+    data,
+    idPrefix,
+    allowLargeText = data.shape !== "circle",
+    onAppearanceChange,
+    onIconChange,
+}: {
+    data: ComponentNodeData;
+    idPrefix: string;
+    allowLargeText?: boolean;
+    onAppearanceChange: (patch: Partial<ComponentNodeAppearance>) => void;
+    onIconChange?: (icon: ComponentNodeData["icon"]) => void;
+}) {
+    const presetColors = componentPresetColorValues[data.appearance.preset];
+
+    return (
+        <>
+            <InspectorSection value="background" title="Color" icon={Palette}>
+                <Field className="gap-1.5">
+                    <FieldLabel className="text-xs text-muted-foreground">Color preset</FieldLabel>
+                    <ToggleGroup
+                        value={[data.appearance.preset]}
+                        variant="outline"
+                        className="flex w-full flex-wrap gap-2"
+                        onValueChange={(values) => {
+                            const preset = values[0] as
+                                ComponentNodeAppearance["preset"] | undefined;
+                            if (preset)
+                                onAppearanceChange({
+                                    preset,
+                                    backgroundColor: null,
+                                    borderColor: null,
+                                    iconColor: null,
+                                    iconBackgroundColor: null,
+                                    textColor: null,
+                                });
+                        }}
+                    >
+                        {componentColorPresets.map((preset) => (
+                            <ToggleGroupItem
+                                key={preset}
+                                value={preset}
+                                aria-label={`${preset} color preset`}
+                                className="size-9 rounded-lg p-0 data-pressed:border-foreground/20 data-pressed:bg-background data-pressed:shadow-xs"
+                            >
+                                <span
+                                    className={cn(
+                                        "size-3.5 rounded-full ring-1 ring-black/8",
+                                        componentPresetSwatches[preset],
+                                    )}
+                                />
+                            </ToggleGroupItem>
+                        ))}
+                    </ToggleGroup>
+                </Field>
+                <ColorControl
+                    label="Fill"
+                    value={data.appearance.backgroundColor}
+                    suggestedValue={presetColors.backgroundColor}
+                    onChange={(backgroundColor) => onAppearanceChange({ backgroundColor })}
+                />
+            </InspectorSection>
+            <InspectorSection value="border" title="Border" icon={Frame}>
+                <ColorControl
+                    label="Color"
+                    value={data.appearance.borderColor}
+                    suggestedValue={presetColors.borderColor}
+                    onChange={(borderColor) => onAppearanceChange({ borderColor })}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                    <InspectorSelect
+                        label="Style"
+                        value={data.appearance.borderStyle}
+                        options={componentBorderStyles.map((value) => ({
+                            value,
+                            label: value[0].toUpperCase() + value.slice(1),
+                        }))}
+                        onValueChange={(borderStyle) =>
+                            onAppearanceChange({
+                                borderStyle: borderStyle as ComponentNodeAppearance["borderStyle"],
+                            })
+                        }
+                    />
+                    <InspectorSelect
+                        label="Width"
+                        value={String(data.appearance.borderWidth)}
+                        options={componentBorderWidths.map((value) => ({
+                            value: String(value),
+                            label: `${value}px`,
+                        }))}
+                        onValueChange={(value) =>
+                            onAppearanceChange({
+                                borderWidth: Number(
+                                    value,
+                                ) as ComponentNodeAppearance["borderWidth"],
+                            })
+                        }
+                    />
+                </div>
+                <Field
+                    orientation="horizontal"
+                    className="rounded-lg border border-border bg-background px-3 py-2.5 shadow-xs"
+                >
+                    <FieldLabel
+                        htmlFor={`${idPrefix}-drop-shadow`}
+                        className="text-xs text-foreground"
+                    >
+                        Use shadow
+                    </FieldLabel>
+                    <Switch
+                        id={`${idPrefix}-drop-shadow`}
+                        className={inspectorSwitchClassName}
+                        checked={data.appearance.shadow}
+                        onCheckedChange={(shadow) => onAppearanceChange({ shadow })}
+                    />
+                </Field>
+            </InspectorSection>
+            <InspectorSection value="icon" title="Icon" icon={Shapes}>
+                {onIconChange ? (
+                    <ComponentIconPicker value={data.icon} onValueChange={onIconChange} />
+                ) : null}
+                <InspectorSelect
+                    label="Size"
+                    ariaLabel="Icon size"
+                    value={data.appearance.iconSize}
+                    options={componentIconSizes.map((value) => ({
+                        value,
+                        label: value === "sm" ? "Small" : value === "md" ? "Medium" : "Large",
+                    }))}
+                    onValueChange={(iconSize) =>
+                        onAppearanceChange({
+                            iconSize: iconSize as ComponentNodeAppearance["iconSize"],
+                        })
+                    }
+                />
+                <div className="grid grid-cols-2 gap-2">
+                    <ColorControl
+                        label="Color"
+                        value={data.appearance.iconColor}
+                        suggestedValue={presetColors.iconColor}
+                        onChange={(iconColor) => onAppearanceChange({ iconColor })}
+                    />
+                    <ColorControl
+                        label="Background"
+                        value={data.appearance.iconBackgroundColor}
+                        suggestedValue={presetColors.iconBackgroundColor}
+                        onChange={(iconBackgroundColor) =>
+                            onAppearanceChange({ iconBackgroundColor })
+                        }
+                    />
+                </div>
+                <Field
+                    orientation="horizontal"
+                    className="rounded-lg border border-border bg-background px-3 py-2.5 shadow-xs"
+                >
+                    <FieldLabel
+                        htmlFor={`${idPrefix}-icon-transparent-background`}
+                        className="text-xs text-foreground"
+                    >
+                        Use transparent
+                    </FieldLabel>
+                    <Switch
+                        id={`${idPrefix}-icon-transparent-background`}
+                        className={inspectorSwitchClassName}
+                        checked={data.appearance.iconBackgroundTransparent}
+                        onCheckedChange={(iconBackgroundTransparent) =>
+                            onAppearanceChange({ iconBackgroundTransparent })
+                        }
+                    />
+                </Field>
+            </InspectorSection>
+            <InspectorSection value="typography" title="Typography" icon={Type}>
+                <ColorControl
+                    label="Text color"
+                    value={data.appearance.textColor}
+                    suggestedValue={presetColors.textColor}
+                    onChange={(textColor) => onAppearanceChange({ textColor })}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                    <InspectorSelect
+                        label="Size"
+                        value={data.appearance.textSize}
+                        options={componentTextSizes
+                            .filter((value) => allowLargeText || value !== "lg")
+                            .map((value) => ({
+                                value,
+                                label:
+                                    value === "sm" ? "Small" : value === "md" ? "Medium" : "Large",
+                            }))}
+                        onValueChange={(textSize) =>
+                            onAppearanceChange({
+                                textSize: textSize as ComponentNodeAppearance["textSize"],
+                            })
+                        }
+                    />
+                    <InspectorSelect
+                        label="Weight"
+                        value={data.appearance.textWeight}
+                        options={componentTextWeights.map((value) => ({
+                            value,
+                            label: value[0].toUpperCase() + value.slice(1),
+                        }))}
+                        onValueChange={(textWeight) =>
+                            onAppearanceChange({
+                                textWeight: textWeight as ComponentNodeAppearance["textWeight"],
+                            })
+                        }
+                    />
+                </div>
+            </InspectorSection>
+        </>
+    );
+}
+
 const layoutOptions: ReadonlyArray<{
     value: ComponentNodeLayout;
     label: string;
@@ -266,13 +501,21 @@ const layoutOptions: ReadonlyArray<{
     { value: "icon-only", label: "Icon only", icon: Box },
 ];
 
-function InspectorEditor({ nodeId, data }: { nodeId: string; data: ComponentNodeData }) {
+function InspectorEditor({
+    nodeId,
+    data,
+    onHide,
+}: {
+    nodeId: string;
+    data: ComponentNodeData;
+    onHide: () => void;
+}) {
+    const [expandedSections, setExpandedSections] = useState<string[]>(openSections);
     const update = useDiagramStore((state) => state.updateComponentNode);
     const setLayout = useDiagramStore((state) => state.setComponentNodeLayout);
     const fitNode = useDiagramStore((state) => state.fitComponentNode);
     const duplicate = useDiagramStore((state) => state.duplicateComponentNode);
     const remove = useDiagramStore((state) => state.deleteNode);
-    const presetColors = componentPresetColorValues[data.appearance.preset];
     const updateAppearance = (patch: Partial<ComponentNodeAppearance>) =>
         update(nodeId, { ...data, appearance: { ...data.appearance, ...patch } });
 
@@ -293,43 +536,107 @@ function InspectorEditor({ nodeId, data }: { nodeId: string; data: ComponentNode
                     title="Configuration"
                     actions={
                         <>
+                            <div className="flex items-center gap-0.5">
+                                <Tooltip>
+                                    <TooltipTrigger
+                                        render={
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                className="text-muted-foreground hover:text-foreground"
+                                                aria-label="Expand all configuration sections"
+                                                onClick={() => setExpandedSections(openSections)}
+                                            />
+                                        }
+                                    >
+                                        <ChevronsDown />
+                                    </TooltipTrigger>
+                                    <TooltipContent>Expand all</TooltipContent>
+                                </Tooltip>
+                                <Tooltip>
+                                    <TooltipTrigger
+                                        render={
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                className="text-muted-foreground hover:text-foreground"
+                                                aria-label="Collapse all configuration sections"
+                                                onClick={() => setExpandedSections([])}
+                                            />
+                                        }
+                                    >
+                                        <ChevronsUp />
+                                    </TooltipTrigger>
+                                    <TooltipContent>Collapse all</TooltipContent>
+                                </Tooltip>
+                            </div>
+                            <Separator
+                                orientation="vertical"
+                                className="mx-0.5 h-5! self-center! bg-foreground/15"
+                            />
+                            <div className="flex items-center gap-0.5">
+                                <Tooltip>
+                                    <TooltipTrigger
+                                        render={
+                                            <Button
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                className="text-muted-foreground hover:text-foreground"
+                                                aria-label="Clone node"
+                                                onClick={() => duplicate(nodeId)}
+                                            />
+                                        }
+                                    >
+                                        <Copy />
+                                    </TooltipTrigger>
+                                    <TooltipContent>Clone node</TooltipContent>
+                                </Tooltip>
+                                <Tooltip>
+                                    <TooltipTrigger
+                                        render={
+                                            <Button
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                aria-label="Delete component"
+                                                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                                onClick={() => remove(nodeId)}
+                                            />
+                                        }
+                                    >
+                                        <Trash2 />
+                                    </TooltipTrigger>
+                                    <TooltipContent>Delete</TooltipContent>
+                                </Tooltip>
+                            </div>
+                            <Separator
+                                orientation="vertical"
+                                className="mx-0.5 h-5! self-center! bg-foreground/15"
+                            />
                             <Tooltip>
                                 <TooltipTrigger
                                     render={
                                         <Button
+                                            type="button"
                                             variant="ghost"
                                             size="icon-sm"
-                                            aria-label="Clone node"
-                                            onClick={() => duplicate(nodeId)}
+                                            className="text-muted-foreground hover:text-foreground"
+                                            aria-label="Hide configuration panel"
+                                            onClick={onHide}
                                         />
                                     }
                                 >
-                                    <Copy />
+                                    <PanelRightClose />
                                 </TooltipTrigger>
-                                <TooltipContent>Clone node</TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                                <TooltipTrigger
-                                    render={
-                                        <Button
-                                            variant="ghost"
-                                            size="icon-sm"
-                                            aria-label="Delete component"
-                                            className="hover:bg-destructive/10 hover:text-destructive"
-                                            onClick={() => remove(nodeId)}
-                                        />
-                                    }
-                                >
-                                    <Trash2 />
-                                </TooltipTrigger>
-                                <TooltipContent>Delete</TooltipContent>
+                                <TooltipContent>Hide panel</TooltipContent>
                             </Tooltip>
                         </>
                     }
                 />
             </div>
             <ScrollArea className="min-h-0 flex-1">
-                <Accordion defaultValue={openSections} multiple>
+                <Accordion value={expandedSections} onValueChange={setExpandedSections} multiple>
                     <InspectorSection value="content" title="Content" icon={TextCursorInput}>
                         <ContentFields data={data} onChange={(next) => update(nodeId, next)} />
                     </InspectorSection>
@@ -424,185 +731,212 @@ function InspectorEditor({ nodeId, data }: { nodeId: string; data: ComponentNode
                             </ToggleGroup>
                         </Field>
                     </InspectorSection>
-                    <InspectorSection value="background" title="Color" icon={Palette}>
-                        <Field className="gap-1.5">
-                            <FieldLabel className="text-xs text-muted-foreground">
-                                Color preset
-                            </FieldLabel>
-                            <ToggleGroup
-                                value={[data.appearance.preset]}
-                                variant="outline"
-                                className="flex w-full flex-wrap gap-2"
-                                onValueChange={(values) => {
-                                    const preset = values[0] as
-                                        ComponentNodeAppearance["preset"] | undefined;
-                                    if (preset)
-                                        updateAppearance({
-                                            preset,
-                                            backgroundColor: null,
-                                            borderColor: null,
-                                            iconColor: null,
-                                            iconBackgroundColor: null,
-                                            textColor: null,
-                                        });
-                                }}
-                            >
-                                {componentColorPresets.map((preset) => (
-                                    <ToggleGroupItem
-                                        key={preset}
-                                        value={preset}
-                                        aria-label={`${preset} color preset`}
-                                        className="size-9 rounded-lg p-0 data-pressed:border-foreground/20 data-pressed:bg-background data-pressed:shadow-xs"
-                                    >
-                                        <span
-                                            className={cn(
-                                                "size-3.5 rounded-full ring-1 ring-black/8",
-                                                componentPresetSwatches[preset],
-                                            )}
-                                        />
-                                    </ToggleGroupItem>
-                                ))}
-                            </ToggleGroup>
-                        </Field>
-                        <ColorControl
-                            label="Fill"
-                            value={data.appearance.backgroundColor}
-                            suggestedValue={presetColors.backgroundColor}
-                            onChange={(backgroundColor) => updateAppearance({ backgroundColor })}
-                        />
-                    </InspectorSection>
-                    <InspectorSection value="border" title="Border" icon={Frame}>
-                        <ColorControl
-                            label="Color"
-                            value={data.appearance.borderColor}
-                            suggestedValue={presetColors.borderColor}
-                            onChange={(borderColor) => updateAppearance({ borderColor })}
-                        />
-                        <div className="grid grid-cols-2 gap-2">
-                            <InspectorSelect
-                                label="Style"
-                                value={data.appearance.borderStyle}
-                                options={componentBorderStyles.map((value) => ({
-                                    value,
-                                    label: value[0].toUpperCase() + value.slice(1),
-                                }))}
-                                onValueChange={(borderStyle) =>
-                                    updateAppearance({
-                                        borderStyle:
-                                            borderStyle as ComponentNodeAppearance["borderStyle"],
-                                    })
-                                }
-                            />
-                            <InspectorSelect
-                                label="Width"
-                                value={String(data.appearance.borderWidth)}
-                                options={componentBorderWidths.map((value) => ({
-                                    value: String(value),
-                                    label: `${value}px`,
-                                }))}
-                                onValueChange={(value) =>
-                                    updateAppearance({
-                                        borderWidth: Number(
-                                            value,
-                                        ) as ComponentNodeAppearance["borderWidth"],
-                                    })
-                                }
-                            />
-                        </div>
-                        <Field
-                            orientation="horizontal"
-                            className="rounded-lg border border-border bg-background px-3 py-2.5 shadow-xs"
-                        >
-                            <FieldLabel
-                                htmlFor="component-drop-shadow"
-                                className="text-xs text-foreground"
-                            >
-                                Use shadow
-                            </FieldLabel>
-                            <Switch
-                                id="component-drop-shadow"
-                                checked={data.appearance.shadow}
-                                onCheckedChange={(shadow) => updateAppearance({ shadow })}
-                            />
-                        </Field>
-                    </InspectorSection>
-                    <InspectorSection value="icon" title="Icon" icon={Shapes}>
-                        <ComponentIconPicker
-                            value={data.icon}
-                            onValueChange={(icon) => update(nodeId, { ...data, icon })}
-                        />
-                        <div className="grid grid-cols-2 gap-2">
-                            <ColorControl
-                                label="Color"
-                                value={data.appearance.iconColor}
-                                suggestedValue={presetColors.iconColor}
-                                onChange={(iconColor) => updateAppearance({ iconColor })}
-                            />
-                            <ColorControl
-                                label="Background"
-                                value={data.appearance.iconBackgroundColor}
-                                suggestedValue={presetColors.iconBackgroundColor}
-                                onChange={(iconBackgroundColor) =>
-                                    updateAppearance({ iconBackgroundColor })
-                                }
-                            />
-                        </div>
-                    </InspectorSection>
-                    <InspectorSection value="typography" title="Typography" icon={Type}>
-                        <ColorControl
-                            label="Text color"
-                            value={data.appearance.textColor}
-                            suggestedValue={presetColors.textColor}
-                            onChange={(textColor) => updateAppearance({ textColor })}
-                        />
-                        <div className="grid grid-cols-2 gap-2">
-                            <InspectorSelect
-                                label="Size"
-                                value={data.appearance.textSize}
-                                options={componentTextSizes
-                                    .filter((value) => data.shape !== "circle" || value !== "lg")
-                                    .map((value) => ({
-                                        value,
-                                        label:
-                                            value === "sm"
-                                                ? "Small"
-                                                : value === "md"
-                                                  ? "Medium"
-                                                  : "Large",
-                                    }))}
-                                onValueChange={(textSize) =>
-                                    updateAppearance({
-                                        textSize: textSize as ComponentNodeAppearance["textSize"],
-                                    })
-                                }
-                            />
-                            <InspectorSelect
-                                label="Weight"
-                                value={data.appearance.textWeight}
-                                options={componentTextWeights.map((value) => ({
-                                    value,
-                                    label: value[0].toUpperCase() + value.slice(1),
-                                }))}
-                                onValueChange={(textWeight) =>
-                                    updateAppearance({
-                                        textWeight:
-                                            textWeight as ComponentNodeAppearance["textWeight"],
-                                    })
-                                }
-                            />
-                        </div>
-                    </InspectorSection>
+                    <AppearanceSections
+                        data={data}
+                        idPrefix="component"
+                        onAppearanceChange={updateAppearance}
+                        onIconChange={(icon) => update(nodeId, { ...data, icon })}
+                    />
                 </Accordion>
             </ScrollArea>
         </div>
     );
 }
 
-function EmptyInspector() {
+const alignmentActions: ReadonlyArray<{
+    value: ComponentNodeAlignment;
+    label: string;
+    icon: LucideIcon;
+}> = [
+    { value: "left", label: "Align left", icon: AlignHorizontalJustifyStart },
+    {
+        value: "horizontal-center",
+        label: "Align horizontal centers",
+        icon: AlignHorizontalJustifyCenter,
+    },
+    { value: "right", label: "Align right", icon: AlignHorizontalJustifyEnd },
+    { value: "top", label: "Align top", icon: AlignVerticalJustifyStart },
+    {
+        value: "vertical-center",
+        label: "Align vertical centers",
+        icon: AlignVerticalJustifyCenter,
+    },
+    { value: "bottom", label: "Align bottom", icon: AlignVerticalJustifyEnd },
+];
+
+function MultiSelectionInspector({
+    nodes,
+    onHide,
+}: {
+    nodes: ComponentNode[];
+    onHide: () => void;
+}) {
+    const [expandedSections, setExpandedSections] = useState<string[]>(multiSelectionOpenSections);
+    const updateAppearance = useDiagramStore((state) => state.updateSelectedComponentAppearance);
+    const align = useDiagramStore((state) => state.alignSelectedComponents);
+    const remove = useDiagramStore((state) => state.deleteSelection);
+    const representative = nodes[0].data;
+    const allowLargeText = nodes.every((node) => node.data.shape !== "circle");
+
+    return (
+        <div className={inspectorPanelClassName}>
+            <div className="border-b">
+                <EditorPanelHeader
+                    icon={SlidersHorizontal}
+                    title={`${nodes.length} selected`}
+                    actions={
+                        <>
+                            <div className="flex items-center gap-0.5">
+                                <Tooltip>
+                                    <TooltipTrigger
+                                        render={
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                className="text-muted-foreground hover:text-foreground"
+                                                aria-label="Expand all configuration sections"
+                                                onClick={() =>
+                                                    setExpandedSections(multiSelectionOpenSections)
+                                                }
+                                            />
+                                        }
+                                    >
+                                        <ChevronsDown />
+                                    </TooltipTrigger>
+                                    <TooltipContent>Expand all</TooltipContent>
+                                </Tooltip>
+                                <Tooltip>
+                                    <TooltipTrigger
+                                        render={
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                className="text-muted-foreground hover:text-foreground"
+                                                aria-label="Collapse all configuration sections"
+                                                onClick={() => setExpandedSections([])}
+                                            />
+                                        }
+                                    >
+                                        <ChevronsUp />
+                                    </TooltipTrigger>
+                                    <TooltipContent>Collapse all</TooltipContent>
+                                </Tooltip>
+                            </div>
+                            <Separator
+                                orientation="vertical"
+                                className="mx-0.5 h-5! self-center! bg-foreground/15"
+                            />
+                            <Tooltip>
+                                <TooltipTrigger
+                                    render={
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            aria-label="Delete selected components"
+                                            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                            onClick={remove}
+                                        />
+                                    }
+                                >
+                                    <Trash2 />
+                                </TooltipTrigger>
+                                <TooltipContent>Delete selected</TooltipContent>
+                            </Tooltip>
+                            <Separator
+                                orientation="vertical"
+                                className="mx-0.5 h-5! self-center! bg-foreground/15"
+                            />
+                            <Tooltip>
+                                <TooltipTrigger
+                                    render={
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            className="text-muted-foreground hover:text-foreground"
+                                            aria-label="Hide configuration panel"
+                                            onClick={onHide}
+                                        />
+                                    }
+                                >
+                                    <PanelRightClose />
+                                </TooltipTrigger>
+                                <TooltipContent>Hide panel</TooltipContent>
+                            </Tooltip>
+                        </>
+                    }
+                />
+            </div>
+            <ScrollArea className="min-h-0 flex-1">
+                <Accordion value={expandedSections} onValueChange={setExpandedSections} multiple>
+                    <InspectorSection value="arrange" title="Arrange" icon={LayoutGrid}>
+                        <div className="grid grid-cols-6 gap-1.5">
+                            {alignmentActions.map((action) => {
+                                const Icon = action.icon;
+                                return (
+                                    <Tooltip key={action.value}>
+                                        <TooltipTrigger
+                                            render={
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="icon-lg"
+                                                    className="w-full bg-background text-muted-foreground shadow-xs hover:text-foreground"
+                                                    aria-label={action.label}
+                                                    onClick={() => align(action.value)}
+                                                />
+                                            }
+                                        >
+                                            <Icon />
+                                        </TooltipTrigger>
+                                        <TooltipContent>{action.label}</TooltipContent>
+                                    </Tooltip>
+                                );
+                            })}
+                        </div>
+                    </InspectorSection>
+                    <AppearanceSections
+                        data={representative}
+                        idPrefix="multi-component"
+                        allowLargeText={allowLargeText}
+                        onAppearanceChange={updateAppearance}
+                    />
+                </Accordion>
+            </ScrollArea>
+        </div>
+    );
+}
+
+function EmptyInspector({ onHide }: { onHide: () => void }) {
     return (
         <aside className={inspectorPanelClassName}>
             <div className="border-b">
-                <EditorPanelHeader icon={SlidersHorizontal} title="Configuration" />
+                <EditorPanelHeader
+                    icon={SlidersHorizontal}
+                    title="Configuration"
+                    actions={
+                        <Tooltip>
+                            <TooltipTrigger
+                                render={
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className="text-muted-foreground hover:text-foreground"
+                                        aria-label="Hide configuration panel"
+                                        onClick={onHide}
+                                    />
+                                }
+                            >
+                                <PanelRightClose />
+                            </TooltipTrigger>
+                            <TooltipContent>Hide panel</TooltipContent>
+                        </Tooltip>
+                    }
+                />
             </div>
             <div className="flex flex-1 flex-col items-center justify-center px-7 text-center">
                 <span className="mb-3 flex size-10 items-center justify-center rounded-xl border bg-background text-muted-foreground shadow-xs">
@@ -617,30 +951,27 @@ function EmptyInspector() {
     );
 }
 
-export function ComponentInspector() {
+export function ComponentInspector({ onHide }: { onHide: () => void }) {
     const nodes = useDiagramStore((state) => state.document.nodes);
-    const selectedNodeId = useDiagramStore((state) => state.selectedNodeIds[0]);
-    const selectedNode = nodes.find(
-        (node) => node.id === selectedNodeId && node.type === "component",
+    const selectedNodeIds = useDiagramStore((state) => state.selectedNodeIds);
+    const selectedNodes = nodes.filter(
+        (node) => selectedNodeIds.includes(node.id) && node.type === "component",
     );
-    const reduceMotion = useReducedMotion();
+    const selectedNode = selectedNodes[0];
 
     return (
-        <AnimatePresence mode="sync" initial={false}>
-            <motion.aside
-                key={selectedNode?.id ?? "empty"}
-                className="h-full min-w-0"
-                initial={reduceMotion ? false : { opacity: 0, x: 6 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={reduceMotion ? undefined : { opacity: 0, x: 4 }}
-                transition={{ duration: 0.16, ease: "easeOut" }}
-            >
-                {selectedNode ? (
-                    <InspectorEditor nodeId={selectedNode.id} data={selectedNode.data} />
-                ) : (
-                    <EmptyInspector />
-                )}
-            </motion.aside>
-        </AnimatePresence>
+        <div className="h-full min-w-0">
+            {selectedNodes.length > 1 ? (
+                <MultiSelectionInspector nodes={selectedNodes} onHide={onHide} />
+            ) : selectedNode ? (
+                <InspectorEditor
+                    nodeId={selectedNode.id}
+                    data={selectedNode.data}
+                    onHide={onHide}
+                />
+            ) : (
+                <EmptyInspector onHide={onHide} />
+            )}
+        </div>
     );
 }
