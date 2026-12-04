@@ -13,12 +13,12 @@ describe("node library", () => {
         expect(nodeLibraryGroups[0]?.id).toBe("systems");
     });
 
-    it("keeps library metadata aligned with created node data", () => {
+    it("creates nodes with independent empty metadata", () => {
         for (const item of nodeLibraryGroups.flatMap((group) => group.items)) {
             const data = item.createData();
 
             expect(data.title).toBe(item.label);
-            expect(data.description).toBe(item.description);
+            expect(data.description).toBe("");
             expect(data.layout).toBe("vertical");
         }
     });

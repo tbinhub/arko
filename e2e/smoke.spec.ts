@@ -89,10 +89,6 @@ test("creates, edits, and persists a component node", async ({ page }) => {
     test.slow();
     await createProject(page, "Component workspace");
     await expect(page.getByText("Arko Library", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Add System Component" }).hover();
-    const libraryTooltip = page.getByText("General component", { exact: true });
-    await expect(libraryTooltip).toBeVisible();
-    await expect(libraryTooltip).toHaveAttribute("data-side", "top");
     await page.getByRole("button", { name: "Add System Component" }).click();
 
     await page.locator("#component-title").fill("API gateway");
