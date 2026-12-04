@@ -7,9 +7,9 @@ import {
     DiagramStoreProvider,
     useDiagramStore,
 } from "@/features/diagram/store/diagram-store-provider";
-import { DiagramCanvas } from "./diagram-canvas";
 import { EditorHeader } from "./editor-header";
 import { EditorPersistence } from "./editor-persistence";
+import { EditorWorkspace } from "./editor-workspace";
 
 function EditorKeyboardShortcuts({ children }: { children: ReactNode }) {
     const undo = useDiagramStore((state) => state.undo);
@@ -58,7 +58,7 @@ export function EditorShell({
                     <main className="flex h-dvh flex-col overflow-hidden bg-background">
                         <EditorHeader projectId={projectId} diagramId={initialDocument.id} />
                         <div className="flex min-h-0 flex-1">
-                            <DiagramCanvas />
+                            <EditorWorkspace />
                         </div>
                     </main>
                 </EditorKeyboardShortcuts>

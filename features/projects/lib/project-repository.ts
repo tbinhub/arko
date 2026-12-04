@@ -1,5 +1,7 @@
 import type { DiagramDocument } from "@/features/diagram/model/types";
 import { createDiagramDocument } from "@/features/diagram/model/templates";
+import { diagramSchemaVersion } from "@/features/diagram/model/types";
+import { normalizeComponentNode } from "@/features/diagram/nodes/component/component-node.factory";
 import { arkoDatabase } from "./arko-database";
 import {
     projectSchemaVersion,
@@ -16,10 +18,24 @@ function diagramRecord(projectId: string, document: DiagramDocument): DiagramRec
     return { ...document, projectId };
 }
 
+function normalizeDiagramDocument(document: DiagramDocument): DiagramDocument {
+    const nodes = document.nodes.map(normalizeComponentNode).filter((node) => node !== null);
+    const nodeIds = new Set(nodes.map((node) => node.id));
+
+    return {
+        ...document,
+        schemaVersion: diagramSchemaVersion,
+        nodes,
+        edges: document.edges.filter(
+            (edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target),
+        ),
+    };
+}
+
 export function toDiagramDocument(record: DiagramRecord): DiagramDocument {
     const { projectId, ...document } = record;
     void projectId;
-    return document;
+    return normalizeDiagramDocument(document);
 }
 
 export async function createProject(name = "Untitled project") {
@@ -72,7 +88,7 @@ export async function createDiagram(projectId: string) {
 
 export async function saveDiagram(projectId: string, document: DiagramDocument) {
     const timestamp = now();
-    const nextDocument = { ...document, updatedAt: timestamp };
+    const nextDocument = normalizeDiagramDocument({ ...document, updatedAt: timestamp });
 
     await arkoDatabase.transaction("rw", arkoDatabase.projects, arkoDatabase.diagrams, async () => {
         await arkoDatabase.diagrams.put(diagramRecord(projectId, nextDocument));
