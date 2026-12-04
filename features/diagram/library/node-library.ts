@@ -97,7 +97,7 @@ export const nodeLibraryGroups: readonly NodeLibraryGroup[] = [
             }),
             defineNodeLibraryItem({
                 id: "database",
-                label: "Database",
+                label: "System database",
                 icon: "database",
             }),
             defineNodeLibraryItem({
