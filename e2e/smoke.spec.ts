@@ -85,6 +85,190 @@ test("creates a project and opens the empty React Flow canvas", async ({ page })
     await expect(page.getByRole("menu")).toHaveCount(0);
 });
 
+test("creates, edits, and persists a component node", async ({ page }) => {
+    test.slow();
+    await createProject(page, "Component workspace");
+    await expect(page.getByText("Arko Library", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Add System Component" }).hover();
+    const libraryTooltip = page.getByText("General component", { exact: true });
+    await expect(libraryTooltip).toBeVisible();
+    await expect(libraryTooltip).toHaveAttribute("data-side", "top");
+    await page.getByRole("button", { name: "Add System Component" }).click();
+
+    await page.locator("#component-title").fill("API gateway");
+    await page.locator("#component-title").blur();
+
+    const node = page.locator(".react-flow__node").filter({ hasText: "API gateway" });
+    await expect(node).toBeVisible();
+    await expect(page.getByRole("button", { name: "Icon above text" })).toHaveAttribute(
+        "data-pressed",
+        "",
+    );
+    await page.getByRole("button", { name: "Icon beside text" }).click();
+    await page.locator("#component-description").fill("Routes public requests");
+    await page.locator("#component-description").blur();
+    const shadowSwitch = page.getByRole("switch", { name: "Use shadow" });
+    await expect(shadowSwitch).not.toBeChecked();
+    await shadowSwitch.click();
+    await expect(shadowSwitch).toBeChecked();
+
+    const fillControl = page.getByRole("button", { name: "Choose fill" });
+    const resetFill = page.getByRole("button", { name: "Reset fill" });
+    const fillControlBounds = await fillControl.boundingBox();
+    const resetFillBounds = await resetFill.boundingBox();
+    expect(resetFillBounds!.height).toBeCloseTo(fillControlBounds!.height, 0);
+    expect(resetFillBounds!.width).toBeCloseTo(fillControlBounds!.height, 0);
+
+    await fillControl.click();
+    await expect(page.getByRole("tab", { name: "Grid" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Spectrum" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Slider" })).toBeVisible();
+    await page.getByLabel("Color value in HEX").fill("#123456");
+    await page.keyboard.press("Escape");
+
+    const nodeFrame = page.locator(".react-flow__node").first();
+    const resizeHandle = nodeFrame.locator(".react-flow__resize-control.handle.bottom.right");
+    const beforeResize = await nodeFrame.boundingBox();
+    const handleBox = await resizeHandle.boundingBox();
+    expect(beforeResize).not.toBeNull();
+    expect(handleBox).not.toBeNull();
+    await page.mouse.move(
+        handleBox!.x + handleBox!.width / 2,
+        handleBox!.y + handleBox!.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(handleBox!.x + 96, handleBox!.y + 64, { steps: 8 });
+    await page.mouse.up();
+    const afterResize = await nodeFrame.boundingBox();
+    expect(afterResize!.width).toBeGreaterThan(beforeResize!.width + 64);
+    expect(afterResize!.height).toBeGreaterThan(beforeResize!.height + 32);
+
+    const expandedHandleBox = await resizeHandle.boundingBox();
+    expect(expandedHandleBox).not.toBeNull();
+    await page.mouse.move(
+        expandedHandleBox!.x + expandedHandleBox!.width / 2,
+        expandedHandleBox!.y + expandedHandleBox!.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(expandedHandleBox!.x - 400, expandedHandleBox!.y - 300, { steps: 8 });
+    await page.mouse.up();
+    const minimumBounds = await nodeFrame.boundingBox();
+    expect(minimumBounds!.width).toBeCloseTo(160, 0);
+    expect(minimumBounds!.height).toBeCloseTo(72, 0);
+
+    const component = page.locator('.react-flow__node article[aria-label="API gateway"]');
+    await expect(component).toHaveCSS("background-color", "rgb(18, 52, 86)");
+    await page.getByRole("button", { name: "Icon above text" }).click();
+    await expect(page.getByRole("button", { name: "Icon above text" })).toHaveAttribute(
+        "data-pressed",
+        "",
+    );
+    await expect(component).toHaveCSS("flex-direction", "column");
+    await expect(page.getByRole("button", { name: "circle frame" })).toBeVisible();
+    const verticalBounds = await nodeFrame.boundingBox();
+    expect(verticalBounds!.width).toBeCloseTo(128, 0);
+    expect(verticalBounds!.height).toBeCloseTo(128, 0);
+    await page.getByRole("button", { name: "Icon beside text" }).click();
+    await expect(component).toHaveCSS("flex-direction", "row");
+    await expect(page.getByRole("button", { name: "circle frame" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "rectangle frame" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "none frame" })).toBeVisible();
+    const horizontalBounds = await nodeFrame.boundingBox();
+    expect(horizontalBounds!.width).toBeCloseTo(224, 0);
+    expect(horizontalBounds!.height).toBeCloseTo(72, 0);
+
+    const fittedHandleBox = await resizeHandle.boundingBox();
+    expect(fittedHandleBox).not.toBeNull();
+    await page.mouse.move(
+        fittedHandleBox!.x + fittedHandleBox!.width / 2,
+        fittedHandleBox!.y + fittedHandleBox!.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(fittedHandleBox!.x + 80, fittedHandleBox!.y + 48, { steps: 8 });
+    await page.mouse.up();
+    await page.getByRole("button", { name: "Make it fit" }).click();
+    const refittedBounds = await nodeFrame.boundingBox();
+    expect(refittedBounds!.width).toBeCloseTo(224, 0);
+    expect(refittedBounds!.height).toBeCloseTo(72, 0);
+
+    await page.getByRole("button", { name: "Text only" }).click();
+    await expect(component.locator('[data-slot="component-node-icon"]')).toHaveCount(0);
+    await expect(component.locator("p")).toHaveText("API gateway");
+    await page.getByRole("button", { name: "Icon only" }).click();
+    await expect(component.locator('[data-slot="component-node-icon"]')).toHaveCount(1);
+    await expect(component.locator("p")).toHaveCount(0);
+
+    const iconOnlyBounds = await nodeFrame.boundingBox();
+    expect(iconOnlyBounds!.width).toBeCloseTo(72, 0);
+    expect(iconOnlyBounds!.height).toBeCloseTo(72, 0);
+
+    await page.waitForTimeout(350);
+    await page.reload();
+    const persistedNode = page.locator('.react-flow__node article[aria-label="API gateway"]');
+    await expect(persistedNode).toBeVisible();
+    const persistedFrame = page.locator(".react-flow__node").first();
+    const persistedBounds = await persistedFrame.boundingBox();
+    expect(persistedBounds!.width).toBeCloseTo(72, 0);
+    expect(persistedBounds!.height).toBeCloseTo(72, 0);
+    await persistedNode.click();
+    await expect(page.getByRole("switch", { name: "Use shadow" })).toBeChecked();
+    await expect(page.getByRole("button", { name: "Icon only" })).toHaveAttribute(
+        "data-pressed",
+        "",
+    );
+});
+
+test("drags a library node onto the canvas", async ({ page }) => {
+    await createProject(page, "Drag workspace");
+
+    const source = page.getByRole("button", { name: "Add System Component" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 480, y: 320 } });
+
+    await expect(
+        page.locator(".react-flow__node").filter({ hasText: "System Component" }),
+    ).toBeVisible();
+});
+
+test("adapts connection points to the component shape", async ({ page }) => {
+    await createProject(page, "Connection points workspace");
+    await page.getByRole("button", { name: "Add System Component" }).click();
+
+    const node = page.locator(".react-flow__node").first();
+    await expect(node.locator(".react-flow__handle")).toHaveCount(12);
+
+    await page.getByRole("button", { name: "Icon above text" }).click();
+    await page.getByRole("button", { name: "circle frame" }).click();
+    await expect(node.locator(".react-flow__handle")).toHaveCount(4);
+
+    await page.getByRole("button", { name: "none frame" }).click();
+    await expect(node.locator(".react-flow__handle")).toHaveCount(12);
+});
+
+test("drags a canvas node from its title", async ({ page }) => {
+    await createProject(page, "Canvas drag workspace");
+    await page.getByRole("button", { name: "Add System Component" }).click();
+
+    const node = page.locator(".react-flow__node").filter({ hasText: "System Component" });
+    const title = node.getByTitle("Double-click to rename");
+    const nodeBefore = await node.boundingBox();
+    const titleBox = await title.boundingBox();
+
+    expect(nodeBefore).not.toBeNull();
+    expect(titleBox).not.toBeNull();
+
+    await page.mouse.move(titleBox!.x + titleBox!.width / 2, titleBox!.y + titleBox!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(titleBox!.x + titleBox!.width / 2 + 96, titleBox!.y + 64, {
+        steps: 8,
+    });
+    await page.mouse.up();
+
+    const nodeAfter = await node.boundingBox();
+    expect(nodeAfter).not.toBeNull();
+    expect(nodeAfter!.x).toBeGreaterThan(nodeBefore!.x + 40);
+});
+
 test("searches and switches between diagrams", async ({ page }) => {
     await createProject(page, "Architecture workspace");
     await diagramSwitcher(page).click();
@@ -112,5 +296,5 @@ test("keeps the editor usable on a mobile viewport", async ({ page }) => {
 
     await expect(page.locator(".react-flow")).toBeVisible();
     await expect(page.locator(".react-flow__node")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Add component" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Add System Component" })).toHaveCount(0);
 });
