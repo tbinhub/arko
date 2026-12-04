@@ -99,4 +99,44 @@ describe("diagram store", () => {
             data: { title: "Payments", layout: "horizontal" },
         });
     });
+
+    it("aligns and styles multiple selected components in one operation", () => {
+        const store = createDiagramStore(createDiagramDocument("test"));
+        const firstId = store
+            .getState()
+            .addComponentNode(createComponentNodeData({ title: "API" }), { x: 100, y: 120 });
+        const secondId = store
+            .getState()
+            .addComponentNode(createComponentNodeData({ title: "Database" }), {
+                x: 420,
+                y: 280,
+            });
+
+        store.setState((state) => ({
+            document: {
+                ...state.document,
+                nodes: state.document.nodes.map((node) =>
+                    node.id === firstId
+                        ? { ...node, width: 160, height: 80 }
+                        : { ...node, width: 240, height: 120 },
+                ),
+            },
+        }));
+        store.getState().setSelection([firstId, secondId], []);
+        store.getState().alignSelectedComponents("right");
+
+        const aligned = store.getState().document.nodes;
+        expect(aligned.map((node) => node.position.x + node.width!)).toEqual([660, 660]);
+
+        store.getState().updateSelectedComponentAppearance({ shadow: true, iconSize: "lg" });
+        expect(
+            store.getState().document.nodes.map(({ data }) => ({
+                shadow: data.appearance.shadow,
+                iconSize: data.appearance.iconSize,
+            })),
+        ).toEqual([
+            { shadow: true, iconSize: "lg" },
+            { shadow: true, iconSize: "lg" },
+        ]);
+    });
 });

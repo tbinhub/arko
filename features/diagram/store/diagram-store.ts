@@ -6,13 +6,19 @@ import {
     createComponentNode,
     normalizeComponentNodeData,
 } from "@/features/diagram/nodes/component/component-node.factory";
-import { getRecommendedComponentNodeDimensions } from "@/features/diagram/nodes/component/component-node-sizing";
+import {
+    getMinimumComponentNodeDimensions,
+    getRecommendedComponentNodeDimensions,
+} from "@/features/diagram/nodes/component/component-node-sizing";
 import type {
+    ComponentNodeAppearance,
     ComponentNodeData,
     ComponentNodeLayout,
 } from "@/features/diagram/nodes/component/component-node.types";
 
 type GraphSnapshot = Pick<DiagramDocument, "nodes" | "edges">;
+export type ComponentNodeAlignment =
+    "left" | "horizontal-center" | "right" | "top" | "vertical-center" | "bottom";
 
 type DiagramEditorState = {
     document: DiagramDocument;
@@ -26,6 +32,8 @@ type DiagramEditorState = {
     connect: (connection: Connection) => void;
     addComponentNode: (data: ComponentNodeData, position: { x: number; y: number }) => string;
     updateComponentNode: (nodeId: string, data: ComponentNodeData) => void;
+    updateSelectedComponentAppearance: (patch: Partial<ComponentNodeAppearance>) => void;
+    alignSelectedComponents: (alignment: ComponentNodeAlignment) => void;
     setComponentNodeLayout: (nodeId: string, layout: ComponentNodeLayout) => void;
     fitComponentNode: (nodeId: string) => void;
     duplicateComponentNode: (nodeId: string) => string | null;
@@ -154,14 +162,102 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
         updateComponentNode: (nodeId, data) => {
             if (!get().document.nodes.some((node) => node.id === nodeId)) return;
             const normalizedData = normalizeComponentNodeData(data);
+            const minimumDimensions = getMinimumComponentNodeDimensions(normalizedData);
             get().beginTransaction();
             set((state) => ({
                 document: withGraph(state.document, {
                     nodes: state.document.nodes.map((node) =>
                         node.id === nodeId
-                            ? { ...node, data: structuredClone(normalizedData) }
+                            ? {
+                                  ...node,
+                                  width: Math.max(node.width ?? 0, minimumDimensions.width),
+                                  height: Math.max(node.height ?? 0, minimumDimensions.height),
+                                  data: structuredClone(normalizedData),
+                              }
                             : node,
                     ),
+                    edges: state.document.edges,
+                }),
+                revision: state.revision + 1,
+            }));
+        },
+
+        updateSelectedComponentAppearance: (patch) => {
+            const selectedIds = new Set(get().selectedNodeIds);
+            const selectedNodes = get().document.nodes.filter(
+                (node) => selectedIds.has(node.id) && node.type === "component",
+            );
+            if (selectedNodes.length < 2) return;
+
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: state.document.nodes.map((node) => {
+                        if (!selectedIds.has(node.id) || node.type !== "component") return node;
+
+                        const data = normalizeComponentNodeData({
+                            ...node.data,
+                            appearance: { ...node.data.appearance, ...patch },
+                        });
+                        const minimum = getMinimumComponentNodeDimensions(data);
+                        return {
+                            ...node,
+                            width: Math.max(node.width ?? 0, minimum.width),
+                            height: Math.max(node.height ?? 0, minimum.height),
+                            data,
+                        };
+                    }),
+                    edges: state.document.edges,
+                }),
+                revision: state.revision + 1,
+            }));
+        },
+
+        alignSelectedComponents: (alignment) => {
+            const selectedIds = new Set(get().selectedNodeIds);
+            const selectedNodes = get().document.nodes.filter(
+                (node) => selectedIds.has(node.id) && node.type === "component",
+            );
+            if (selectedNodes.length < 2) return;
+
+            const dimensions = selectedNodes.map((node) => {
+                const fallback = getRecommendedComponentNodeDimensions(node.data);
+                return {
+                    node,
+                    width: node.width ?? fallback.width,
+                    height: node.height ?? fallback.height,
+                };
+            });
+            const left = Math.min(...dimensions.map(({ node }) => node.position.x));
+            const top = Math.min(...dimensions.map(({ node }) => node.position.y));
+            const right = Math.max(...dimensions.map(({ node, width }) => node.position.x + width));
+            const bottom = Math.max(
+                ...dimensions.map(({ node, height }) => node.position.y + height),
+            );
+            const horizontalCenter = (left + right) / 2;
+            const verticalCenter = (top + bottom) / 2;
+            const dimensionsById = new Map(dimensions.map((item) => [item.node.id, item]));
+
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: state.document.nodes.map((node) => {
+                        const item = dimensionsById.get(node.id);
+                        if (!item) return node;
+
+                        const position = { ...node.position };
+                        if (alignment === "left") position.x = left;
+                        if (alignment === "horizontal-center") {
+                            position.x = horizontalCenter - item.width / 2;
+                        }
+                        if (alignment === "right") position.x = right - item.width;
+                        if (alignment === "top") position.y = top;
+                        if (alignment === "vertical-center") {
+                            position.y = verticalCenter - item.height / 2;
+                        }
+                        if (alignment === "bottom") position.y = bottom - item.height;
+                        return { ...node, position };
+                    }),
                     edges: state.document.edges,
                 }),
                 revision: state.revision + 1,
