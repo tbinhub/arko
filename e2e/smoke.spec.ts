@@ -85,6 +85,39 @@ test("creates a project and opens the empty React Flow canvas", async ({ page })
     await expect(page.getByRole("menu")).toHaveCount(0);
 });
 
+test("controls the editor side panels", async ({ page }) => {
+    await createProject(page, "Panel controls");
+
+    const systemComponent = page.getByRole("button", { name: "Add System Component" });
+    await expect(systemComponent).toBeVisible();
+
+    await page.getByRole("button", { name: "Collapse all groups" }).click();
+    await expect(systemComponent).toBeHidden();
+    await page.getByRole("button", { name: "Expand all groups" }).click();
+    await expect(systemComponent).toBeVisible();
+
+    const canvasBeforeHidingPanels = await page.locator(".react-flow").boundingBox();
+    await page.getByRole("button", { name: "Hide component library" }).click();
+    await expect(page.getByText("Arko Library", { exact: true })).toBeHidden();
+    const canvasAfterHidingLibrary = await page.locator(".react-flow").boundingBox();
+    expect(canvasAfterHidingLibrary!.x).toBeLessThan(canvasBeforeHidingPanels!.x);
+    expect(canvasAfterHidingLibrary!.width).toBeGreaterThan(canvasBeforeHidingPanels!.width);
+    await page.getByRole("button", { name: "Show component library" }).click();
+    await expect(page.getByText("Arko Library", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Hide configuration panel" }).click();
+    await expect(page.getByText("Configuration", { exact: true })).toBeHidden();
+    await page.getByRole("button", { name: "Show configuration panel" }).click();
+    await expect(page.getByText("Configuration", { exact: true })).toBeVisible();
+
+    await systemComponent.click();
+    await expect(page.locator("#component-title")).toBeVisible();
+    await page.getByRole("button", { name: "Collapse all configuration sections" }).click();
+    await expect(page.locator("#component-title")).toBeHidden();
+    await page.getByRole("button", { name: "Expand all configuration sections" }).click();
+    await expect(page.locator("#component-title")).toBeVisible();
+});
+
 test("creates, edits, and persists a component node", async ({ page }) => {
     test.slow();
     await createProject(page, "Component workspace");
@@ -107,6 +140,21 @@ test("creates, edits, and persists a component node", async ({ page }) => {
     await expect(shadowSwitch).not.toBeChecked();
     await shadowSwitch.click();
     await expect(shadowSwitch).toBeChecked();
+
+    const transparentIconSwitch = page.getByRole("switch", {
+        name: "Use transparent",
+    });
+    await expect(transparentIconSwitch).not.toBeChecked();
+    await transparentIconSwitch.click();
+    await expect(transparentIconSwitch).toBeChecked();
+    await expect(node.locator('[data-slot="component-node-icon"]')).toHaveCSS(
+        "background-color",
+        "rgba(0, 0, 0, 0)",
+    );
+
+    await page.getByRole("combobox", { name: "Icon size" }).click();
+    await page.getByRole("option", { name: "Large" }).click();
+    await expect(node.locator('[data-slot="component-node-icon"] svg')).toHaveCSS("width", "24px");
 
     const fillControl = page.getByRole("button", { name: "Choose fill" });
     const resetFill = page.getByRole("button", { name: "Reset fill" });
@@ -162,8 +210,8 @@ test("creates, edits, and persists a component node", async ({ page }) => {
     await expect(component).toHaveCSS("flex-direction", "column");
     await expect(page.getByRole("button", { name: "circle frame" })).toBeVisible();
     const verticalBounds = await nodeFrame.boundingBox();
-    expect(verticalBounds!.width).toBeCloseTo(128, 0);
-    expect(verticalBounds!.height).toBeCloseTo(128, 0);
+    expect(verticalBounds!.width).toBeCloseTo(120, 0);
+    expect(verticalBounds!.height).toBeCloseTo(120, 0);
     await page.getByRole("button", { name: "Icon beside text" }).click();
     await expect(component).toHaveCSS("flex-direction", "row");
     await expect(page.getByRole("button", { name: "circle frame" })).toHaveCount(0);
@@ -224,6 +272,35 @@ test("drags a library node onto the canvas", async ({ page }) => {
     await expect(
         page.locator(".react-flow__node").filter({ hasText: "System Component" }),
     ).toBeVisible();
+});
+
+test("arranges and styles multiple selected nodes", async ({ page }) => {
+    await createProject(page, "Multi selection workspace");
+
+    const source = page.getByRole("button", { name: "Add System Component" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 160, y: 240 } });
+    await source.dragTo(canvas, { targetPosition: { x: 420, y: 440 } });
+
+    const nodes = page.locator(".react-flow__node");
+    await expect(nodes).toHaveCount(2);
+    await nodes.nth(0).click();
+    await page.keyboard.down("Control");
+    await nodes.nth(1).click();
+    await page.keyboard.up("Control");
+
+    await expect(page.getByText("2 selected", { exact: true })).toBeVisible();
+    await expect(page.getByText("Arrange", { exact: true })).toBeVisible();
+    await expect(page.locator("#component-title")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Align top" }).click();
+    const firstBounds = await nodes.nth(0).boundingBox();
+    const secondBounds = await nodes.nth(1).boundingBox();
+    expect(firstBounds!.y).toBeCloseTo(secondBounds!.y, 0);
+
+    await page.getByRole("button", { name: "green color preset" }).click();
+    await expect(nodes.nth(0).locator("article")).toHaveClass(/bg-emerald-50/);
+    await expect(nodes.nth(1).locator("article")).toHaveClass(/bg-emerald-50/);
 });
 
 test("adapts connection points to the component shape", async ({ page }) => {
