@@ -41,15 +41,18 @@ function getNodeBox(node: AlignmentNode): NodeBox | null {
 }
 
 function findClosestMatch(
-    sourceAnchors: readonly number[],
-    targets: readonly { coordinate: number; box: NodeBox }[],
+    source: NodeBox,
+    targets: readonly NodeBox[],
+    axis: "x" | "y",
     threshold: number,
 ): AnchorMatch | undefined {
     let closest: AnchorMatch | undefined;
+    const sourceAnchors = getAnchors(source, axis);
 
-    for (const source of sourceAnchors) {
+    for (const [index, sourceAnchor] of sourceAnchors.entries()) {
         for (const target of targets) {
-            const delta = target.coordinate - source;
+            const targetAnchor = getAnchors(target, axis)[index];
+            const delta = targetAnchor - sourceAnchor;
             if (Math.abs(delta) > threshold) continue;
             if (!closest || Math.abs(delta) < Math.abs(closest.delta)) {
                 closest = { delta };
@@ -79,9 +82,9 @@ function collectAlignmentLines(
     const sourceAnchors = getAnchors(source, axis);
     const lines = new Map<number, AlignmentLine>();
 
-    for (const coordinate of sourceAnchors) {
-        const matchingTargets = targets.filter((box) =>
-            getAnchors(box, axis).some((anchor) => Math.abs(anchor - coordinate) < 0.01),
+    for (const [index, coordinate] of sourceAnchors.entries()) {
+        const matchingTargets = targets.filter(
+            (box) => Math.abs(getAnchors(box, axis)[index] - coordinate) < 0.01,
         );
         if (!matchingTargets.length) continue;
 
@@ -116,24 +119,8 @@ export function getNodeAlignment(
         .filter((box): box is NodeBox => box !== null);
     if (!otherBoxes.length) return null;
 
-    const xMatch = findClosestMatch(
-        getAnchors(draggedBox, "x"),
-        otherBoxes.flatMap((box) => [
-            { coordinate: box.x, box },
-            { coordinate: box.x + box.width / 2, box },
-            { coordinate: box.x + box.width, box },
-        ]),
-        threshold,
-    );
-    const yMatch = findClosestMatch(
-        getAnchors(draggedBox, "y"),
-        otherBoxes.flatMap((box) => [
-            { coordinate: box.y, box },
-            { coordinate: box.y + box.height / 2, box },
-            { coordinate: box.y + box.height, box },
-        ]),
-        threshold,
-    );
+    const xMatch = findClosestMatch(draggedBox, otherBoxes, "x", threshold);
+    const yMatch = findClosestMatch(draggedBox, otherBoxes, "y", threshold);
     if (!xMatch && !yMatch) return null;
 
     const position = {

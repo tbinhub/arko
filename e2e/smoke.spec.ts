@@ -333,6 +333,38 @@ test("shows alignment guides while dragging a node", async ({ page }) => {
 
     const snapped = await nodes.nth(1).boundingBox();
     expect(snapped!.y).toBeCloseTo(reference!.y, 0);
+
+    const resizeHandle = nodes.nth(1).locator(".react-flow__resize-control.handle.bottom.right");
+    await expect(resizeHandle).toBeVisible();
+    const handleBounds = await resizeHandle.boundingBox();
+    expect(handleBounds).not.toBeNull();
+    await page.mouse.move(
+        handleBounds!.x + handleBounds!.width / 2,
+        handleBounds!.y + handleBounds!.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(handleBounds!.x + 160, handleBounds!.y + 80, { steps: 10 });
+    await page.mouse.up();
+
+    const largeNode = await nodes.nth(1).boundingBox();
+    const smallNode = await nodes.nth(0).boundingBox();
+    expect(largeNode!.width).toBeGreaterThan(smallNode!.width);
+    expect(largeNode!.height).toBeGreaterThan(smallNode!.height);
+
+    await page.mouse.move(
+        smallNode!.x + smallNode!.width / 2,
+        smallNode!.y + smallNode!.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+        largeNode!.x + largeNode!.width / 2,
+        largeNode!.y + largeNode!.height / 2,
+        { steps: 12 },
+    );
+
+    await expect(page.locator('[data-slot="alignment-guide-vertical"]')).toHaveCount(1);
+    await expect(page.locator('[data-slot="alignment-guide-horizontal"]')).toHaveCount(1);
+    await page.mouse.up();
 });
 
 test("adapts connection points to the component shape", async ({ page }) => {

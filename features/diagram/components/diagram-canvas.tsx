@@ -47,7 +47,7 @@ export function DiagramCanvas() {
             return;
         }
 
-        const nextAlignment = getNodeAlignment(node, nodes, 7 / zoom);
+        const nextAlignment = getNodeAlignment(node, nodes, 16 / zoom);
         setAlignment(nextAlignment);
         if (
             nextAlignment &&
@@ -69,7 +69,7 @@ export function DiagramCanvas() {
 
     const handleNodeDragStop: OnNodeDrag<DiagramNode> = (_, node, draggedNodes) => {
         if (draggedNodes.length === 1) {
-            const finalAlignment = getNodeAlignment(node, nodes, 7 / zoom);
+            const finalAlignment = getNodeAlignment(node, nodes, 16 / zoom);
             if (
                 finalAlignment &&
                 (finalAlignment.position.x !== node.position.x ||

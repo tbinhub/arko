@@ -23,18 +23,24 @@ describe("node alignment guides", () => {
         expect(alignment?.horizontal.map(({ coordinate }) => coordinate)).toEqual([160, 220, 280]);
     });
 
-    it("aligns an edge anchor to a neighboring center", () => {
+    it("snaps the centers of differently sized nodes", () => {
+        const large: AlignmentNode = {
+            id: "large",
+            position: { x: 100, y: 100 },
+            width: 280,
+            height: 200,
+        };
         const dragged: AlignmentNode = {
             id: "dragged",
-            position: { x: 255, y: 360 },
+            position: { x: 188, y: 147 },
             width: 120,
-            height: 72,
+            height: 120,
         };
 
-        const alignment = getNodeAlignment(dragged, [dragged, reference], 6);
-        expect(alignment?.position.x).toBe(260);
-        expect(alignment?.vertical.map(({ coordinate }) => coordinate)).toEqual([260, 320]);
-        expect(alignment?.horizontal).toEqual([]);
+        const alignment = getNodeAlignment(dragged, [dragged, large], 10);
+        expect(alignment?.position).toEqual({ x: 180, y: 140 });
+        expect(alignment?.vertical.map(({ coordinate }) => coordinate)).toEqual([240]);
+        expect(alignment?.horizontal.map(({ coordinate }) => coordinate)).toEqual([200]);
     });
 
     it("does not snap outside the threshold", () => {
