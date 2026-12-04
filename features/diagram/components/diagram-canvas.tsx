@@ -4,23 +4,30 @@ import {
     Background,
     BackgroundVariant,
     ConnectionMode,
+    NodeChangeset,
     ReactFlow,
     SelectionMode,
     useReactFlow,
+    useViewport,
+    type OnNodeDrag,
     type NodeTypes,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useRef, type DragEvent } from "react";
+import { useRef, useState, type DragEvent } from "react";
 import { Boxes } from "lucide-react";
 import { ComponentNodeComponent } from "@/features/diagram/nodes/component/component-node";
 import { ARKO_NODE_DRAG_TYPE, findNodeLibraryItem } from "@/features/diagram/library/node-library";
+import { getNodeAlignment, type NodeAlignment } from "@/features/diagram/model/alignment-guides";
+import type { DiagramNode } from "@/features/diagram/model/types";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
+import { AlignmentGuides } from "./alignment-guides";
 
 const proOptions = { hideAttribution: true } as const;
 const nodeTypes: NodeTypes = { component: ComponentNodeComponent };
 
 export function DiagramCanvas() {
     const canvasRef = useRef<HTMLDivElement>(null);
+    const [alignment, setAlignment] = useState<NodeAlignment | null>(null);
     const nodes = useDiagramStore((state) => state.document.nodes);
     const edges = useDiagramStore((state) => state.document.edges);
     const onNodesChange = useDiagramStore((state) => state.onNodesChange);
@@ -32,6 +39,56 @@ export function DiagramCanvas() {
     const viewport = useDiagramStore((state) => state.document.viewport);
     const addComponentNode = useDiagramStore((state) => state.addComponentNode);
     const { screenToFlowPosition } = useReactFlow();
+    const { zoom } = useViewport();
+
+    const handleNodeDrag: OnNodeDrag<DiagramNode> = (_, node, draggedNodes) => {
+        if (draggedNodes.length !== 1) {
+            setAlignment(null);
+            return;
+        }
+
+        const nextAlignment = getNodeAlignment(node, nodes, 7 / zoom);
+        setAlignment(nextAlignment);
+        if (
+            nextAlignment &&
+            (nextAlignment.position.x !== node.position.x ||
+                nextAlignment.position.y !== node.position.y)
+        ) {
+            onNodesChange(
+                new NodeChangeset<DiagramNode>([
+                    {
+                        id: node.id,
+                        type: "position",
+                        position: nextAlignment.position,
+                        dragging: true,
+                    },
+                ]),
+            );
+        }
+    };
+
+    const handleNodeDragStop: OnNodeDrag<DiagramNode> = (_, node, draggedNodes) => {
+        if (draggedNodes.length === 1) {
+            const finalAlignment = getNodeAlignment(node, nodes, 7 / zoom);
+            if (
+                finalAlignment &&
+                (finalAlignment.position.x !== node.position.x ||
+                    finalAlignment.position.y !== node.position.y)
+            ) {
+                onNodesChange(
+                    new NodeChangeset<DiagramNode>([
+                        {
+                            id: node.id,
+                            type: "position",
+                            position: finalAlignment.position,
+                            dragging: false,
+                        },
+                    ]),
+                );
+            }
+        }
+        setAlignment(null);
+    };
 
     function handleDrop(event: DragEvent<HTMLDivElement>) {
         event.preventDefault();
@@ -61,7 +118,12 @@ export function DiagramCanvas() {
                 onNodesChange={onNodesChange}
                 onEdgesChange={onEdgesChange}
                 onConnect={connect}
-                onNodeDragStart={beginTransaction}
+                onNodeDragStart={() => {
+                    setAlignment(null);
+                    beginTransaction();
+                }}
+                onNodeDrag={handleNodeDrag}
+                onNodeDragStop={handleNodeDragStop}
                 onSelectionChange={({ nodes: selectedNodes, edges: selectedEdges }) =>
                     setSelection(
                         selectedNodes.map(({ id }) => id),
@@ -88,6 +150,7 @@ export function DiagramCanvas() {
                     size={1.8}
                     color="color-mix(in oklch, var(--muted-foreground) 22%, transparent)"
                 />
+                {alignment ? <AlignmentGuides alignment={alignment} zoom={zoom} /> : null}
             </ReactFlow>
             {nodes.length === 0 ? (
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
