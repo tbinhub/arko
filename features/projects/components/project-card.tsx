@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DiagramPreview } from "@/features/workspace/components/diagram-preview";
+import { WorkflowTemplatePreview } from "@/features/workspace/components/workflow-template-preview";
 import type { ProjectSummary } from "@/features/projects/model/types";
 
 type ProjectCardProps = {
@@ -34,10 +35,11 @@ export function ProjectCard({ project, onRename, onDuplicate, onDelete }: Projec
                 className="block outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
                 <div className="h-44 border-b bg-muted/20">
-                    <DiagramPreview
-                        accent="blue"
-                        density={project.previewDiagram?.nodes.length ? "simple" : "empty"}
-                    />
+                    {project.previewDiagram?.nodes.length ? (
+                        <WorkflowTemplatePreview compact />
+                    ) : (
+                        <DiagramPreview accent="blue" density="empty" />
+                    )}
                 </div>
             </Link>
             <CardContent className="px-5 py-4.5">
@@ -87,9 +89,9 @@ export function ProjectCard({ project, onRename, onDuplicate, onDelete }: Projec
                                 }
                             >
                                 <Copy />
-                                <span className="sr-only">Duplicate project</span>
+                                <span className="sr-only">Clone project</span>
                             </TooltipTrigger>
-                            <TooltipContent>Duplicate project</TooltipContent>
+                            <TooltipContent>Clone project</TooltipContent>
                         </Tooltip>
                         <Tooltip>
                             <TooltipTrigger
