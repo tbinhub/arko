@@ -303,6 +303,38 @@ test("arranges and styles multiple selected nodes", async ({ page }) => {
     await expect(nodes.nth(1).locator("article")).toHaveClass(/bg-emerald-50/);
 });
 
+test("shows alignment guides while dragging a node", async ({ page }) => {
+    await createProject(page, "Alignment guides workspace");
+
+    const source = page.getByRole("button", { name: "Add System Component" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 160, y: 220 } });
+    await source.dragTo(canvas, { targetPosition: { x: 420, y: 440 } });
+
+    const nodes = page.locator(".react-flow__node");
+    const reference = await nodes.nth(0).boundingBox();
+    const dragged = await nodes.nth(1).boundingBox();
+    expect(reference).not.toBeNull();
+    expect(dragged).not.toBeNull();
+
+    await page.mouse.move(dragged!.x + dragged!.width / 2, dragged!.y + dragged!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(
+        dragged!.x + dragged!.width / 2 - 48,
+        dragged!.y + dragged!.height / 2 + reference!.y - dragged!.y,
+        { steps: 12 },
+    );
+
+    const horizontalGuides = page.locator('[data-slot="alignment-guide-horizontal"]');
+    await expect(horizontalGuides).toHaveCount(3);
+    await expect(horizontalGuides.first()).toBeVisible();
+    await page.mouse.up();
+    await expect(page.locator('[data-slot^="alignment-guide-"]')).toHaveCount(0);
+
+    const snapped = await nodes.nth(1).boundingBox();
+    expect(snapped!.y).toBeCloseTo(reference!.y, 0);
+});
+
 test("adapts connection points to the component shape", async ({ page }) => {
     await createProject(page, "Connection points workspace");
     await page.getByRole("button", { name: "Add System Component" }).click();
