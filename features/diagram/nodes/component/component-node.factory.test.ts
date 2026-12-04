@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+import {
+    createComponentNode,
+    createComponentNodeData,
+    normalizeComponentNode,
+    normalizeComponentNodeData,
+} from "./component-node.factory";
+import { DEFAULT_COMPONENT_ICON } from "./component-node.constants";
+
+describe("component node factory", () => {
+    it("creates a stable default component", () => {
+        expect(createComponentNodeData()).toMatchObject({
+            title: "Component",
+            description: "",
+            icon: DEFAULT_COMPONENT_ICON,
+            layout: "horizontal",
+            shape: "rectangle",
+        });
+    });
+
+    it("allows supported shape and arrangement combinations", () => {
+        expect(createComponentNodeData({ layout: "vertical", shape: "rectangle" })).toMatchObject({
+            layout: "vertical",
+            shape: "rectangle",
+        });
+        expect(createComponentNodeData({ layout: "text-only", shape: "circle" })).toMatchObject({
+            layout: "text-only",
+            shape: "circle",
+        });
+        expect(createComponentNodeData({ layout: "icon-only", shape: "rectangle" })).toMatchObject({
+            layout: "icon-only",
+            shape: "rectangle",
+        });
+    });
+
+    it("restricts the horizontal arrangement to rectangle or no frame", () => {
+        expect(createComponentNodeData({ layout: "horizontal", shape: "circle" })).toMatchObject({
+            layout: "horizontal",
+            shape: "rectangle",
+        });
+
+        const verticalCircle = createComponentNodeData({ layout: "vertical", shape: "circle" });
+        expect(normalizeComponentNodeData({ ...verticalCircle, layout: "horizontal" }).shape).toBe(
+            "rectangle",
+        );
+    });
+
+    it("migrates the legacy square shape to rectangle", () => {
+        const data = createComponentNodeData({ layout: "vertical" });
+
+        expect(normalizeComponentNodeData({ ...data, shape: "square" }).shape).toBe("rectangle");
+    });
+
+    it("uses the default icon when an icon is unknown", () => {
+        expect(createComponentNodeData({ icon: "unknown-icon" }).icon).toBe(DEFAULT_COMPONENT_ICON);
+    });
+
+    it("migrates legacy shadow levels to a boolean", () => {
+        const data = createComponentNodeData();
+
+        expect(
+            normalizeComponentNodeData({
+                ...data,
+                appearance: { ...data.appearance, shadow: "sm" },
+            }).appearance.shadow,
+        ).toBe(true);
+        expect(
+            normalizeComponentNodeData({
+                ...data,
+                appearance: { ...data.appearance, shadow: "none" },
+            }).appearance.shadow,
+        ).toBe(false);
+    });
+
+    it("limits large text inside a circle", () => {
+        const data = createComponentNodeData({
+            layout: "vertical",
+            shape: "circle",
+            appearance: { textSize: "lg" },
+        });
+
+        expect(data.appearance.textSize).toBe("md");
+    });
+
+    it("removes transient React Flow state before persistence", () => {
+        const node = { ...createComponentNode({ x: 10, y: 20 }), selected: true };
+
+        expect(normalizeComponentNode(node)).toEqual({
+            id: node.id,
+            type: "component",
+            position: { x: 10, y: 20 },
+            width: 224,
+            height: 72,
+            data: node.data,
+        });
+    });
+
+    it("preserves resized dimensions", () => {
+        const node = { ...createComponentNode({ x: 10, y: 20 }), width: 336, height: 144 };
+
+        expect(normalizeComponentNode(node)).toMatchObject({ width: 336, height: 144 });
+    });
+});
