@@ -88,7 +88,7 @@ test("creates a project and opens the empty React Flow canvas", async ({ page })
 test("controls the editor side panels", async ({ page }) => {
     await createProject(page, "Panel controls");
 
-    const systemComponent = page.getByRole("button", { name: "Add System Component" });
+    const systemComponent = page.getByRole("button", { name: "Add Client App" });
     await expect(systemComponent).toBeVisible();
 
     await page.getByRole("button", { name: "Collapse all groups" }).click();
@@ -122,7 +122,7 @@ test("creates, edits, and persists a component node", async ({ page }) => {
     test.slow();
     await createProject(page, "Component workspace");
     await expect(page.getByText("Arko Library", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Add System Component" }).click();
+    await page.getByRole("button", { name: "Add Client App" }).click();
 
     await page.locator("#component-title").fill("API gateway");
     await page.locator("#component-title").blur();
@@ -265,19 +265,17 @@ test("creates, edits, and persists a component node", async ({ page }) => {
 test("drags a library node onto the canvas", async ({ page }) => {
     await createProject(page, "Drag workspace");
 
-    const source = page.getByRole("button", { name: "Add System Component" });
+    const source = page.getByRole("button", { name: "Add Client App" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 480, y: 320 } });
 
-    await expect(
-        page.locator(".react-flow__node").filter({ hasText: "System Component" }),
-    ).toBeVisible();
+    await expect(page.locator(".react-flow__node").filter({ hasText: "Client App" })).toBeVisible();
 });
 
 test("arranges and styles multiple selected nodes", async ({ page }) => {
     await createProject(page, "Multi selection workspace");
 
-    const source = page.getByRole("button", { name: "Add System Component" });
+    const source = page.getByRole("button", { name: "Add Client App" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 160, y: 240 } });
     await source.dragTo(canvas, { targetPosition: { x: 420, y: 440 } });
@@ -285,9 +283,9 @@ test("arranges and styles multiple selected nodes", async ({ page }) => {
     const nodes = page.locator(".react-flow__node");
     await expect(nodes).toHaveCount(2);
     await nodes.nth(0).click();
-    await page.keyboard.down("Control");
+    await page.keyboard.down("Shift");
     await nodes.nth(1).click();
-    await page.keyboard.up("Control");
+    await page.keyboard.up("Shift");
 
     await expect(page.getByText("2 selected", { exact: true })).toBeVisible();
     await expect(page.getByText("Arrange", { exact: true })).toBeVisible();
@@ -303,10 +301,53 @@ test("arranges and styles multiple selected nodes", async ({ page }) => {
     await expect(nodes.nth(1).locator("article")).toHaveClass(/bg-emerald-50/);
 });
 
+test("supports keyboard editing commands", async ({ page }) => {
+    await createProject(page, "Keyboard shortcuts workspace");
+
+    const source = page.getByRole("button", { name: "Add Client App" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 180, y: 240 } });
+    await source.dragTo(canvas, { targetPosition: { x: 460, y: 400 } });
+
+    const nodes = page.locator(".react-flow__node");
+    await expect(nodes).toHaveCount(2);
+
+    const search = page.getByRole("textbox", { name: "Search nodes" });
+    await search.fill("Client");
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Delete");
+    await expect(search).toHaveValue("");
+    await expect(nodes).toHaveCount(2);
+
+    await nodes.nth(0).click();
+    await nodes.nth(1).click({ modifiers: ["Shift"] });
+    await expect(page.getByText("2 selected", { exact: true })).toBeVisible();
+
+    await page.keyboard.press("Control+d");
+    await expect(nodes).toHaveCount(4);
+    await page.keyboard.press("Control+z");
+    await expect(nodes).toHaveCount(2);
+    await page.keyboard.press("Control+y");
+    await expect(nodes).toHaveCount(4);
+
+    await page.keyboard.press("Control+c");
+    await page.keyboard.press("Control+v");
+    await expect(nodes).toHaveCount(6);
+    await page.keyboard.press("Control+x");
+    await expect(nodes).toHaveCount(4);
+    await page.keyboard.press("Control+z");
+    await expect(nodes).toHaveCount(6);
+
+    await page.keyboard.press("Control+a");
+    await expect(page.getByText("6 selected", { exact: true })).toBeVisible();
+    await page.keyboard.press("Delete");
+    await expect(nodes).toHaveCount(0);
+});
+
 test("shows alignment guides while dragging a node", async ({ page }) => {
     await createProject(page, "Alignment guides workspace");
 
-    const source = page.getByRole("button", { name: "Add System Component" });
+    const source = page.getByRole("button", { name: "Add Client App" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 160, y: 220 } });
     await source.dragTo(canvas, { targetPosition: { x: 420, y: 440 } });
@@ -369,7 +410,7 @@ test("shows alignment guides while dragging a node", async ({ page }) => {
 
 test("adapts connection points to the component shape", async ({ page }) => {
     await createProject(page, "Connection points workspace");
-    await page.getByRole("button", { name: "Add System Component" }).click();
+    await page.getByRole("button", { name: "Add Client App" }).click();
 
     const node = page.locator(".react-flow__node").first();
     await expect(node.locator(".react-flow__handle")).toHaveCount(12);
@@ -384,9 +425,9 @@ test("adapts connection points to the component shape", async ({ page }) => {
 
 test("drags a canvas node from its title", async ({ page }) => {
     await createProject(page, "Canvas drag workspace");
-    await page.getByRole("button", { name: "Add System Component" }).click();
+    await page.getByRole("button", { name: "Add Client App" }).click();
 
-    const node = page.locator(".react-flow__node").filter({ hasText: "System Component" });
+    const node = page.locator(".react-flow__node").filter({ hasText: "Client App" });
     const title = node.getByTitle("Double-click to rename");
     const nodeBefore = await node.boundingBox();
     const titleBox = await title.boundingBox();
@@ -433,5 +474,5 @@ test("keeps the editor usable on a mobile viewport", async ({ page }) => {
 
     await expect(page.locator(".react-flow")).toBeVisible();
     await expect(page.locator(".react-flow__node")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Add System Component" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Add Client App" })).toHaveCount(0);
 });
