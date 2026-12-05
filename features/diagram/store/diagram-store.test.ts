@@ -195,4 +195,41 @@ describe("diagram store", () => {
         store.getState().undo();
         expect(store.getState().document.nodes).toHaveLength(2);
     });
+
+    it("updates and reverses a connection as undoable operations", () => {
+        const store = createDiagramStore(createDiagramDocument("test"));
+        const source = store
+            .getState()
+            .addComponentNode(createComponentNodeData({ title: "Client" }), { x: 80, y: 96 });
+        const target = store
+            .getState()
+            .addComponentNode(createComponentNodeData({ title: "API" }), { x: 320, y: 96 });
+        store.getState().connect({
+            source,
+            target,
+            sourceHandle: "right-center",
+            targetHandle: "left-center",
+        });
+
+        const edge = store.getState().document.edges[0]!;
+        store.getState().updateConnectionEdge(edge.id, {
+            ...edge.data,
+            label: "HTTPS",
+            animation: { ...edge.data.animation, enabled: true, mode: "text", text: "JSON" },
+        });
+        expect(store.getState().document.edges[0]?.data).toMatchObject({
+            label: "HTTPS",
+            animation: { enabled: true, mode: "text", text: "JSON" },
+        });
+
+        store.getState().reverseConnectionEdge(edge.id);
+        expect(store.getState().document.edges[0]).toMatchObject({
+            source: target,
+            target: source,
+            sourceHandle: "left-center",
+            targetHandle: "right-center",
+        });
+        store.getState().undo();
+        expect(store.getState().document.edges[0]).toMatchObject({ source, target });
+    });
 });
