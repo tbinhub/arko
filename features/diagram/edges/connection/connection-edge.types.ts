@@ -1,0 +1,56 @@
+import type { Edge } from "@xyflow/react";
+import type { ComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
+
+export const connectionColorPresets = [
+    "default",
+    "blue",
+    "green",
+    "amber",
+    "red",
+    "violet",
+    "slate",
+] as const;
+export const connectionShapes = ["straight", "smooth-step", "bezier"] as const;
+export const connectionLineWidths = [1, 2, 3] as const;
+export const connectionLineStyles = ["solid", "dashed", "dotted"] as const;
+export const connectionMarkers = ["none", "arrow", "arrow-closed", "circle", "diamond"] as const;
+export const connectionAnimationModes = ["icon", "text"] as const;
+export const connectionAnimationSpeeds = ["slow", "normal", "fast"] as const;
+
+export type ConnectionColorPreset = (typeof connectionColorPresets)[number];
+export type ConnectionShape = (typeof connectionShapes)[number];
+export type ConnectionLineWidth = (typeof connectionLineWidths)[number];
+export type ConnectionLineStyle = (typeof connectionLineStyles)[number];
+export type ConnectionMarker = (typeof connectionMarkers)[number];
+export type ConnectionAnimationMode = (typeof connectionAnimationModes)[number];
+export type ConnectionAnimationSpeed = (typeof connectionAnimationSpeeds)[number];
+export type ConnectionColorValue = `#${string}` | null;
+
+export type ConnectionEdgeData = {
+    label: string;
+    metadata: string;
+    preset: ConnectionColorPreset;
+    labelColor: ConnectionColorValue;
+    line: {
+        shape: ConnectionShape;
+        color: ConnectionColorValue;
+        width: ConnectionLineWidth;
+        style: ConnectionLineStyle;
+        startMarker: ConnectionMarker;
+        endMarker: ConnectionMarker;
+    };
+    animation: {
+        enabled: boolean;
+        mode: ConnectionAnimationMode;
+        icon: ComponentIconName;
+        text: string;
+        speed: ConnectionAnimationSpeed;
+        color: ConnectionColorValue;
+        backgroundColor: ConnectionColorValue;
+    };
+};
+
+export type ConnectionEdge = Edge<ConnectionEdgeData, "connection"> & {
+    type: "connection";
+    data: ConnectionEdgeData;
+};
