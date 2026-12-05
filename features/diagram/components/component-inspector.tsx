@@ -20,7 +20,6 @@ import {
     PanelRightClose,
     PanelTop,
     RectangleHorizontal,
-    RotateCcw,
     Scan,
     Shapes,
     TextCursorInput,
@@ -29,30 +28,16 @@ import {
     type LucideIcon,
 } from "lucide-react";
 import { cn } from "cn";
-import {
-    Accordion,
-    AccordionContent,
-    AccordionItem,
-    AccordionTrigger,
-} from "@/components/ui/accordion";
+import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { ColorPicker02 } from "@/components/shadcn-studio/color-picker/color-picker-02";
 import { ComponentIconPicker } from "@/features/diagram/nodes/component/component-icon-picker";
 import {
     componentPresetColorValues,
@@ -60,12 +45,10 @@ import {
 } from "@/features/diagram/nodes/component/component-node-appearance";
 import { createComponentNodeData } from "@/features/diagram/nodes/component/component-node.factory";
 import type {
-    ComponentColorValue,
     ComponentNodeAppearance,
     ComponentNode,
     ComponentNodeData,
     ComponentNodeLayout,
-    HexColor,
 } from "@/features/diagram/nodes/component/component-node.types";
 import {
     componentBorderStyles,
@@ -77,139 +60,18 @@ import {
 } from "@/features/diagram/nodes/component/component-node.types";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import type { ComponentNodeAlignment } from "@/features/diagram/store/diagram-store";
+import {
+    ColorControl,
+    InspectorSection,
+    InspectorSelect,
+    inspectorPanelClassName,
+    inspectorSwitchClassName,
+} from "./editor-inspector-controls";
 import { EditorPanelHeader } from "./editor-panel-header";
+import { ConnectionInspector } from "./connection-inspector";
 
 const openSections = ["content", "layout", "background", "border", "icon", "typography"];
 const multiSelectionOpenSections = ["arrange", "background", "border", "icon", "typography"];
-const inspectorPanelClassName =
-    "m-3 flex h-[calc(100%-1.5rem)] min-h-0 flex-col overflow-hidden rounded-xl border bg-sidebar text-sidebar-foreground shadow-md";
-const inspectorSwitchClassName =
-    "border-border/80 data-unchecked:bg-muted-foreground/30 [&_[data-slot=switch-thumb]]:shadow-sm [&_[data-slot=switch-thumb]]:ring-1 [&_[data-slot=switch-thumb]]:ring-black/10";
-
-function InspectorSection({
-    value,
-    title,
-    icon: Icon,
-    children,
-}: {
-    value: string;
-    title: string;
-    icon: LucideIcon;
-    children: React.ReactNode;
-}) {
-    return (
-        <AccordionItem value={value} className="border-border/70 px-5">
-            <AccordionTrigger className="py-4 hover:no-underline">
-                <span className="flex items-center gap-2 text-muted-foreground">
-                    <Icon aria-hidden="true" className="size-3.5" strokeWidth={1.8} />
-                    <span className="text-[11px] leading-none font-semibold tracking-[0.08em] uppercase">
-                        {title}
-                    </span>
-                </span>
-            </AccordionTrigger>
-            <AccordionContent className="grid gap-4 px-0.5 pb-5">{children}</AccordionContent>
-        </AccordionItem>
-    );
-}
-
-function InspectorSelect({
-    label,
-    ariaLabel,
-    value,
-    options,
-    onValueChange,
-}: {
-    label: string;
-    ariaLabel?: string;
-    value: string;
-    options: readonly { value: string; label: string }[];
-    onValueChange: (value: string) => void;
-}) {
-    return (
-        <Field className="gap-1.5">
-            <FieldLabel className="text-xs text-muted-foreground">{label}</FieldLabel>
-            <Select value={value} onValueChange={(next) => next && onValueChange(next)}>
-                <SelectTrigger
-                    aria-label={ariaLabel}
-                    className="w-full border-border bg-background! text-foreground! shadow-xs hover:border-foreground/20"
-                >
-                    <SelectValue>
-                        {options.find((option) => option.value === value)?.label}
-                    </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                    {options.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-        </Field>
-    );
-}
-
-function ColorControl({
-    label,
-    value,
-    suggestedValue,
-    onChange,
-}: {
-    label: string;
-    value: ComponentColorValue;
-    suggestedValue: string;
-    onChange: (value: ComponentColorValue) => void;
-}) {
-    return (
-        <Field className="gap-1.5">
-            <FieldLabel className="text-xs text-muted-foreground">{label}</FieldLabel>
-            <div className="flex items-center gap-1.5">
-                <Popover>
-                    <PopoverTrigger
-                        render={
-                            <Button
-                                type="button"
-                                variant="outline"
-                                className="h-9 min-w-0 flex-1 justify-start gap-2 bg-background px-2 font-normal shadow-xs"
-                                aria-label={`Choose ${label.toLowerCase()}`}
-                            />
-                        }
-                    >
-                        <span
-                            className="size-5 shrink-0 rounded border"
-                            style={{ backgroundColor: value ?? suggestedValue }}
-                        />
-                        <span className="truncate font-mono text-[11px] text-muted-foreground uppercase">
-                            {(value ?? suggestedValue).replace("#", "")}
-                        </span>
-                    </PopoverTrigger>
-                    <PopoverContent
-                        align="start"
-                        side="left"
-                        className="w-80 border-0 bg-transparent p-0 shadow-none ring-0"
-                    >
-                        <ColorPicker02
-                            value={value ?? suggestedValue}
-                            onValueChange={(next) => onChange(next as HexColor)}
-                        />
-                    </PopoverContent>
-                </Popover>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-lg"
-                    className="shadow-xs"
-                    disabled={value === null}
-                    aria-label={`Reset ${label.toLowerCase()}`}
-                    onClick={() => onChange(null)}
-                >
-                    <RotateCcw className="size-3.5" />
-                </Button>
-            </div>
-        </Field>
-    );
-}
-
 function ContentFields({
     data,
     onChange,
@@ -949,11 +811,14 @@ function EmptyInspector({ onHide }: { onHide: () => void }) {
 
 export function ComponentInspector({ onHide }: { onHide: () => void }) {
     const nodes = useDiagramStore((state) => state.document.nodes);
+    const edges = useDiagramStore((state) => state.document.edges);
     const selectedNodeIds = useDiagramStore((state) => state.selectedNodeIds);
+    const selectedEdgeIds = useDiagramStore((state) => state.selectedEdgeIds);
     const selectedNodes = nodes.filter(
         (node) => selectedNodeIds.includes(node.id) && node.type === "component",
     );
     const selectedNode = selectedNodes[0];
+    const selectedEdge = edges.find((edge) => selectedEdgeIds.includes(edge.id));
 
     return (
         <div className="h-full min-w-0">
@@ -965,6 +830,8 @@ export function ComponentInspector({ onHide }: { onHide: () => void }) {
                     data={selectedNode.data}
                     onHide={onHide}
                 />
+            ) : selectedEdge ? (
+                <ConnectionInspector edge={selectedEdge} onHide={onHide} />
             ) : (
                 <EmptyInspector onHide={onHide} />
             )}
