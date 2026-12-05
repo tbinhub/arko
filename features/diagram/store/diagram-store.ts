@@ -17,6 +17,7 @@ import type {
 } from "@/features/diagram/nodes/component/component-node.types";
 
 type GraphSnapshot = Pick<DiagramDocument, "nodes" | "edges">;
+export type DiagramSelectionSnapshot = GraphSnapshot;
 export type ComponentNodeAlignment =
     "left" | "horizontal-center" | "right" | "top" | "vertical-center" | "bottom";
 
@@ -37,8 +38,15 @@ type DiagramEditorState = {
     setComponentNodeLayout: (nodeId: string, layout: ComponentNodeLayout) => void;
     fitComponentNode: (nodeId: string) => void;
     duplicateComponentNode: (nodeId: string) => string | null;
+    getSelectionSnapshot: () => DiagramSelectionSnapshot | null;
+    pasteSelection: (
+        snapshot: DiagramSelectionSnapshot,
+        offset?: { x: number; y: number },
+    ) => string[];
+    duplicateSelection: () => string[];
     deleteNode: (nodeId: string) => void;
     setSelection: (nodeIds: string[], edgeIds: string[]) => void;
+    selectAll: () => void;
     deleteSelection: () => void;
     beginTransaction: () => void;
     setTitle: (title: string) => void;
@@ -330,6 +338,79 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             return duplicate.id;
         },
 
+        getSelectionSnapshot: () => {
+            const { document, selectedNodeIds } = get();
+            if (selectedNodeIds.length === 0) return null;
+
+            const selectedIds = new Set(selectedNodeIds);
+            return cloneGraph({
+                nodes: document.nodes.filter((node) => selectedIds.has(node.id)),
+                edges: document.edges.filter(
+                    (edge) => selectedIds.has(edge.source) && selectedIds.has(edge.target),
+                ),
+            });
+        },
+
+        pasteSelection: (snapshot, offset = { x: 32, y: 32 }) => {
+            if (snapshot.nodes.length === 0) return [];
+
+            const nodeIdMap = new Map(snapshot.nodes.map((node) => [node.id, nanoid()]));
+            const pastedNodes = snapshot.nodes.map((source) => {
+                const base = createComponentNode(
+                    {
+                        x: source.position.x + offset.x,
+                        y: source.position.y + offset.y,
+                    },
+                    normalizeComponentNodeData(source.data),
+                );
+                return {
+                    ...base,
+                    id: nodeIdMap.get(source.id)!,
+                    width: source.width ?? base.width,
+                    height: source.height ?? base.height,
+                    selected: true,
+                };
+            });
+            const pastedEdges = snapshot.edges.flatMap((source) => {
+                const nextSource = nodeIdMap.get(source.source);
+                const nextTarget = nodeIdMap.get(source.target);
+                if (!nextSource || !nextTarget) return [];
+                return [
+                    {
+                        ...structuredClone(source),
+                        id: nanoid(),
+                        source: nextSource,
+                        target: nextTarget,
+                        selected: false,
+                    },
+                ];
+            });
+            const pastedIds = pastedNodes.map(({ id }) => id);
+
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: [
+                        ...state.document.nodes.map((node) => ({ ...node, selected: false })),
+                        ...pastedNodes,
+                    ],
+                    edges: [
+                        ...state.document.edges.map((edge) => ({ ...edge, selected: false })),
+                        ...pastedEdges,
+                    ],
+                }),
+                selectedNodeIds: pastedIds,
+                selectedEdgeIds: [],
+                revision: state.revision + 1,
+            }));
+            return pastedIds;
+        },
+
+        duplicateSelection: () => {
+            const snapshot = get().getSelectionSnapshot();
+            return snapshot ? get().pasteSelection(snapshot) : [];
+        },
+
         deleteNode: (nodeId) => {
             const document = get().document;
             if (!document.nodes.some((node) => node.id === nodeId)) return;
@@ -349,6 +430,23 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
 
         setSelection: (selectedNodeIds, selectedEdgeIds) => {
             set({ selectedNodeIds, selectedEdgeIds });
+        },
+
+        selectAll: () => {
+            const { document } = get();
+            const selectedNodeIds = document.nodes.map(({ id }) => id);
+            const selectedEdgeIds = document.edges.map(({ id }) => id);
+            if (selectedNodeIds.length === 0 && selectedEdgeIds.length === 0) return;
+
+            set((state) => ({
+                document: {
+                    ...state.document,
+                    nodes: state.document.nodes.map((node) => ({ ...node, selected: true })),
+                    edges: state.document.edges.map((edge) => ({ ...edge, selected: true })),
+                },
+                selectedNodeIds,
+                selectedEdgeIds,
+            }));
         },
 
         deleteSelection: () => {

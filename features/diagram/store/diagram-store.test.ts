@@ -139,4 +139,60 @@ describe("diagram store", () => {
             { shadow: true, iconSize: "lg" },
         ]);
     });
+
+    it("copies, pastes, and duplicates a connected node selection", () => {
+        const store = createDiagramStore(createDiagramDocument("test"));
+        const firstId = store
+            .getState()
+            .addComponentNode(createComponentNodeData({ title: "Client" }), { x: 80, y: 96 });
+        const secondId = store
+            .getState()
+            .addComponentNode(createComponentNodeData({ title: "API" }), { x: 320, y: 96 });
+        store.getState().connect({
+            source: firstId,
+            target: secondId,
+            sourceHandle: "right-center",
+            targetHandle: "left-center",
+        });
+        store.getState().setSelection([firstId, secondId], []);
+
+        const snapshot = store.getState().getSelectionSnapshot();
+        expect(snapshot?.nodes).toHaveLength(2);
+        expect(snapshot?.edges).toHaveLength(1);
+
+        const pastedIds = store.getState().pasteSelection(snapshot!, { x: 48, y: 64 });
+        expect(pastedIds).toHaveLength(2);
+        expect(store.getState().document.nodes).toHaveLength(4);
+        expect(store.getState().document.edges).toHaveLength(2);
+        expect(store.getState().selectedNodeIds).toEqual(pastedIds);
+        expect(store.getState().document.nodes.at(-2)?.position).toEqual({ x: 128, y: 160 });
+        expect(store.getState().document.edges.at(-1)).toMatchObject({
+            source: pastedIds[0],
+            target: pastedIds[1],
+        });
+
+        const duplicatedIds = store.getState().duplicateSelection();
+        expect(duplicatedIds).toHaveLength(2);
+        expect(store.getState().document.nodes).toHaveLength(6);
+        expect(store.getState().document.edges).toHaveLength(3);
+    });
+
+    it("selects and deletes the complete graph as one undoable operation", () => {
+        const store = createDiagramStore(createDiagramDocument("test"));
+        store
+            .getState()
+            .addComponentNode(createComponentNodeData({ title: "Client" }), { x: 80, y: 96 });
+        store
+            .getState()
+            .addComponentNode(createComponentNodeData({ title: "API" }), { x: 320, y: 96 });
+
+        store.getState().selectAll();
+        expect(store.getState().selectedNodeIds).toHaveLength(2);
+        expect(store.getState().document.nodes.every(({ selected }) => selected)).toBe(true);
+
+        store.getState().deleteSelection();
+        expect(store.getState().document.nodes).toHaveLength(0);
+        store.getState().undo();
+        expect(store.getState().document.nodes).toHaveLength(2);
+    });
 });
