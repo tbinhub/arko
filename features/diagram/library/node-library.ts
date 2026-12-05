@@ -41,19 +41,8 @@ function defineNodeLibraryItem({ id, label, icon }: NodeLibraryItemDefinition): 
 
 export const nodeLibraryGroups: readonly NodeLibraryGroup[] = [
     {
-        id: "systems",
-        label: "Systems",
-        items: [
-            defineNodeLibraryItem({
-                id: "system-component",
-                label: "System Component",
-                icon: "box",
-            }),
-        ],
-    },
-    {
-        id: "common",
-        label: "Common",
+        id: "service",
+        label: "Service",
         items: [
             defineNodeLibraryItem({
                 id: "client-app",
@@ -97,7 +86,7 @@ export const nodeLibraryGroups: readonly NodeLibraryGroup[] = [
             }),
             defineNodeLibraryItem({
                 id: "database",
-                label: "System database",
+                label: "db",
                 icon: "database",
             }),
             defineNodeLibraryItem({

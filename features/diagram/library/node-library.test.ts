@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 import { findNodeLibraryItem, nodeLibraryGroups } from "./node-library";
 
 describe("node library", () => {
-    it("provides 21 common architecture components", () => {
-        const commonGroup = nodeLibraryGroups.find((group) => group.id === "common");
+    it("provides 21 service architecture components", () => {
+        const serviceGroup = nodeLibraryGroups.find((group) => group.id === "service");
 
-        expect(commonGroup?.label).toBe("Common");
-        expect(commonGroup?.items).toHaveLength(21);
+        expect(serviceGroup?.label).toBe("Service");
+        expect(serviceGroup?.items).toHaveLength(21);
     });
 
-    it("keeps the systems group first", () => {
-        expect(nodeLibraryGroups[0]?.id).toBe("systems");
+    it("keeps the service group first", () => {
+        expect(nodeLibraryGroups[0]?.id).toBe("service");
     });
 
     it("creates nodes with independent empty metadata", () => {
