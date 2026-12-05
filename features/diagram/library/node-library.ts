@@ -149,6 +149,21 @@ export const nodeLibraryGroups: readonly NodeLibraryGroup[] = [
                 label: "Webhook",
                 icon: "webhook",
             }),
+            defineNodeLibraryItem({
+                id: "container",
+                label: "Container",
+                icon: "container",
+            }),
+            defineNodeLibraryItem({
+                id: "search-engine",
+                label: "Search Engine",
+                icon: "search",
+            }),
+            defineNodeLibraryItem({
+                id: "secrets-manager",
+                label: "Secrets Manager",
+                icon: "key",
+            }),
         ],
     },
 ];

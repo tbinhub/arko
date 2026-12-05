@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { findNodeLibraryItem, nodeLibraryGroups } from "./node-library";
 
 describe("node library", () => {
-    it("provides 21 service architecture components", () => {
+    it("provides 24 service architecture components", () => {
         const serviceGroup = nodeLibraryGroups.find((group) => group.id === "service");
 
         expect(serviceGroup?.label).toBe("Service");
-        expect(serviceGroup?.items).toHaveLength(21);
+        expect(serviceGroup?.items).toHaveLength(24);
     });
 
     it("keeps the service group first", () => {
