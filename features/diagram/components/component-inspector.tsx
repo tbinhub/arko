@@ -23,7 +23,6 @@ import {
     RotateCcw,
     Scan,
     Shapes,
-    SlidersHorizontal,
     TextCursorInput,
     Trash2,
     Type,
@@ -532,7 +531,6 @@ function InspectorEditor({
         <div className={inspectorPanelClassName}>
             <div className="border-b">
                 <EditorPanelHeader
-                    icon={SlidersHorizontal}
                     title="Configuration"
                     actions={
                         <>
@@ -782,7 +780,6 @@ function MultiSelectionInspector({
         <div className={inspectorPanelClassName}>
             <div className="border-b">
                 <EditorPanelHeader
-                    icon={SlidersHorizontal}
                     title={`${nodes.length} selected`}
                     actions={
                         <>
@@ -915,7 +912,6 @@ function EmptyInspector({ onHide }: { onHide: () => void }) {
         <aside className={inspectorPanelClassName}>
             <div className="border-b">
                 <EditorPanelHeader
-                    icon={SlidersHorizontal}
                     title="Configuration"
                     actions={
                         <Tooltip>

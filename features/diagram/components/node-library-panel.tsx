@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useState } from "react";
-import { Boxes, ChevronsDown, ChevronsUp, PanelLeftClose, Search } from "lucide-react";
+import { ChevronsDown, ChevronsUp, PanelLeftClose, Search } from "lucide-react";
 import { useReactFlow } from "@xyflow/react";
 import {
     Accordion,
@@ -36,33 +36,40 @@ function LibraryItem({ item }: { item: NodeLibraryItem }) {
     }
 
     return (
-        <div
-            role="button"
-            tabIndex={0}
-            draggable
-            aria-label={`Add ${item.label}`}
-            className="group flex min-h-20 w-full cursor-grab touch-none flex-col items-center justify-center gap-2 rounded-lg border bg-background px-2 py-3 text-center shadow-xs select-none transition-[border-color,box-shadow,background-color] duration-150 hover:border-foreground/20 hover:bg-accent/50 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none active:cursor-grabbing active:bg-accent"
-            onClick={addAtCanvasCenter}
-            onDragStart={(event) => {
-                event.dataTransfer.effectAllowed = "copy";
-                event.dataTransfer.setData(ARKO_NODE_DRAG_TYPE, item.id);
-                event.dataTransfer.setData("text/plain", item.id);
-            }}
-            onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    addAtCanvasCenter();
+        <Tooltip>
+            <TooltipTrigger
+                render={
+                    <div
+                        role="button"
+                        tabIndex={0}
+                        draggable
+                        aria-label={`Add ${item.label}`}
+                        className="group flex aspect-square min-w-0 cursor-grab touch-none flex-col items-center justify-center gap-2 rounded-lg border bg-background p-2 text-center shadow-xs select-none transition-[border-color,box-shadow,background-color] duration-150 hover:border-foreground/20 hover:bg-accent/50 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none active:cursor-grabbing active:bg-accent"
+                        onClick={addAtCanvasCenter}
+                        onDragStart={(event) => {
+                            event.dataTransfer.effectAllowed = "copy";
+                            event.dataTransfer.setData(ARKO_NODE_DRAG_TYPE, item.id);
+                            event.dataTransfer.setData("text/plain", item.id);
+                        }}
+                        onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                addAtCanvasCenter();
+                            }
+                        }}
+                    />
                 }
-            }}
-        >
-            <Icon
-                className="pointer-events-none size-5 text-muted-foreground transition-colors group-hover:text-foreground"
-                strokeWidth={1.8}
-            />
-            <span className="pointer-events-none line-clamp-2 text-xs leading-tight font-medium">
-                {item.label}
-            </span>
-        </div>
+            >
+                <Icon
+                    className="pointer-events-none size-5 text-muted-foreground transition-colors group-hover:text-foreground"
+                    strokeWidth={1.8}
+                />
+                <span className="pointer-events-none block w-full truncate text-xs leading-tight font-medium">
+                    {item.label}
+                </span>
+            </TooltipTrigger>
+            <TooltipContent side="top">{item.label}</TooltipContent>
+        </Tooltip>
     );
 }
 
@@ -83,7 +90,6 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
         <aside className="m-3 flex h-[calc(100%-1.5rem)] min-w-0 flex-col overflow-hidden rounded-xl border bg-sidebar text-sidebar-foreground shadow-md">
             <div className="border-b">
                 <EditorPanelHeader
-                    icon={Boxes}
                     title="Arko Library"
                     actions={
                         <>
@@ -165,7 +171,7 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
                                     <AccordionTrigger className="px-1 py-2.5 text-xs font-semibold tracking-wide uppercase hover:no-underline">
                                         {group.label}
                                     </AccordionTrigger>
-                                    <AccordionContent className="grid grid-cols-3 gap-2 px-0.5 pb-3">
+                                    <AccordionContent className="grid grid-cols-4 gap-2 px-0.5 pb-3">
                                         {group.items.map((item) => (
                                             <LibraryItem key={item.id} item={item} />
                                         ))}
