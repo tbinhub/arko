@@ -1,6 +1,7 @@
-import type { DiagramDocument } from "@/features/diagram/model/types";
+import type { DiagramDocument, DiagramEdge } from "@/features/diagram/model/types";
 import { createDiagramDocument } from "@/features/diagram/model/templates";
 import { diagramSchemaVersion } from "@/features/diagram/model/types";
+import { normalizeConnectionEdge } from "@/features/diagram/edges/connection/connection-edge.factory";
 import { normalizeComponentNode } from "@/features/diagram/nodes/component/component-node.factory";
 import { arkoDatabase } from "./arko-database";
 import {
@@ -26,9 +27,10 @@ function normalizeDiagramDocument(document: DiagramDocument): DiagramDocument {
         ...document,
         schemaVersion: diagramSchemaVersion,
         nodes,
-        edges: document.edges.filter(
-            (edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target),
-        ),
+        edges: document.edges
+            .map(normalizeConnectionEdge)
+            .filter((edge): edge is DiagramEdge => edge !== null)
+            .filter((edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target)),
     };
 }
 

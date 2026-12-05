@@ -1,6 +1,11 @@
 import type { Connection, EdgeChangeset, NodeChangeset, Viewport } from "@xyflow/react";
 import { nanoid } from "nanoid";
 import { createStore } from "zustand/vanilla";
+import {
+    createConnectionEdge,
+    normalizeConnectionEdgeData,
+} from "@/features/diagram/edges/connection/connection-edge.factory";
+import type { ConnectionEdgeData } from "@/features/diagram/edges/connection/connection-edge.types";
 import type { DiagramDocument, DiagramEdge, DiagramNode } from "@/features/diagram/model/types";
 import {
     createComponentNode,
@@ -31,6 +36,9 @@ type DiagramEditorState = {
     onNodesChange: (changes: NodeChangeset<DiagramNode>) => void;
     onEdgesChange: (changes: EdgeChangeset<DiagramEdge>) => void;
     connect: (connection: Connection) => void;
+    updateConnectionEdge: (edgeId: string, data: ConnectionEdgeData) => void;
+    reverseConnectionEdge: (edgeId: string) => void;
+    deleteEdge: (edgeId: string) => void;
     addComponentNode: (data: ComponentNodeData, position: { x: number; y: number }) => string;
     updateComponentNode: (nodeId: string, data: ComponentNodeData) => void;
     updateSelectedComponentAppearance: (patch: Partial<ComponentNodeAppearance>) => void;
@@ -134,17 +142,60 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             set((state) => ({
                 document: withGraph(state.document, {
                     nodes: state.document.nodes,
-                    edges: [
-                        ...state.document.edges,
-                        {
-                            id: nanoid(),
-                            source: connection.source,
-                            target: connection.target,
-                            sourceHandle: connection.sourceHandle,
-                            targetHandle: connection.targetHandle,
-                        },
-                    ],
+                    edges: [...state.document.edges, createConnectionEdge(connection)],
                 }),
+                revision: state.revision + 1,
+            }));
+        },
+
+        updateConnectionEdge: (edgeId, data) => {
+            if (!get().document.edges.some((edge) => edge.id === edgeId)) return;
+            const normalizedData = normalizeConnectionEdgeData(data);
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: state.document.nodes,
+                    edges: state.document.edges.map((edge) =>
+                        edge.id === edgeId
+                            ? { ...edge, data: structuredClone(normalizedData) }
+                            : edge,
+                    ),
+                }),
+                revision: state.revision + 1,
+            }));
+        },
+
+        reverseConnectionEdge: (edgeId) => {
+            if (!get().document.edges.some((edge) => edge.id === edgeId)) return;
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: state.document.nodes,
+                    edges: state.document.edges.map((edge) =>
+                        edge.id === edgeId
+                            ? {
+                                  ...edge,
+                                  source: edge.target,
+                                  target: edge.source,
+                                  sourceHandle: edge.targetHandle,
+                                  targetHandle: edge.sourceHandle,
+                              }
+                            : edge,
+                    ),
+                }),
+                revision: state.revision + 1,
+            }));
+        },
+
+        deleteEdge: (edgeId) => {
+            if (!get().document.edges.some((edge) => edge.id === edgeId)) return;
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: state.document.nodes,
+                    edges: state.document.edges.filter((edge) => edge.id !== edgeId),
+                }),
+                selectedEdgeIds: state.selectedEdgeIds.filter((id) => id !== edgeId),
                 revision: state.revision + 1,
             }));
         },
