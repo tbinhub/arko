@@ -132,6 +132,7 @@ export function DiagramCanvas() {
                 }
                 connectionMode={ConnectionMode.Loose}
                 selectionMode={SelectionMode.Partial}
+                multiSelectionKeyCode="Shift"
                 deleteKeyCode={null}
                 snapToGrid
                 snapGrid={[16, 16]}
