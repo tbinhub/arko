@@ -423,6 +423,69 @@ test("adapts connection points to the component shape", async ({ page }) => {
     await expect(node.locator(".react-flow__handle")).toHaveCount(12);
 });
 
+test("configures and persists a connection edge", async ({ page }) => {
+    await createProject(page, "Connection edge workspace");
+
+    const source = page.getByRole("button", { name: "Add Client App" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 160, y: 280 } });
+    await source.dragTo(canvas, { targetPosition: { x: 440, y: 280 } });
+
+    const nodes = page.locator(".react-flow__node");
+    await page.locator(".react-flow__pane").click({ position: { x: 420, y: 520 } });
+    await nodes.nth(0).hover();
+    const sourceHandle = nodes.nth(0).locator('[data-handleid="right"]');
+    const targetHandle = nodes.nth(1).locator('[data-handleid="left"]');
+    const sourceBounds = await sourceHandle.boundingBox();
+    const targetBounds = await targetHandle.boundingBox();
+    expect(sourceBounds).not.toBeNull();
+    expect(targetBounds).not.toBeNull();
+
+    await page.mouse.move(
+        sourceBounds!.x + sourceBounds!.width / 2,
+        sourceBounds!.y + sourceBounds!.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+        targetBounds!.x + targetBounds!.width / 2,
+        targetBounds!.y + targetBounds!.height / 2,
+        { steps: 12 },
+    );
+    await page.mouse.up();
+
+    const edge = page.locator(".react-flow__edge");
+    await expect(edge).toHaveCount(1);
+    await edge.locator(".react-flow__edge-interaction").click({ force: true });
+    await expect(page.getByText("Connection", { exact: true })).toBeVisible();
+
+    const label = page.getByRole("textbox", { name: "Label Text" });
+    await label.fill("HTTPS");
+    await label.blur();
+    await page.getByRole("button", { name: "blue connection color preset" }).click();
+    await page.getByRole("button", { name: "Straight connection shape" }).click();
+    await page.getByRole("combobox", { name: "Connection line style" }).click();
+    await page.getByRole("option", { name: "Dashed" }).click();
+    await page.getByRole("combobox", { name: "Start marker" }).click();
+    await page.getByRole("option", { name: "Diamond" }).click();
+    await page.getByRole("combobox", { name: "End marker" }).click();
+    await page.getByRole("option", { name: "Circle" }).click();
+    await page.getByRole("switch", { name: "Use animation" }).click();
+    await page.getByRole("button", { name: "Text animation content" }).click();
+    const animationText = page.getByRole("textbox", { name: "Animation text" });
+    await animationText.fill("JSON");
+    await animationText.blur();
+
+    await expect(page.locator("animateMotion")).toHaveCount(1);
+    await expect(page.locator("svg text").filter({ hasText: "HTTPS" })).toBeVisible();
+    await expect(page.locator("svg text").filter({ hasText: "JSON" })).toBeVisible();
+
+    await page.waitForTimeout(350);
+    await page.reload();
+    await expect(page.getByRole("textbox", { name: "Label Text" })).toHaveValue("HTTPS");
+    await expect(page.getByRole("switch", { name: "Use animation" })).toBeChecked();
+    await expect(page.getByRole("textbox", { name: "Animation text" })).toHaveValue("JSON");
+});
+
 test("drags a canvas node from its title", async ({ page }) => {
     await createProject(page, "Canvas drag workspace");
     await page.getByRole("button", { name: "Add Client App" }).click();
