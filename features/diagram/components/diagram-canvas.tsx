@@ -9,12 +9,14 @@ import {
     SelectionMode,
     useReactFlow,
     useViewport,
+    type EdgeTypes,
     type OnNodeDrag,
     type NodeTypes,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useRef, useState, type DragEvent } from "react";
 import { Boxes } from "lucide-react";
+import { ConnectionEdgeComponent } from "@/features/diagram/edges/connection/connection-edge";
 import { ComponentNodeComponent } from "@/features/diagram/nodes/component/component-node";
 import { ARKO_NODE_DRAG_TYPE, findNodeLibraryItem } from "@/features/diagram/library/node-library";
 import { getNodeAlignment, type NodeAlignment } from "@/features/diagram/model/alignment-guides";
@@ -24,6 +26,7 @@ import { AlignmentGuides } from "./alignment-guides";
 
 const proOptions = { hideAttribution: true } as const;
 const nodeTypes: NodeTypes = { component: ComponentNodeComponent };
+const edgeTypes: EdgeTypes = { connection: ConnectionEdgeComponent };
 
 export function DiagramCanvas() {
     const canvasRef = useRef<HTMLDivElement>(null);
@@ -115,6 +118,7 @@ export function DiagramCanvas() {
                 nodes={nodes}
                 edges={edges}
                 nodeTypes={nodeTypes}
+                edgeTypes={edgeTypes}
                 onNodesChange={onNodesChange}
                 onEdgesChange={onEdgesChange}
                 onConnect={connect}
