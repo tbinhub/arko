@@ -344,6 +344,53 @@ test("supports keyboard editing commands", async ({ page }) => {
     await expect(nodes).toHaveCount(0);
 });
 
+test("edits a node from its context menu", async ({ page }) => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {
+        origin: "http://localhost:3000",
+    });
+    await createProject(page, "Context menu workspace");
+    await page.getByRole("button", { name: "Add Client App" }).click();
+
+    const nodes = page.locator(".react-flow__node");
+    await expect(nodes).toHaveCount(1);
+    await nodes.first().click({ button: "right" });
+
+    const menu = page.getByRole("menu");
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: /Cut/ })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: /Copy as PNG/ })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: /Bring forward/ })).toBeDisabled();
+    await expect(menu.getByRole("menuitem", { name: /Send backward/ })).toBeDisabled();
+    await expect(menu.getByRole("menuitem", { name: /Paste/ })).toBeDisabled();
+
+    await menu.getByRole("menuitem", { name: /^Copy Ctrl\+C$/ }).click();
+    await nodes.first().click({ button: "right" });
+    await expect(page.getByRole("menuitem", { name: /Paste/ })).toBeEnabled();
+    await page.getByRole("menuitem", { name: /Paste/ }).click();
+    await expect(nodes).toHaveCount(2);
+
+    await nodes.first().click({ button: "right", force: true });
+    await menu.getByRole("menuitem", { name: /Copy as PNG/ }).click();
+    await expect(page.getByText("Component copied as PNG.")).toBeVisible();
+
+    await nodes.first().click({ button: "right", force: true });
+    await page.getByRole("menuitem", { name: /Copy as SVG/ }).click();
+    await expect(page.getByText("Component copied as SVG.")).toBeVisible();
+
+    await nodes.first().click({ button: "right", force: true });
+    await menu.getByRole("menuitem", { name: /Duplicate/ }).click();
+    await expect(nodes).toHaveCount(3);
+
+    await nodes.last().click({ button: "right", force: true });
+    await page.getByRole("menuitem", { name: /^Lock/ }).click();
+    await expect(nodes.last().locator(".react-flow__resize-control")).toHaveCount(0);
+
+    await nodes.last().click({ button: "right", force: true });
+    await expect(page.getByRole("menuitem", { name: /^Unlock/ })).toBeVisible();
+    await page.getByRole("menuitem", { name: /Delete/ }).click();
+    await expect(nodes).toHaveCount(2);
+});
+
 test("shows alignment guides while dragging a node", async ({ page }) => {
     await createProject(page, "Alignment guides workspace");
 
