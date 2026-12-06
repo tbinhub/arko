@@ -4,15 +4,31 @@ import {
     BaseEdge,
     EdgeText,
     getBezierPath,
-    getSmoothStepPath,
     getStraightPath,
+    useReactFlow,
+    useViewport,
     type EdgeProps,
 } from "@xyflow/react";
-import { createElement } from "react";
+import {
+    createElement,
+    useEffect,
+    useRef,
+    useState,
+    type KeyboardEvent as ReactKeyboardEvent,
+    type PointerEvent as ReactPointerEvent,
+} from "react";
 import { useReducedMotion } from "motion/react";
 import { getComponentIcon } from "@/features/diagram/nodes/component/component-node-icons";
+import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { connectionPresetColorValues } from "./connection-edge-appearance";
+import { CONNECTION_BEND_POINT_LIMIT } from "./connection-edge.constants";
+import {
+    getSmoothStepRoute,
+    moveSmoothStepSegment,
+    type SmoothStepSegment,
+} from "./smooth-step-route";
 import type {
+    ConnectionBendPoint,
     ConnectionAnimationSpeed,
     ConnectionEdge,
     ConnectionMarker,
@@ -33,8 +49,7 @@ function getConnectionPath(
     >,
 ) {
     if (shape === "straight") return getStraightPath(props);
-    if (shape === "bezier") return getBezierPath({ ...props, curvature: 0.25 });
-    return getSmoothStepPath({ ...props, borderRadius: 14, offset: 24 });
+    return getBezierPath({ ...props, curvature: 0.25 });
 }
 
 function EdgeMarkerDefinition({
@@ -47,6 +62,8 @@ function EdgeMarkerDefinition({
     color: string;
 }) {
     if (marker === "none") return null;
+    const refX =
+        marker === "arrow" ? 9 : marker === "arrow-closed" ? 9.5 : marker === "circle" ? 9.5 : 10;
 
     return (
         <marker
@@ -54,7 +71,7 @@ function EdgeMarkerDefinition({
             viewBox="0 0 12 12"
             markerWidth="11"
             markerHeight="11"
-            refX="11"
+            refX={refX}
             refY="6"
             orient="auto-start-reverse"
             markerUnits="userSpaceOnUse"
@@ -90,19 +107,36 @@ export function ConnectionEdgeComponent({
     targetPosition,
 }: EdgeProps<ConnectionEdge>) {
     const reduceMotion = useReducedMotion();
+    const updateConnection = useDiagramStore((state) => state.updateConnectionEdge);
+    const selectConnection = useDiagramStore((state) => state.selectConnectionEdge);
+    const { screenToFlowPosition } = useReactFlow();
+    const { zoom } = useViewport();
+    const [draftBendPoints, setDraftBendPoints] = useState(data.line.bendPoints);
+    const draftBendPointsRef = useRef(data.line.bendPoints);
+    const dragRef = useRef<{
+        segmentIndex: number;
+        points: { x: number; y: number }[];
+        moved: boolean;
+    } | null>(null);
+    const stopDraggingRef = useRef<(() => void) | null>(null);
     const preset = connectionPresetColorValues[data.preset];
     const lineColor = data.line.color ?? preset.lineColor;
     const labelColor = data.labelColor ?? preset.labelColor;
     const carrierColor = data.animation.color ?? preset.animationColor;
     const carrierBackground = data.animation.backgroundColor ?? preset.animationBackgroundColor;
-    const [path, labelX, labelY] = getConnectionPath(data.line.shape, {
+    const endpoints = {
         sourceX,
         sourceY,
         sourcePosition,
         targetX,
         targetY,
         targetPosition,
-    });
+    };
+    const smoothStepRoute = getSmoothStepRoute(endpoints, draftBendPoints);
+    const [path, labelX, labelY] =
+        data.line.shape === "smooth-step"
+            ? [smoothStepRoute.path, smoothStepRoute.labelX, smoothStepRoute.labelY]
+            : getConnectionPath(data.line.shape, endpoints);
     const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "-");
     const startMarkerId = `connection-${safeId}-start`;
     const endMarkerId = `connection-${safeId}-end`;
@@ -111,6 +145,113 @@ export function ConnectionEdgeComponent({
     const animationIcon = getComponentIcon(data.animation.icon);
     const animationText = data.animation.text || "DATA";
     const textCarrierWidth = Math.min(144, Math.max(38, animationText.length * 7 + 18));
+
+    useEffect(() => {
+        if (dragRef.current) return;
+        draftBendPointsRef.current = data.line.bendPoints;
+        setDraftBendPoints(data.line.bendPoints);
+    }, [data.line.bendPoints]);
+
+    useEffect(() => () => stopDraggingRef.current?.(), []);
+
+    function replaceDraftBendPoints(points: ConnectionBendPoint[]) {
+        draftBendPointsRef.current = points;
+        setDraftBendPoints(points);
+    }
+
+    function commitRoute(points: { x: number; y: number }[]) {
+        const bendPoints = points.slice(1, -1).slice(0, CONNECTION_BEND_POINT_LIMIT);
+        replaceDraftBendPoints(bendPoints);
+        updateConnection(id, {
+            ...data,
+            line: { ...data.line, bendPoints },
+        });
+    }
+
+    function nudgeSegment(event: ReactKeyboardEvent<SVGGElement>, segment: SmoothStepSegment) {
+        const step = event.shiftKey ? 10 : 2;
+        const delta =
+            segment.orientation === "horizontal"
+                ? event.key === "ArrowUp"
+                    ? { x: 0, y: -step }
+                    : event.key === "ArrowDown"
+                      ? { x: 0, y: step }
+                      : null
+                : event.key === "ArrowLeft"
+                  ? { x: -step, y: 0 }
+                  : event.key === "ArrowRight"
+                    ? { x: step, y: 0 }
+                    : null;
+        if (!delta) return;
+        event.preventDefault();
+        event.stopPropagation();
+        commitRoute(
+            moveSmoothStepSegment(
+                smoothStepRoute.points,
+                segment.index,
+                {
+                    x: segment.center.x + delta.x,
+                    y: segment.center.y + delta.y,
+                },
+                endpoints,
+            ),
+        );
+    }
+
+    function startMovingSegment(event: ReactPointerEvent<SVGGElement>, segmentIndex: number) {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        stopDraggingRef.current?.();
+        dragRef.current = {
+            segmentIndex,
+            points: smoothStepRoute.points,
+            moved: false,
+        };
+
+        const handleMove = (pointerEvent: PointerEvent) => {
+            const drag = dragRef.current;
+            if (!drag) return;
+            pointerEvent.preventDefault();
+            const position = screenToFlowPosition(
+                { x: pointerEvent.clientX, y: pointerEvent.clientY },
+                { snapToGrid: false },
+            );
+            const nextRoute = moveSmoothStepSegment(
+                drag.points,
+                drag.segmentIndex,
+                position,
+                endpoints,
+            );
+            const nextBendPoints = nextRoute.slice(1, -1).slice(0, CONNECTION_BEND_POINT_LIMIT);
+            drag.moved = true;
+            replaceDraftBendPoints(nextBendPoints);
+        };
+        const stop = () => {
+            window.removeEventListener("pointermove", handleMove);
+            window.removeEventListener("pointerup", handleUp, true);
+            window.removeEventListener("pointercancel", handleUp, true);
+            stopDraggingRef.current = null;
+        };
+        const handleUp = (pointerEvent: PointerEvent) => {
+            pointerEvent.preventDefault();
+            pointerEvent.stopPropagation();
+            const drag = dragRef.current;
+            stop();
+            dragRef.current = null;
+            if (!drag?.moved) return;
+            updateConnection(id, {
+                ...data,
+                line: { ...data.line, bendPoints: draftBendPointsRef.current },
+            });
+            requestAnimationFrame(() => selectConnection(id));
+        };
+
+        window.addEventListener("pointermove", handleMove, { passive: false });
+        window.addEventListener("pointerup", handleUp, { capture: true, passive: false });
+        window.addEventListener("pointercancel", handleUp, { capture: true, passive: false });
+        stopDraggingRef.current = stop;
+    }
 
     return (
         <>
@@ -132,7 +273,7 @@ export function ConnectionEdgeComponent({
                     fill="none"
                     stroke="var(--primary)"
                     strokeWidth={data.line.width + 6}
-                    strokeLinecap="round"
+                    strokeLinecap="butt"
                     opacity="0.18"
                     pointerEvents="none"
                 />
@@ -149,7 +290,7 @@ export function ConnectionEdgeComponent({
                     stroke: lineColor,
                     strokeWidth: data.line.width,
                     strokeDasharray: dashArray,
-                    strokeLinecap: "round",
+                    strokeLinecap: data.line.style === "dotted" ? "round" : "butt",
                     strokeLinejoin: "round",
                 }}
             />
@@ -214,6 +355,44 @@ export function ConnectionEdgeComponent({
                     labelShowBg={false}
                 />
             ) : null}
+            {selected && data.line.shape === "smooth-step"
+                ? smoothStepRoute.segments.map((segment, index) => (
+                      <g
+                          key={`${segment.index}-${segment.orientation}`}
+                          transform={`translate(${segment.center.x} ${segment.center.y})`}
+                          role="slider"
+                          tabIndex={0}
+                          aria-label={`Move connection segment ${index + 1}`}
+                          aria-orientation={
+                              segment.orientation === "horizontal" ? "vertical" : "horizontal"
+                          }
+                          aria-valuenow={
+                              segment.orientation === "horizontal"
+                                  ? segment.center.y
+                                  : segment.center.x
+                          }
+                          className={`nodrag nopan outline-none ${
+                              segment.orientation === "horizontal"
+                                  ? "cursor-ns-resize"
+                                  : "cursor-ew-resize"
+                          }`}
+                          pointerEvents="all"
+                          data-edge-segment-handle={segment.index}
+                          onPointerDown={(event) => startMovingSegment(event, segment.index)}
+                          onKeyDown={(event) => nudgeSegment(event, segment)}
+                      >
+                          <circle
+                              r={7 / zoom}
+                              fill="var(--background)"
+                              stroke="var(--primary)"
+                              strokeWidth={2 / zoom}
+                              className="transition-colors hover:fill-primary/10"
+                              pointerEvents="all"
+                          />
+                          <circle r={2.5 / zoom} fill="var(--primary)" pointerEvents="none" />
+                      </g>
+                  ))
+                : null}
         </>
     );
 }
