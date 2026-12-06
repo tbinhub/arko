@@ -3,7 +3,9 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import {
     ARKO_DIAGRAM_CLIPBOARD_TYPE,
+    cacheDiagramSelection,
     parseDiagramSelection,
+    readDiagramSelection,
     serializeDiagramSelection,
 } from "@/features/diagram/model/diagram-clipboard";
 import { resolveEditorKeyboardCommand } from "@/features/diagram/model/keyboard-shortcuts";
@@ -28,6 +30,9 @@ export function EditorKeyboardShortcuts({ children }: { children: ReactNode }) {
     const pasteSelection = useDiagramStore((state) => state.pasteSelection);
     const deleteSelection = useDiagramStore((state) => state.deleteSelection);
     const selectAll = useDiagramStore((state) => state.selectAll);
+    const selectedNodeIds = useDiagramStore((state) => state.selectedNodeIds);
+    const moveComponentNodeLayer = useDiagramStore((state) => state.moveComponentNodeLayer);
+    const toggleComponentNodeLock = useDiagramStore((state) => state.toggleComponentNodeLock);
 
     useEffect(() => {
         function writeSelection(event: ClipboardEvent): boolean {
@@ -38,6 +43,7 @@ export function EditorKeyboardShortcuts({ children }: { children: ReactNode }) {
             event.clipboardData.setData(ARKO_DIAGRAM_CLIPBOARD_TYPE, serialized);
             event.clipboardData.setData("text/plain", serialized);
             clipboard.current = snapshot;
+            cacheDiagramSelection(snapshot);
             pasteCount.current = 0;
             return true;
         }
@@ -61,12 +67,20 @@ export function EditorKeyboardShortcuts({ children }: { children: ReactNode }) {
                 event.clipboardData?.getData("text/plain") ||
                 "";
             const snapshot = serialized ? parseDiagramSelection(serialized) : clipboard.current;
-            if (!snapshot) return;
+            if (snapshot) {
+                event.preventDefault();
+                pasteCount.current += 1;
+                const distance = pasteCount.current * 32;
+                pasteSelection(snapshot, { x: distance, y: distance });
+                return;
+            }
 
-            event.preventDefault();
-            pasteCount.current += 1;
-            const distance = pasteCount.current * 32;
-            pasteSelection(snapshot, { x: distance, y: distance });
+            void readDiagramSelection().then((cached) => {
+                if (!cached) return;
+                pasteCount.current += 1;
+                const distance = pasteCount.current * 32;
+                pasteSelection(cached, { x: distance, y: distance });
+            });
         }
 
         function onKeyDown(event: KeyboardEvent) {
@@ -81,6 +95,13 @@ export function EditorKeyboardShortcuts({ children }: { children: ReactNode }) {
             if (command === "duplicate") duplicateSelection();
             if (command === "delete") deleteSelection();
             if (command === "select-all") selectAll();
+            const selectedNodeId = selectedNodeIds.length === 1 ? selectedNodeIds[0] : null;
+            if (!selectedNodeId) return;
+            if (command === "bring-forward") moveComponentNodeLayer(selectedNodeId, "forward");
+            if (command === "send-backward") moveComponentNodeLayer(selectedNodeId, "backward");
+            if (command === "bring-to-front") moveComponentNodeLayer(selectedNodeId, "front");
+            if (command === "send-to-back") moveComponentNodeLayer(selectedNodeId, "back");
+            if (command === "toggle-lock") toggleComponentNodeLock(selectedNodeId);
         }
 
         window.addEventListener("copy", onCopy);
@@ -100,6 +121,9 @@ export function EditorKeyboardShortcuts({ children }: { children: ReactNode }) {
         pasteSelection,
         redo,
         selectAll,
+        selectedNodeIds,
+        moveComponentNodeLayer,
+        toggleComponentNodeLock,
         undo,
     ]);
 

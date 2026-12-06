@@ -23,6 +23,11 @@ describe("editor keyboard shortcuts", () => {
         [keyEvent("y", { ctrlKey: true }), "redo"],
         [keyEvent("d", { ctrlKey: true }), "duplicate"],
         [keyEvent("a", { ctrlKey: true }), "select-all"],
+        [keyEvent("]", { ctrlKey: true }), "bring-forward"],
+        [keyEvent("[", { ctrlKey: true }), "send-backward"],
+        [keyEvent("}", { ctrlKey: true, shiftKey: true }), "bring-to-front"],
+        [keyEvent("{", { ctrlKey: true, shiftKey: true }), "send-to-back"],
+        [keyEvent("l", { ctrlKey: true, shiftKey: true }), "toggle-lock"],
         [keyEvent("Delete"), "delete"],
         [keyEvent("Backspace"), "delete"],
     ] as const)("resolves %o as %s", (event, command) => {
