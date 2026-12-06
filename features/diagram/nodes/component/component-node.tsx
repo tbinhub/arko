@@ -14,10 +14,12 @@ import {
 } from "@xyflow/react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
+import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { getComponentNodeAppearance } from "./component-node-appearance";
+import { ComponentNodeContextMenu } from "./component-node-context-menu";
 import { COMPONENT_TITLE_MAX_LENGTH } from "./component-node.constants";
 import { getComponentIcon } from "./component-node-icons";
 import { getComponentConnectionHandles } from "./component-node-handles";
@@ -52,6 +54,8 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
     const duplicateComponentNode = useDiagramStore((state) => state.duplicateComponentNode);
     const deleteNode = useDiagramStore((state) => state.deleteNode);
     const beginTransaction = useDiagramStore((state) => state.beginTransaction);
+    const selectComponentNode = useDiagramStore((state) => state.selectComponentNode);
+    const [, setContextMenuOpen] = useState(false);
     const [editingTitle, setEditingTitle] = useState(false);
     const [titleDraft, setTitleDraft] = useState(data.title);
     const reduceMotion = useReducedMotion();
@@ -118,114 +122,129 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                 </div>
             </NodeToolbar>
 
-            <motion.article
-                aria-label={data.title}
-                initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.18, ease: "easeOut" }}
-                className={cn(
-                    "group/component-node relative flex size-full transition-[box-shadow,border-color] duration-150",
-                    shapeClasses[data.shape],
-                    vertical && "flex-col items-center justify-center gap-2 p-3 text-center",
-                    data.layout === "horizontal" && "items-center gap-3 px-4 py-3 text-left",
-                    textOnly && "items-center justify-center px-4 py-3 text-center",
-                    iconOnly && "items-center justify-center p-2",
-                    appearance.surfaceClassName,
-                )}
-                style={appearance.surfaceStyle}
-            >
-                {selected && (
-                    <>
-                        <span className="pointer-events-none absolute inset-0 z-10 border-2 border-primary" />
-                        {resizePositions.map((position) => (
-                            <NodeResizeControl
-                                key={position}
-                                position={position}
-                                variant={ResizeControlVariant.Handle}
-                                minWidth={minimumDimensions.width}
-                                minHeight={minimumDimensions.height}
-                                maxWidth={640}
-                                maxHeight={480}
-                                color="var(--primary)"
-                                className="!z-20 !size-3 !rounded-none !border-2 !border-primary !bg-background"
-                                onResizeStart={beginTransaction}
+            <ContextMenu onOpenChange={setContextMenuOpen}>
+                <ContextMenuTrigger
+                    render={
+                        <motion.article
+                            aria-label={data.title}
+                            data-component-node-id={id}
+                            initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ duration: 0.18, ease: "easeOut" }}
+                            className={cn(
+                                "group/component-node relative flex size-full transition-[box-shadow,border-color] duration-150",
+                                shapeClasses[data.shape],
+                                vertical &&
+                                    "flex-col items-center justify-center gap-2 p-3 text-center",
+                                data.layout === "horizontal" &&
+                                    "items-center gap-3 px-4 py-3 text-left",
+                                textOnly && "items-center justify-center px-4 py-3 text-center",
+                                iconOnly && "items-center justify-center p-2",
+                                appearance.surfaceClassName,
+                            )}
+                            style={appearance.surfaceStyle}
+                            onContextMenu={() => selectComponentNode(id)}
+                        />
+                    }
+                >
+                    {selected && !data.locked && (
+                        <>
+                            <span
+                                data-node-export-exclude
+                                className="pointer-events-none absolute inset-0 z-10 border-2 border-primary"
                             />
-                        ))}
-                    </>
-                )}
+                            {resizePositions.map((position) => (
+                                <NodeResizeControl
+                                    key={position}
+                                    position={position}
+                                    variant={ResizeControlVariant.Handle}
+                                    minWidth={minimumDimensions.width}
+                                    minHeight={minimumDimensions.height}
+                                    maxWidth={640}
+                                    maxHeight={480}
+                                    color="var(--primary)"
+                                    className="!z-20 !size-3 !rounded-none !border-2 !border-primary !bg-background"
+                                    onResizeStart={beginTransaction}
+                                />
+                            ))}
+                        </>
+                    )}
 
-                {connectionHandles.map((handle) => (
-                    <Handle
-                        key={handle.id}
-                        id={handle.id}
-                        type="source"
-                        position={handle.position}
-                        style={handle.style}
-                        className={cn(
-                            "size-2.5! border-2! border-background! bg-primary! opacity-0 transition-opacity",
-                            !selected && "group-hover/component-node:opacity-100",
-                            selected && "pointer-events-none! opacity-0!",
-                        )}
-                    />
-                ))}
+                    {connectionHandles.map((handle) => (
+                        <Handle
+                            key={handle.id}
+                            id={handle.id}
+                            type="source"
+                            position={handle.position}
+                            style={handle.style}
+                            className={cn(
+                                "size-2.5! border-2! border-background! bg-primary! opacity-0 transition-opacity",
+                                !selected && "group-hover/component-node:opacity-100",
+                                selected && "pointer-events-none! opacity-0!",
+                            )}
+                        />
+                    ))}
 
-                {!textOnly && (
-                    <span
-                        data-slot="component-node-icon"
-                        className={cn(
-                            "flex shrink-0 items-center justify-center rounded-lg",
-                            appearance.iconClassName,
-                        )}
-                        style={appearance.iconStyle}
-                        aria-hidden="true"
-                    >
-                        <Icon className={appearance.iconGlyphClassName} strokeWidth={1.9} />
-                    </span>
-                )}
+                    {!textOnly && (
+                        <span
+                            data-slot="component-node-icon"
+                            className={cn(
+                                "flex shrink-0 items-center justify-center rounded-lg",
+                                appearance.iconClassName,
+                            )}
+                            style={appearance.iconStyle}
+                            aria-hidden="true"
+                        >
+                            <Icon className={appearance.iconGlyphClassName} strokeWidth={1.9} />
+                        </span>
+                    )}
 
-                {!iconOnly && (
-                    <div className={cn("min-w-0", vertical || textOnly ? "w-full" : "flex-1")}>
-                        {editingTitle ? (
-                            <Input
-                                autoFocus
-                                value={titleDraft}
-                                maxLength={COMPONENT_TITLE_MAX_LENGTH}
-                                aria-label="Component title"
-                                className="nodrag nopan h-7 bg-background/80 px-1.5 text-center text-sm"
-                                onChange={(event) => setTitleDraft(event.currentTarget.value)}
-                                onBlur={commitTitle}
-                                onKeyDown={(event) => {
-                                    if (event.key === "Enter") {
-                                        event.preventDefault();
-                                        commitTitle();
-                                    }
-                                    if (event.key === "Escape") {
-                                        event.preventDefault();
+                    {!iconOnly && (
+                        <div className={cn("min-w-0", vertical || textOnly ? "w-full" : "flex-1")}>
+                            {editingTitle ? (
+                                <Input
+                                    autoFocus
+                                    value={titleDraft}
+                                    maxLength={COMPONENT_TITLE_MAX_LENGTH}
+                                    aria-label="Component title"
+                                    className="nodrag nopan h-7 bg-background/80 px-1.5 text-center text-sm"
+                                    onChange={(event) => setTitleDraft(event.currentTarget.value)}
+                                    onBlur={commitTitle}
+                                    onKeyDown={(event) => {
+                                        if (event.key === "Enter") {
+                                            event.preventDefault();
+                                            commitTitle();
+                                        }
+                                        if (event.key === "Escape") {
+                                            event.preventDefault();
+                                            setTitleDraft(data.title);
+                                            setEditingTitle(false);
+                                        }
+                                    }}
+                                />
+                            ) : (
+                                <p
+                                    className={cn(
+                                        "line-clamp-2 leading-snug wrap-break-word select-none",
+                                        appearance.textClassName,
+                                    )}
+                                    style={appearance.textStyle}
+                                    title="Double-click to rename"
+                                    onDoubleClick={(event) => {
+                                        if (data.locked) return;
+                                        event.stopPropagation();
                                         setTitleDraft(data.title);
-                                        setEditingTitle(false);
-                                    }
-                                }}
-                            />
-                        ) : (
-                            <p
-                                className={cn(
-                                    "line-clamp-2 leading-snug wrap-break-word select-none",
-                                    appearance.textClassName,
-                                )}
-                                style={appearance.textStyle}
-                                title="Double-click to rename"
-                                onDoubleClick={(event) => {
-                                    event.stopPropagation();
-                                    setTitleDraft(data.title);
-                                    setEditingTitle(true);
-                                }}
-                            >
-                                {data.title}
-                            </p>
-                        )}
-                    </div>
-                )}
-            </motion.article>
+                                        setEditingTitle(true);
+                                    }}
+                                >
+                                    {data.title}
+                                </p>
+                            )}
+                        </div>
+                    )}
+                </ContextMenuTrigger>
+                <ComponentNodeContextMenu nodeId={id} locked={data.locked} />
+            </ContextMenu>
         </>
     );
 });
