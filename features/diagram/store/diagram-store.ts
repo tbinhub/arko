@@ -37,6 +37,7 @@ type DiagramEditorState = {
     onEdgesChange: (changes: EdgeChangeset<DiagramEdge>) => void;
     connect: (connection: Connection) => void;
     updateConnectionEdge: (edgeId: string, data: ConnectionEdgeData) => void;
+    selectConnectionEdge: (edgeId: string) => void;
     reverseConnectionEdge: (edgeId: string) => void;
     deleteEdge: (edgeId: string) => void;
     addComponentNode: (data: ComponentNodeData, position: { x: number; y: number }) => string;
@@ -165,6 +166,22 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             }));
         },
 
+        selectConnectionEdge: (edgeId) => {
+            if (!get().document.edges.some((edge) => edge.id === edgeId)) return;
+            set((state) => ({
+                document: {
+                    ...state.document,
+                    nodes: state.document.nodes.map((node) => ({ ...node, selected: false })),
+                    edges: state.document.edges.map((edge) => ({
+                        ...edge,
+                        selected: edge.id === edgeId,
+                    })),
+                },
+                selectedNodeIds: [],
+                selectedEdgeIds: [edgeId],
+            }));
+        },
+
         reverseConnectionEdge: (edgeId) => {
             if (!get().document.edges.some((edge) => edge.id === edgeId)) return;
             get().beginTransaction();
@@ -179,6 +196,13 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                                   target: edge.source,
                                   sourceHandle: edge.targetHandle,
                                   targetHandle: edge.sourceHandle,
+                                  data: {
+                                      ...edge.data,
+                                      line: {
+                                          ...edge.data.line,
+                                          bendPoints: [...edge.data.line.bendPoints].reverse(),
+                                      },
+                                  },
                               }
                             : edge,
                     ),

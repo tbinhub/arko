@@ -215,6 +215,13 @@ describe("diagram store", () => {
         store.getState().updateConnectionEdge(edge.id, {
             ...edge.data,
             label: "HTTPS",
+            line: {
+                ...edge.data.line,
+                bendPoints: [
+                    { x: 160, y: 80 },
+                    { x: 240, y: 120 },
+                ],
+            },
             animation: { ...edge.data.animation, enabled: true, mode: "text", text: "JSON" },
         });
         expect(store.getState().document.edges[0]?.data).toMatchObject({
@@ -222,12 +229,24 @@ describe("diagram store", () => {
             animation: { enabled: true, mode: "text", text: "JSON" },
         });
 
+        store.getState().selectConnectionEdge(edge.id);
+        expect(store.getState().selectedEdgeIds).toEqual([edge.id]);
+        expect(store.getState().document.edges[0]?.selected).toBe(true);
+
         store.getState().reverseConnectionEdge(edge.id);
         expect(store.getState().document.edges[0]).toMatchObject({
             source: target,
             target: source,
             sourceHandle: "left-center",
             targetHandle: "right-center",
+            data: {
+                line: {
+                    bendPoints: [
+                        { x: 240, y: 120 },
+                        { x: 160, y: 80 },
+                    ],
+                },
+            },
         });
         store.getState().undo();
         expect(store.getState().document.edges[0]).toMatchObject({ source, target });
