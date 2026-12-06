@@ -8,6 +8,8 @@ type DiagramClipboardEnvelope = {
     selection: DiagramSelectionSnapshot;
 };
 
+let cachedSelection: DiagramSelectionSnapshot | null = null;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null;
 }
@@ -62,4 +64,32 @@ export function parseDiagramSelection(value: string): DiagramSelectionSnapshot |
     } catch {
         return null;
     }
+}
+
+export function cacheDiagramSelection(selection: DiagramSelectionSnapshot): void {
+    cachedSelection = structuredClone(selection);
+}
+
+export function hasCachedDiagramSelection(): boolean {
+    return cachedSelection !== null;
+}
+
+export async function writeDiagramSelection(selection: DiagramSelectionSnapshot): Promise<void> {
+    cacheDiagramSelection(selection);
+    await navigator.clipboard.writeText(serializeDiagramSelection(selection));
+}
+
+export async function readDiagramSelection(): Promise<DiagramSelectionSnapshot | null> {
+    try {
+        const serialized = await navigator.clipboard.readText();
+        const selection = parseDiagramSelection(serialized);
+        if (selection) {
+            cacheDiagramSelection(selection);
+            return selection;
+        }
+    } catch {
+        // Browser clipboard access can be unavailable outside a direct user action.
+    }
+
+    return cachedSelection ? structuredClone(cachedSelection) : null;
 }
