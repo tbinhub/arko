@@ -121,6 +121,7 @@ describe("component node factory", () => {
             position: { x: 10, y: 20 },
             width: 224,
             height: 72,
+            draggable: true,
             data: node.data,
         });
     });

@@ -54,6 +54,7 @@ const componentNodeBaseSchema = z.object({
     title: z.string().trim().min(1).max(COMPONENT_TITLE_MAX_LENGTH),
     description: z.string().trim().max(COMPONENT_DESCRIPTION_MAX_LENGTH),
     icon: componentIconNameSchema,
+    locked: z.boolean().default(false),
     appearance: componentNodeAppearanceSchema,
 });
 

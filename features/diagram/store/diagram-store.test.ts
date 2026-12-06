@@ -140,6 +140,47 @@ describe("diagram store", () => {
         ]);
     });
 
+    it("reorders and locks a component as undoable node operations", () => {
+        const store = createDiagramStore(createDiagramDocument("test"));
+        const firstId = store
+            .getState()
+            .addComponentNode(createComponentNodeData({ title: "Client" }), { x: 80, y: 96 });
+        const secondId = store
+            .getState()
+            .addComponentNode(createComponentNodeData({ title: "API" }), { x: 320, y: 96 });
+        const thirdId = store
+            .getState()
+            .addComponentNode(createComponentNodeData({ title: "Database" }), {
+                x: 560,
+                y: 96,
+            });
+
+        store.getState().moveComponentNodeLayer(firstId, "front");
+        expect(store.getState().document.nodes.map(({ id }) => id)).toEqual([
+            secondId,
+            thirdId,
+            firstId,
+        ]);
+
+        store.getState().moveComponentNodeLayer(firstId, "backward");
+        expect(store.getState().document.nodes.map(({ id }) => id)).toEqual([
+            secondId,
+            firstId,
+            thirdId,
+        ]);
+
+        store.getState().toggleComponentNodeLock(firstId);
+        expect(store.getState().document.nodes.find(({ id }) => id === firstId)).toMatchObject({
+            draggable: false,
+            data: { locked: true },
+        });
+
+        store.getState().undo();
+        expect(store.getState().document.nodes.find(({ id }) => id === firstId)).toMatchObject({
+            data: { locked: false },
+        });
+    });
+
     it("copies, pastes, and duplicates a connected node selection", () => {
         const store = createDiagramStore(createDiagramDocument("test"));
         const firstId = store

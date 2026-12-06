@@ -25,6 +25,7 @@ type GraphSnapshot = Pick<DiagramDocument, "nodes" | "edges">;
 export type DiagramSelectionSnapshot = GraphSnapshot;
 export type ComponentNodeAlignment =
     "left" | "horizontal-center" | "right" | "top" | "vertical-center" | "bottom";
+export type ComponentNodeLayerMove = "forward" | "backward" | "front" | "back";
 
 type DiagramEditorState = {
     document: DiagramDocument;
@@ -46,6 +47,8 @@ type DiagramEditorState = {
     alignSelectedComponents: (alignment: ComponentNodeAlignment) => void;
     setComponentNodeLayout: (nodeId: string, layout: ComponentNodeLayout) => void;
     fitComponentNode: (nodeId: string) => void;
+    moveComponentNodeLayer: (nodeId: string, move: ComponentNodeLayerMove) => void;
+    toggleComponentNodeLock: (nodeId: string) => void;
     duplicateComponentNode: (nodeId: string) => string | null;
     getSelectionSnapshot: () => DiagramSelectionSnapshot | null;
     pasteSelection: (
@@ -54,6 +57,7 @@ type DiagramEditorState = {
     ) => string[];
     duplicateSelection: () => string[];
     deleteNode: (nodeId: string) => void;
+    selectComponentNode: (nodeId: string) => void;
     setSelection: (nodeIds: string[], edgeIds: string[]) => void;
     selectAll: () => void;
     deleteSelection: () => void;
@@ -255,6 +259,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                                   ...node,
                                   width: Math.max(node.width ?? 0, minimumDimensions.width),
                                   height: Math.max(node.height ?? 0, minimumDimensions.height),
+                                  draggable: !normalizedData.locked,
                                   data: structuredClone(normalizedData),
                               }
                             : node,
@@ -384,6 +389,61 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             }));
         },
 
+        moveComponentNodeLayer: (nodeId, move) => {
+            const nodes = get().document.nodes;
+            const currentIndex = nodes.findIndex((node) => node.id === nodeId);
+            if (currentIndex < 0) return;
+
+            const targetIndex =
+                move === "front"
+                    ? nodes.length - 1
+                    : move === "back"
+                      ? 0
+                      : move === "forward"
+                        ? Math.min(currentIndex + 1, nodes.length - 1)
+                        : Math.max(currentIndex - 1, 0);
+            if (targetIndex === currentIndex) return;
+
+            get().beginTransaction();
+            set((state) => {
+                const nextNodes = [...state.document.nodes];
+                const [node] = nextNodes.splice(currentIndex, 1);
+                if (!node) return state;
+                nextNodes.splice(targetIndex, 0, node);
+
+                return {
+                    document: withGraph(state.document, {
+                        nodes: nextNodes,
+                        edges: state.document.edges,
+                    }),
+                    revision: state.revision + 1,
+                };
+            });
+        },
+
+        toggleComponentNodeLock: (nodeId) => {
+            const source = get().document.nodes.find((node) => node.id === nodeId);
+            if (!source) return;
+
+            const locked = !source.data.locked;
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: state.document.nodes.map((node) =>
+                        node.id === nodeId
+                            ? {
+                                  ...node,
+                                  draggable: !locked,
+                                  data: normalizeComponentNodeData({ ...node.data, locked }),
+                              }
+                            : node,
+                    ),
+                    edges: state.document.edges,
+                }),
+                revision: state.revision + 1,
+            }));
+        },
+
         duplicateComponentNode: (nodeId) => {
             const source = get().document.nodes.find((node) => node.id === nodeId);
             if (!source) return null;
@@ -501,6 +561,25 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 selectedEdgeIds: [],
                 revision: state.revision + 1,
             }));
+        },
+
+        selectComponentNode: (nodeId) => {
+            const state = get();
+            if (!state.document.nodes.some((node) => node.id === nodeId)) return;
+            if (state.selectedNodeIds.includes(nodeId)) return;
+
+            set({
+                document: {
+                    ...state.document,
+                    nodes: state.document.nodes.map((node) => ({
+                        ...node,
+                        selected: node.id === nodeId,
+                    })),
+                    edges: state.document.edges.map((edge) => ({ ...edge, selected: false })),
+                },
+                selectedNodeIds: [nodeId],
+                selectedEdgeIds: [],
+            });
         },
 
         setSelection: (selectedNodeIds, selectedEdgeIds) => {

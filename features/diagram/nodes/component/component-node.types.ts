@@ -53,6 +53,7 @@ export type ComponentNodeData = {
     title: string;
     description: string;
     icon: ComponentIconName;
+    locked: boolean;
     appearance: ComponentNodeAppearance;
 } & ComponentNodePresentation;
 
@@ -62,6 +63,7 @@ export type CreateComponentNodeDataInput = {
     title?: string;
     description?: string;
     icon?: string;
+    locked?: boolean;
     layout?: ComponentNodeLayout;
     shape?: ComponentNodeShape;
     appearance?: Partial<ComponentNodeAppearance>;

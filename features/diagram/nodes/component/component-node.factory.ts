@@ -33,6 +33,7 @@ export function createComponentNodeData(
         title: input.title?.trim() || "Component",
         description: input.description?.trim() ?? "",
         icon: input.icon && isComponentIconName(input.icon) ? input.icon : DEFAULT_COMPONENT_ICON,
+        locked: input.locked ?? false,
         layout,
         shape,
         appearance: {
@@ -87,6 +88,7 @@ export function createComponentNode(
         type: COMPONENT_NODE_TYPE,
         position,
         ...getRecommendedComponentNodeDimensions(data),
+        draggable: !data.locked,
         data,
     };
 }
@@ -107,5 +109,6 @@ export function normalizeComponentNode(value: unknown): ComponentNode | null {
         ...parsed.data,
         width: parsed.data.width ?? dimensions.width,
         height: parsed.data.height ?? dimensions.height,
+        draggable: !data.locked,
     };
 }
