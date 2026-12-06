@@ -26,6 +26,11 @@ export type ConnectionAnimationMode = (typeof connectionAnimationModes)[number];
 export type ConnectionAnimationSpeed = (typeof connectionAnimationSpeeds)[number];
 export type ConnectionColorValue = `#${string}` | null;
 
+export type ConnectionBendPoint = {
+    x: number;
+    y: number;
+};
+
 export type ConnectionEdgeData = {
     label: string;
     metadata: string;
@@ -38,6 +43,7 @@ export type ConnectionEdgeData = {
         style: ConnectionLineStyle;
         startMarker: ConnectionMarker;
         endMarker: ConnectionMarker;
+        bendPoints: ConnectionBendPoint[];
     };
     animation: {
         enabled: boolean;

@@ -28,6 +28,7 @@ describe("connection edge factory", () => {
                     style: "solid",
                     startMarker: "none",
                     endMarker: "arrow-closed",
+                    bendPoints: [],
                 },
                 animation: {
                     enabled: false,
@@ -48,18 +49,28 @@ describe("connection edge factory", () => {
         expect(edge?.type).toBe("connection");
         expect(edge?.data.line.endMarker).toBe("arrow-closed");
         expect(edge?.data.animation.backgroundColor).toBeNull();
+        expect(edge?.data.line.bendPoints).toEqual([]);
     });
 
     it("normalizes partial custom data without losing valid values", () => {
         expect(
             normalizeConnectionEdgeData({
                 label: "HTTPS",
-                line: { shape: "straight", style: "dashed" },
+                line: {
+                    shape: "straight",
+                    style: "dashed",
+                    bendPoints: [{ x: 120, y: 80 }],
+                },
                 animation: { enabled: true, mode: "text", text: "JSON" },
             }),
         ).toMatchObject({
             label: "HTTPS",
-            line: { shape: "straight", style: "dashed", width: 2 },
+            line: {
+                shape: "straight",
+                style: "dashed",
+                width: 2,
+                bendPoints: [{ x: 120, y: 80 }],
+            },
             animation: { enabled: true, mode: "text", text: "JSON", speed: "normal" },
         });
     });

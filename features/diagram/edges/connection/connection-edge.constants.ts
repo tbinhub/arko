@@ -4,6 +4,7 @@ export const CONNECTION_EDGE_TYPE = "connection" as const;
 export const CONNECTION_LABEL_MAX_LENGTH = 80;
 export const CONNECTION_METADATA_MAX_LENGTH = 240;
 export const CONNECTION_ANIMATION_TEXT_MAX_LENGTH = 24;
+export const CONNECTION_BEND_POINT_LIMIT = 12;
 
 export const DEFAULT_CONNECTION_EDGE_DATA: Readonly<ConnectionEdgeData> = {
     label: "",
@@ -17,6 +18,7 @@ export const DEFAULT_CONNECTION_EDGE_DATA: Readonly<ConnectionEdgeData> = {
         style: "solid",
         startMarker: "none",
         endMarker: "arrow-closed",
+        bendPoints: [],
     },
     animation: {
         enabled: false,

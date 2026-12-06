@@ -5,6 +5,7 @@ import {
 } from "@/features/diagram/nodes/component/component-node-icons";
 import {
     CONNECTION_ANIMATION_TEXT_MAX_LENGTH,
+    CONNECTION_BEND_POINT_LIMIT,
     CONNECTION_LABEL_MAX_LENGTH,
     CONNECTION_METADATA_MAX_LENGTH,
 } from "./connection-edge.constants";
@@ -47,6 +48,9 @@ export const connectionEdgeDataSchema = z.object({
         style: z.enum(connectionLineStyles),
         startMarker: z.enum(connectionMarkers),
         endMarker: z.enum(connectionMarkers),
+        bendPoints: z
+            .array(z.object({ x: z.number().finite(), y: z.number().finite() }))
+            .max(CONNECTION_BEND_POINT_LIMIT),
     }),
     animation: z.object({
         enabled: z.boolean(),
