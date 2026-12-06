@@ -458,6 +458,26 @@ test("configures and persists a connection edge", async ({ page }) => {
     await edge.locator(".react-flow__edge-interaction").click({ force: true });
     await expect(page.getByText("Connection", { exact: true })).toBeVisible();
 
+    await page.getByRole("button", { name: "Smooth Step connection shape" }).click();
+    const segmentHandle = page.locator("[data-edge-segment-handle]").first();
+    await expect(segmentHandle).toBeVisible();
+    const path = edge.locator(".react-flow__edge-path");
+    const originalPath = await path.getAttribute("d");
+    const handleBounds = await segmentHandle.boundingBox();
+    expect(handleBounds).not.toBeNull();
+    await page.mouse.move(
+        handleBounds!.x + handleBounds!.width / 2,
+        handleBounds!.y + handleBounds!.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+        handleBounds!.x + handleBounds!.width / 2,
+        handleBounds!.y + handleBounds!.height / 2 + 64,
+        { steps: 8 },
+    );
+    await page.mouse.up();
+    await expect(path).not.toHaveAttribute("d", originalPath!);
+
     const label = page.getByRole("textbox", { name: "Label Text" });
     await label.fill("HTTPS");
     await label.blur();
@@ -484,6 +504,8 @@ test("configures and persists a connection edge", async ({ page }) => {
     await expect(page.getByRole("textbox", { name: "Label Text" })).toHaveValue("HTTPS");
     await expect(page.getByRole("switch", { name: "Use animation" })).toBeChecked();
     await expect(page.getByRole("textbox", { name: "Animation text" })).toHaveValue("JSON");
+    await page.getByRole("button", { name: "Smooth Step connection shape" }).click();
+    await expect(page.locator("[data-edge-segment-handle]")).not.toHaveCount(0);
 });
 
 test("drags a canvas node from its title", async ({ page }) => {
