@@ -69,6 +69,7 @@ import {
 } from "./editor-inspector-controls";
 import { EditorPanelHeader } from "./editor-panel-header";
 import { ConnectionInspector } from "./connection-inspector";
+import { GroupInspector } from "./group-inspector";
 
 const openSections = ["content", "layout", "background", "border", "icon", "typography"];
 const multiSelectionOpenSections = ["arrange", "background", "border", "icon", "typography"];
@@ -624,6 +625,100 @@ const alignmentActions: ReadonlyArray<{
     { value: "bottom", label: "Align bottom", icon: AlignVerticalJustifyEnd },
 ];
 
+function AlignmentGrid() {
+    const align = useDiagramStore((state) => state.alignSelectedComponents);
+
+    return (
+        <div className="grid grid-cols-6 gap-1.5">
+            {alignmentActions.map((action) => {
+                const Icon = action.icon;
+                return (
+                    <Tooltip key={action.value}>
+                        <TooltipTrigger
+                            render={
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon-lg"
+                                    className="w-full bg-background text-muted-foreground shadow-xs hover:text-foreground"
+                                    aria-label={action.label}
+                                    onClick={() => align(action.value)}
+                                />
+                            }
+                        >
+                            <Icon />
+                        </TooltipTrigger>
+                        <TooltipContent>{action.label}</TooltipContent>
+                    </Tooltip>
+                );
+            })}
+        </div>
+    );
+}
+
+function MixedSelectionInspector({ count, onHide }: { count: number; onHide: () => void }) {
+    const remove = useDiagramStore((state) => state.deleteSelection);
+
+    return (
+        <div className={inspectorPanelClassName}>
+            <div className="border-b">
+                <EditorPanelHeader
+                    title={`${count} selected`}
+                    actions={
+                        <>
+                            <Tooltip>
+                                <TooltipTrigger
+                                    render={
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            aria-label="Delete selected components"
+                                            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                            onClick={remove}
+                                        />
+                                    }
+                                >
+                                    <Trash2 />
+                                </TooltipTrigger>
+                                <TooltipContent>Delete selected</TooltipContent>
+                            </Tooltip>
+                            <Separator
+                                orientation="vertical"
+                                className="mx-0.5 h-5! self-center! bg-foreground/15"
+                            />
+                            <Tooltip>
+                                <TooltipTrigger
+                                    render={
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            className="text-muted-foreground hover:text-foreground"
+                                            aria-label="Hide configuration panel"
+                                            onClick={onHide}
+                                        />
+                                    }
+                                >
+                                    <PanelRightClose />
+                                </TooltipTrigger>
+                                <TooltipContent>Hide panel</TooltipContent>
+                            </Tooltip>
+                        </>
+                    }
+                />
+            </div>
+            <ScrollArea className="min-h-0 flex-1">
+                <Accordion defaultValue={["arrange"]} multiple>
+                    <InspectorSection value="arrange" title="Arrange" icon={LayoutGrid}>
+                        <AlignmentGrid />
+                    </InspectorSection>
+                </Accordion>
+            </ScrollArea>
+        </div>
+    );
+}
+
 function MultiSelectionInspector({
     nodes,
     onHide,
@@ -633,7 +728,6 @@ function MultiSelectionInspector({
 }) {
     const [expandedSections, setExpandedSections] = useState<string[]>(multiSelectionOpenSections);
     const updateAppearance = useDiagramStore((state) => state.updateSelectedComponentAppearance);
-    const align = useDiagramStore((state) => state.alignSelectedComponents);
     const remove = useDiagramStore((state) => state.deleteSelection);
     const representative = nodes[0].data;
     const allowLargeText = nodes.every((node) => node.data.shape !== "circle");
@@ -732,30 +826,7 @@ function MultiSelectionInspector({
             <ScrollArea className="min-h-0 flex-1">
                 <Accordion value={expandedSections} onValueChange={setExpandedSections} multiple>
                     <InspectorSection value="arrange" title="Arrange" icon={LayoutGrid}>
-                        <div className="grid grid-cols-6 gap-1.5">
-                            {alignmentActions.map((action) => {
-                                const Icon = action.icon;
-                                return (
-                                    <Tooltip key={action.value}>
-                                        <TooltipTrigger
-                                            render={
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="icon-lg"
-                                                    className="w-full bg-background text-muted-foreground shadow-xs hover:text-foreground"
-                                                    aria-label={action.label}
-                                                    onClick={() => align(action.value)}
-                                                />
-                                            }
-                                        >
-                                            <Icon />
-                                        </TooltipTrigger>
-                                        <TooltipContent>{action.label}</TooltipContent>
-                                    </Tooltip>
-                                );
-                            })}
-                        </div>
+                        <AlignmentGrid />
                     </InspectorSection>
                     <AppearanceSections
                         data={representative}
@@ -815,14 +886,24 @@ export function ComponentInspector({ onHide }: { onHide: () => void }) {
     const selectedNodeIds = useDiagramStore((state) => state.selectedNodeIds);
     const selectedEdgeIds = useDiagramStore((state) => state.selectedEdgeIds);
     const selectedNodes = nodes.filter(
-        (node) => selectedNodeIds.includes(node.id) && node.type === "component",
+        (node): node is ComponentNode =>
+            selectedNodeIds.includes(node.id) && node.type === "component",
     );
     const selectedNode = selectedNodes[0];
+    const selectedGroup =
+        selectedNodeIds.length === 1
+            ? nodes.find((node) => node.id === selectedNodeIds[0] && node.type === "group")
+            : undefined;
+    const selectedGroupCount = nodes.filter(
+        (node) => node.type === "group" && selectedNodeIds.includes(node.id),
+    ).length;
     const selectedEdge = edges.find((edge) => selectedEdgeIds.includes(edge.id));
 
     return (
         <div className="h-full min-w-0">
-            {selectedNodes.length > 1 ? (
+            {selectedGroupCount > 0 && selectedNodeIds.length > 1 ? (
+                <MixedSelectionInspector count={selectedNodeIds.length} onHide={onHide} />
+            ) : selectedNodes.length > 1 ? (
                 <MultiSelectionInspector nodes={selectedNodes} onHide={onHide} />
             ) : selectedNode ? (
                 <InspectorEditor
@@ -830,6 +911,8 @@ export function ComponentInspector({ onHide }: { onHide: () => void }) {
                     data={selectedNode.data}
                     onHide={onHide}
                 />
+            ) : selectedGroup?.type === "group" ? (
+                <GroupInspector node={selectedGroup} onHide={onHide} />
             ) : selectedEdge ? (
                 <ConnectionInspector edge={selectedEdge} onHide={onHide} />
             ) : (
