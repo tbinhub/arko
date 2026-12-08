@@ -15,6 +15,7 @@ type CreateGroupNodeInput = {
     color?: GroupColor;
     transparent?: boolean;
     fixedSize?: boolean;
+    locked?: boolean;
 };
 
 export function createGroupNode({
@@ -27,6 +28,7 @@ export function createGroupNode({
     color = DEFAULT_GROUP_COLOR,
     transparent = false,
     fixedSize = false,
+    locked = false,
 }: CreateGroupNodeInput): GroupNode {
     return {
         id: nanoid(),
@@ -35,12 +37,14 @@ export function createGroupNode({
         width,
         height,
         ...(parentId ? { parentId } : {}),
+        ...(locked ? { draggable: false } : {}),
         data: {
             title: title.trim() || DEFAULT_GROUP_TITLE,
             description: description.trim(),
             color,
             transparent,
             fixedSize,
+            locked,
         },
     };
 }

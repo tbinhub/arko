@@ -7,6 +7,7 @@ export const groupNodeDataSchema = z.object({
     description: z.string().trim().max(COMPONENT_DESCRIPTION_MAX_LENGTH).catch(""),
     transparent: z.boolean().catch(false),
     fixedSize: z.boolean().catch(false),
+    locked: z.boolean().catch(false),
     color: z.enum(groupColors).catch(DEFAULT_GROUP_COLOR),
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useState } from "react";
+import { LockKeyhole } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { Handle, NodeResizeControl, ResizeControlVariant, type NodeProps } from "@xyflow/react";
 import { cn } from "cn";
@@ -17,12 +18,14 @@ const edgeClassName = "pointer-events-auto absolute";
 
 function GroupTitle({
     title,
+    locked,
     selected,
     className,
     ringClassName,
     onRename,
 }: {
     title: string;
+    locked: boolean;
     selected: boolean;
     className: string;
     ringClassName: string;
@@ -68,8 +71,9 @@ function GroupTitle({
     return (
         <span
             className={cn(labelClassName, "pointer-events-auto truncate whitespace-nowrap")}
-            onDoubleClick={() => setEditing(true)}
+            onDoubleClick={() => !locked && setEditing(true)}
         >
+            {locked ? <LockKeyhole className="mr-1.5 mb-0.5 inline size-3.5" /> : null}
             {title}
         </span>
     );
@@ -139,6 +143,7 @@ export const GroupNodeComponent = memo(function GroupNodeComponent({
                     />
                 ))}
                 {selected &&
+                    !data.locked &&
                     resizePositions.map((position) => (
                         <NodeResizeControl
                             key={position}
@@ -153,13 +158,14 @@ export const GroupNodeComponent = memo(function GroupNodeComponent({
                     ))}
                 <GroupTitle
                     title={data.title}
+                    locked={data.locked}
                     selected={selected}
                     className={colors.label}
                     ringClassName={colors.ring}
                     onRename={(title) => renameGroup(id, title)}
                 />
             </ContextMenuTrigger>
-            <SelectionContextMenu />
+            <SelectionContextMenu groupId={id} locked={data.locked} />
         </ContextMenu>
     );
 });

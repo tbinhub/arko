@@ -65,6 +65,7 @@ type DiagramEditorState = {
     updateConnectionEdge: (edgeId: string, data: ConnectionEdgeData) => void;
     selectConnectionEdge: (edgeId: string) => void;
     reverseConnectionEdge: (edgeId: string) => void;
+    reconnectConnectionEdge: (edgeId: string, connection: Connection) => void;
     deleteEdge: (edgeId: string) => void;
     addComponentNode: (data: ComponentNodeData, position: { x: number; y: number }) => string;
     updateComponentNode: (nodeId: string, data: ComponentNodeData) => void;
@@ -177,6 +178,7 @@ function cloneNodeForPaste(
             color: normalized.data.color,
             transparent: normalized.data.transparent,
             fixedSize: normalized.data.fixedSize,
+            locked: normalized.data.locked,
         }),
         id,
         selected: !parentId,
@@ -281,6 +283,52 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 },
                 selectedNodeIds: [],
                 selectedEdgeIds: [edgeId],
+            }));
+        },
+
+        reconnectConnectionEdge: (edgeId, connection) => {
+            const { source, target } = connection;
+            const { nodes, edges } = get().document;
+            if (!source || !target || source === target) return;
+            if (
+                !nodes.some((node) => node.id === source) ||
+                !nodes.some((node) => node.id === target)
+            ) {
+                return;
+            }
+            const current = edges.find((edge) => edge.id === edgeId);
+            if (
+                !current ||
+                (current.source === source &&
+                    current.target === target &&
+                    current.sourceHandle === connection.sourceHandle &&
+                    current.targetHandle === connection.targetHandle)
+            ) {
+                return;
+            }
+
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: state.document.nodes,
+                    edges: state.document.edges.map((edge) =>
+                        edge.id === edgeId
+                            ? {
+                                  ...edge,
+                                  source,
+                                  target,
+                                  sourceHandle: connection.sourceHandle,
+                                  targetHandle: connection.targetHandle,
+                                  // The old route no longer fits the new endpoints.
+                                  data: {
+                                      ...edge.data,
+                                      line: { ...edge.data.line, bendPoints: [] },
+                                  },
+                              }
+                            : edge,
+                    ),
+                }),
+                revision: state.revision + 1,
             }));
         },
 
@@ -595,7 +643,30 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
 
         toggleComponentNodeLock: (nodeId) => {
             const source = get().document.nodes.find((node) => node.id === nodeId);
-            if (!source || source.type !== "component") return;
+            if (!source) return;
+
+            if (source.type === "group") {
+                // Locking a group also locks everything inside it.
+                const locked = !source.data.locked;
+                const inside = collectDescendantIds(get().document.nodes, [nodeId]);
+                get().beginTransaction();
+                set((state) => ({
+                    document: withGraph(state.document, {
+                        nodes: state.document.nodes.map((node) => {
+                            if (!inside.has(node.id)) return node;
+                            const ownLock = node.type === "component" && node.data.locked;
+                            const draggable = !(locked || ownLock);
+                            return node.id === nodeId && node.type === "group"
+                                ? { ...node, draggable, data: { ...node.data, locked } }
+                                : { ...node, draggable };
+                        }),
+                        edges: state.document.edges,
+                    }),
+                    revision: state.revision + 1,
+                }));
+                return;
+            }
+            if (source.type !== "component") return;
 
             const locked = !source.data.locked;
             get().beginTransaction();
