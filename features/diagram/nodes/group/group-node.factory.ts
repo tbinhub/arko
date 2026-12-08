@@ -1,0 +1,41 @@
+import type { XYPosition } from "@xyflow/react";
+import { nanoid } from "nanoid";
+import { DEFAULT_GROUP_COLOR, type GroupColor } from "./group-node.colors";
+import { DEFAULT_GROUP_TITLE, GROUP_NODE_TYPE } from "./group-node.constants";
+import { groupNodeSchema } from "./group-node.schema";
+import type { GroupNode } from "./group-node.types";
+
+type CreateGroupNodeInput = {
+    position: XYPosition;
+    width: number;
+    height: number;
+    parentId?: string;
+    title?: string;
+    color?: GroupColor;
+};
+
+export function createGroupNode({
+    position,
+    width,
+    height,
+    parentId,
+    title = DEFAULT_GROUP_TITLE,
+    color = DEFAULT_GROUP_COLOR,
+}: CreateGroupNodeInput): GroupNode {
+    return {
+        id: nanoid(),
+        type: GROUP_NODE_TYPE,
+        position,
+        width,
+        height,
+        ...(parentId ? { parentId } : {}),
+        data: { title: title.trim() || DEFAULT_GROUP_TITLE, color },
+    };
+}
+
+export function normalizeGroupNode(value: unknown): GroupNode | null {
+    const parsed = groupNodeSchema.safeParse(value);
+    if (!parsed.success) return null;
+
+    return parsed.data;
+}

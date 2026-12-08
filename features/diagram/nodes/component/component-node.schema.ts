@@ -69,5 +69,6 @@ export const componentNodeSchema = z.object({
     position: z.object({ x: z.number(), y: z.number() }),
     width: z.number().positive().optional(),
     height: z.number().positive().optional(),
+    parentId: z.string().min(1).optional(),
     data: componentNodeDataSchema,
 });

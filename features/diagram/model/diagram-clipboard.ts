@@ -23,7 +23,7 @@ function isDiagramSelectionSnapshot(value: unknown): value is DiagramSelectionSn
         (node) =>
             isRecord(node) &&
             typeof node.id === "string" &&
-            node.type === "component" &&
+            (node.type === "component" || node.type === "group") &&
             isRecord(node.position) &&
             typeof node.position.x === "number" &&
             typeof node.position.y === "number" &&

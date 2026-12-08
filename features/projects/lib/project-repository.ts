@@ -2,7 +2,7 @@ import type { DiagramDocument, DiagramEdge } from "@/features/diagram/model/type
 import { createDiagramDocument } from "@/features/diagram/model/templates";
 import { diagramSchemaVersion } from "@/features/diagram/model/types";
 import { normalizeConnectionEdge } from "@/features/diagram/edges/connection/connection-edge.factory";
-import { normalizeComponentNode } from "@/features/diagram/nodes/component/component-node.factory";
+import { normalizeDiagramNode } from "@/features/diagram/model/normalize-diagram-node";
 import { arkoDatabase } from "./arko-database";
 import {
     projectSchemaVersion,
@@ -20,7 +20,7 @@ function diagramRecord(projectId: string, document: DiagramDocument): DiagramRec
 }
 
 function normalizeDiagramDocument(document: DiagramDocument): DiagramDocument {
-    const nodes = document.nodes.map(normalizeComponentNode).filter((node) => node !== null);
+    const nodes = document.nodes.map(normalizeDiagramNode).filter((node) => node !== null);
     const nodeIds = new Set(nodes.map((node) => node.id));
 
     return {
