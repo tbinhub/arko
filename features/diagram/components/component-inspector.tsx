@@ -5,9 +5,11 @@ import {
     AlignHorizontalJustifyCenter,
     AlignHorizontalJustifyEnd,
     AlignHorizontalJustifyStart,
+    AlignHorizontalSpaceBetween,
     AlignVerticalJustifyCenter,
     AlignVerticalJustifyEnd,
     AlignVerticalJustifyStart,
+    AlignVerticalSpaceBetween,
     Box,
     ChevronsDown,
     ChevronsUp,
@@ -199,6 +201,25 @@ function AppearanceSections({
                     suggestedValue={presetColors.backgroundColor}
                     onChange={(backgroundColor) => onAppearanceChange({ backgroundColor })}
                 />
+                <Field
+                    orientation="horizontal"
+                    className="rounded-lg border border-border bg-background px-3 py-2.5 shadow-xs"
+                >
+                    <FieldLabel
+                        htmlFor={`${idPrefix}-background-transparent`}
+                        className="text-xs text-foreground"
+                    >
+                        Use transparent
+                    </FieldLabel>
+                    <Switch
+                        id={`${idPrefix}-background-transparent`}
+                        className={inspectorSwitchClassName}
+                        checked={data.appearance.backgroundTransparent}
+                        onCheckedChange={(backgroundTransparent) =>
+                            onAppearanceChange({ backgroundTransparent })
+                        }
+                    />
+                </Field>
             </InspectorSection>
             <InspectorSection value="border" title="Border" icon={Frame}>
                 <ColorControl
@@ -623,14 +644,33 @@ const alignmentActions: ReadonlyArray<{
         icon: AlignVerticalJustifyCenter,
     },
     { value: "bottom", label: "Align bottom", icon: AlignVerticalJustifyEnd },
+] as const;
+
+const distributeActions: ReadonlyArray<{
+    value: ComponentNodeAlignment;
+    label: string;
+    icon: LucideIcon;
+}> = [
+    {
+        value: "distribute-horizontal",
+        label: "Distribute horizontal spacing",
+        icon: AlignHorizontalSpaceBetween,
+    },
+    {
+        value: "distribute-vertical",
+        label: "Distribute vertical spacing",
+        icon: AlignVerticalSpaceBetween,
+    },
 ];
 
 function AlignmentGrid() {
     const align = useDiagramStore((state) => state.alignSelectedComponents);
+    const canDistribute = useDiagramStore((state) => state.selectedNodeIds.length >= 3);
+    const actions = canDistribute ? [...alignmentActions, ...distributeActions] : alignmentActions;
 
     return (
         <div className="grid grid-cols-6 gap-1.5">
-            {alignmentActions.map((action) => {
+            {actions.map((action) => {
                 const Icon = action.icon;
                 return (
                     <Tooltip key={action.value}>
