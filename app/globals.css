@@ -402,3 +402,29 @@ body {
         @apply font-sans;
     }
 }
+
+/* React Flow sets grab/pointer on the pane's ::before, which `.arko-app-cursor *` does not match. */
+@media (pointer: fine) {
+    .arko-app-cursor .react-flow__pane::before,
+    .arko-app-cursor .react-flow__pane.draggable::before,
+    .arko-app-cursor .react-flow__pane.dragging::before,
+    .arko-app-cursor .react-flow__pane.selection::before {
+        cursor:
+            url("/arko-cursor.svg") 4 4,
+            auto !important;
+    }
+}
+
+/* React Flow ships a default border/background for the built-in "group" node type; our GroupNode draws its own. */
+.arko-canvas .react-flow__node-group,
+.arko-canvas .react-flow__node-group.selectable:hover,
+.arko-canvas .react-flow__node-group.selectable:focus,
+.arko-canvas .react-flow__node-group.selectable:focus-visible,
+.arko-canvas .react-flow__node-group.selectable.selected {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    pointer-events: none !important;
+}

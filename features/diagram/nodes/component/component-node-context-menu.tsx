@@ -12,6 +12,7 @@ import {
     Image as ImageIcon,
     Layers2,
     LockKeyhole,
+    Network,
     Scissors,
     Trash2,
     UnlockKeyhole,
@@ -29,6 +30,7 @@ import {
     writeDiagramSelection,
 } from "@/features/diagram/model/diagram-clipboard";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
+import { getGroupableSelection } from "@/features/diagram/nodes/group/group-selection";
 import { copyComponentNodeImage } from "./copy-component-node-image";
 
 type ComponentNodeContextMenuProps = {
@@ -50,6 +52,8 @@ export function ComponentNodeContextMenu({ nodeId, locked }: ComponentNodeContex
     const deleteNode = useDiagramStore((state) => state.deleteNode);
     const moveLayer = useDiagramStore((state) => state.moveComponentNodeLayer);
     const toggleLock = useDiagramStore((state) => state.toggleComponentNodeLock);
+    const canGroupSelection = getGroupableSelection(document.nodes, selectedNodeIds) !== null;
+    const groupSelection = useDiagramStore((state) => state.groupSelection);
     const nodeIndex = document.nodes.findIndex((node) => node.id === nodeId);
     const selectionIncludesNode = selectedNodeIds.includes(nodeId);
 
@@ -116,6 +120,15 @@ export function ComponentNodeContextMenu({ nodeId, locked }: ComponentNodeContex
 
             <ContextMenuSeparator />
 
+            <ContextMenuItem
+                className={itemClassName}
+                disabled={!canGroupSelection}
+                onClick={groupSelection}
+            >
+                <Network />
+                Group
+                <ContextMenuShortcut>Ctrl+G</ContextMenuShortcut>
+            </ContextMenuItem>
             <ContextMenuItem
                 className={itemClassName}
                 disabled={copyingImage}

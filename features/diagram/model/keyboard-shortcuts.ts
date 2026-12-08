@@ -8,7 +8,9 @@ export type EditorKeyboardCommand =
     | "send-backward"
     | "bring-to-front"
     | "send-to-back"
-    | "toggle-lock";
+    | "toggle-lock"
+    | "group"
+    | "ungroup";
 
 type KeyboardCommandEvent = Pick<
     KeyboardEvent,
@@ -27,6 +29,8 @@ export function resolveEditorKeyboardCommand(
     if (modifier && !event.altKey && key === "y") return "redo";
     if (modifier && !event.altKey && key === "d") return "duplicate";
     if (modifier && !event.altKey && key === "a") return "select-all";
+    if (modifier && !event.shiftKey && !event.altKey && key === "g") return "group";
+    if (modifier && event.shiftKey && !event.altKey && key === "g") return "ungroup";
     if (modifier && event.shiftKey && !event.altKey && key === "l") return "toggle-lock";
     if (modifier && !event.altKey && (key === "]" || key === "}")) {
         return event.shiftKey ? "bring-to-front" : "bring-forward";

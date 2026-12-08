@@ -23,6 +23,8 @@ describe("editor keyboard shortcuts", () => {
         [keyEvent("y", { ctrlKey: true }), "redo"],
         [keyEvent("d", { ctrlKey: true }), "duplicate"],
         [keyEvent("a", { ctrlKey: true }), "select-all"],
+        [keyEvent("g", { ctrlKey: true }), "group"],
+        [keyEvent("g", { ctrlKey: true, shiftKey: true }), "ungroup"],
         [keyEvent("]", { ctrlKey: true }), "bring-forward"],
         [keyEvent("[", { ctrlKey: true }), "send-backward"],
         [keyEvent("}", { ctrlKey: true, shiftKey: true }), "bring-to-front"],

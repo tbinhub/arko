@@ -33,6 +33,8 @@ export function EditorKeyboardShortcuts({ children }: { children: ReactNode }) {
     const selectedNodeIds = useDiagramStore((state) => state.selectedNodeIds);
     const moveComponentNodeLayer = useDiagramStore((state) => state.moveComponentNodeLayer);
     const toggleComponentNodeLock = useDiagramStore((state) => state.toggleComponentNodeLock);
+    const groupSelection = useDiagramStore((state) => state.groupSelection);
+    const ungroupSelection = useDiagramStore((state) => state.ungroupSelection);
 
     useEffect(() => {
         function writeSelection(event: ClipboardEvent): boolean {
@@ -95,6 +97,8 @@ export function EditorKeyboardShortcuts({ children }: { children: ReactNode }) {
             if (command === "duplicate") duplicateSelection();
             if (command === "delete") deleteSelection();
             if (command === "select-all") selectAll();
+            if (command === "group") groupSelection();
+            if (command === "ungroup") ungroupSelection();
             const selectedNodeId = selectedNodeIds.length === 1 ? selectedNodeIds[0] : null;
             if (!selectedNodeId) return;
             if (command === "bring-forward") moveComponentNodeLayer(selectedNodeId, "forward");
@@ -124,6 +128,8 @@ export function EditorKeyboardShortcuts({ children }: { children: ReactNode }) {
         selectedNodeIds,
         moveComponentNodeLayer,
         toggleComponentNodeLock,
+        groupSelection,
+        ungroupSelection,
         undo,
     ]);
 

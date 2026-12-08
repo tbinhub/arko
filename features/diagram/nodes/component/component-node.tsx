@@ -143,7 +143,10 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                 appearance.surfaceClassName,
                             )}
                             style={appearance.surfaceStyle}
-                            onContextMenu={() => selectComponentNode(id)}
+                            onContextMenu={(event) => {
+                                event.stopPropagation();
+                                selectComponentNode(id);
+                            }}
                         />
                     }
                 >
