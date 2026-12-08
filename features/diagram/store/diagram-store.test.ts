@@ -417,6 +417,91 @@ describe("diagram store", () => {
             expect(nodeOf(single)?.parentId).toBe(group);
         });
 
+        it("keeps a hand-sized group from shrinking and fits it back on demand", () => {
+            const { store, add } = setup();
+            const a = add("A", 100, 100);
+            const b = add("B", 420, 100);
+            store.getState().setSelection([a, b], []);
+            const group = store.getState().groupSelection()!;
+            const snug = store.getState().document.nodes.find((n) => n.id === group)!;
+
+            store.getState().beginGroupResize(group);
+            store.getState().onNodesChange(
+                new NodeChangeset<DiagramNode>([
+                    {
+                        type: "dimensions",
+                        id: group,
+                        dimensions: { width: snug.width! + 200, height: snug.height! },
+                        setAttributes: true,
+                    },
+                ]),
+            );
+            expect(store.getState().document.nodes.find((n) => n.id === group)!.width).toBe(
+                snug.width! + 200,
+            );
+
+            store.getState().onNodesChange(
+                new NodeChangeset<DiagramNode>([
+                    {
+                        type: "dimensions",
+                        id: group,
+                        dimensions: { width: 50, height: 50 },
+                        setAttributes: true,
+                    },
+                ]),
+            );
+            expect(store.getState().document.nodes.find((n) => n.id === group)!.width).toBe(
+                snug.width,
+            );
+
+            store.getState().onNodesChange(
+                new NodeChangeset<DiagramNode>([
+                    {
+                        type: "dimensions",
+                        id: group,
+                        dimensions: { width: snug.width! + 200, height: snug.height! },
+                        setAttributes: true,
+                    },
+                ]),
+            );
+            store.getState().fitGroup(group);
+            expect(store.getState().document.nodes.find((n) => n.id === group)!.width).toBe(
+                snug.width,
+            );
+        });
+
+        it("distributes nodes and groups with equal gaps", () => {
+            const { store, add } = setup();
+            const a = add("A", 100, 100);
+            const b = add("B", 300, 300);
+            const c = add("C", 900, 200);
+            const d = add("D", 1500, 500);
+            store.getState().setSelection([b, c], []);
+            const group = store.getState().groupSelection()!;
+
+            store.getState().setSelection([a, group, d], []);
+            store.getState().alignSelectedComponents("distribute-horizontal");
+
+            const nodes = store.getState().document.nodes;
+            const byId = new Map(nodes.map((node) => [node.id, node]));
+            const rect = (id: string) => {
+                const node = byId.get(id)!;
+                const parent = node.parentId ? byId.get(node.parentId) : undefined;
+                return {
+                    x: (parent?.position.x ?? 0) + node.position.x,
+                    width: node.width!,
+                };
+            };
+            const first = rect(a);
+            const middle = rect(group);
+            const last = rect(d);
+            expect(first.x).toBeCloseTo(100, 5);
+            expect(middle.x - (first.x + first.width)).toBeCloseTo(
+                last.x - (middle.x + middle.width),
+                5,
+            );
+        });
+
         it("renames and recolors a group", () => {
             const { store, add, nodeOf } = setup();
             const a = add("A", 100, 100);

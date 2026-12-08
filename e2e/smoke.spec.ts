@@ -141,9 +141,9 @@ test("creates, edits, and persists a component node", async ({ page }) => {
     await shadowSwitch.click();
     await expect(shadowSwitch).toBeChecked();
 
-    const transparentIconSwitch = page.getByRole("switch", {
-        name: "Use transparent",
-    });
+    const transparentIconSwitch = page
+        .getByRole("region", { name: "Icon" })
+        .getByRole("switch", { name: "Use transparent" });
     await expect(transparentIconSwitch).not.toBeChecked();
     await transparentIconSwitch.click();
     await expect(transparentIconSwitch).toBeChecked();
@@ -448,9 +448,7 @@ test("groups a marquee selection and supports nested groups", async ({ page }) =
     await expect(page.locator(".react-flow__node-component")).toHaveCount(3);
 });
 
-test("renames, recolors, nests, grows and ungroups groups like a design tool", async ({
-    page,
-}) => {
+test("renames, recolors, nests, grows and ungroups groups like a design tool", async ({ page }) => {
     await page.setViewportSize({ width: 1900, height: 1000 });
     await createProject(page, "Group behaviors workspace");
 
@@ -526,7 +524,7 @@ test("renames, recolors, nests, grows and ungroups groups like a design tool", a
     // ...so Ctrl+G nests a new group inside the existing one
     await page.keyboard.press("Control+g");
     await expect(groups).toHaveCount(2);
-    const nested = page.locator('.react-flow__node-group[data-id]').filter({
+    const nested = page.locator(".react-flow__node-group[data-id]").filter({
         has: page.locator('section[aria-label="Group"]'),
     });
     await expect(nested).toHaveCount(1);
@@ -577,18 +575,133 @@ test("aligns nodes inside and outside groups on the canvas", async ({ page }) =>
     type Box = { x: number; y: number; width: number; height: number };
 
     for (const [name, measure] of checks) {
-        // select the two grouped nodes plus the loose one
+        // Ctrl+A selects the group, its two nodes and the loose node: the group moves as one block
         await page.keyboard.press("Control+a");
-        await expect(page.getByText("3 selected", { exact: true })).toBeVisible();
+        await expect(page.getByText("4 selected", { exact: true })).toBeVisible();
 
         await page.getByRole("button", { name }).click();
-        const values = [];
-        for (let index = 0; index < 3; index++) {
-            values.push(measure((await components.nth(index).boundingBox())!));
-        }
-        expect(Math.abs(values[0]! - values[1]!), `${name} (0,1)`).toBeLessThanOrEqual(1);
-        expect(Math.abs(values[0]! - values[2]!), `${name} (0,2)`).toBeLessThanOrEqual(1);
+        const groupBox = (await page.locator(".react-flow__node-group").boundingBox())!;
+        const looseBox = (await components.last().boundingBox())!;
+        expect(Math.abs(measure(groupBox) - measure(looseBox)), name).toBeLessThanOrEqual(1);
     }
+});
+
+test("connects a group to a node with its 12 connection handles", async ({ page }) => {
+    await page.setViewportSize({ width: 1900, height: 1000 });
+    await createProject(page, "Group connection workspace");
+
+    const source = page.getByRole("button", { name: "Add Client App" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 300, y: 250 } });
+    await source.dragTo(canvas, { targetPosition: { x: 560, y: 270 } });
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Control+g");
+    await source.dragTo(canvas, { targetPosition: { x: 900, y: 560 } });
+
+    const group = page.locator(".react-flow__node-group");
+    await expect(group.locator(".react-flow__handle")).toHaveCount(12);
+
+    const groupBox = (await group.boundingBox())!;
+    await page.mouse.move(groupBox.x + groupBox.width / 2, groupBox.y + 2);
+    const handle = group.locator('.react-flow__handle[data-handleid="bottom"]');
+    await expect(handle).toHaveCSS("opacity", "1");
+    const from = (await handle.boundingBox())!;
+    const looseNode = page.locator(".react-flow__node-component").last();
+    await looseNode.hover();
+    const target = (await looseNode.locator('[data-handleid="top"]').boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, {
+        steps: 12,
+    });
+    await page.mouse.up();
+
+    await expect(page.locator(".react-flow__edge")).toHaveCount(1);
+});
+
+test("makes node and group fills transparent", async ({ page }) => {
+    await page.setViewportSize({ width: 1900, height: 1000 });
+    await createProject(page, "Transparent fill workspace");
+
+    const source = page.getByRole("button", { name: "Add Client App" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 300, y: 250 } });
+    await source.dragTo(canvas, { targetPosition: { x: 560, y: 270 } });
+
+    await page.locator(".react-flow__node-component").first().click();
+    await page.getByRole("switch", { name: "Use transparent" }).first().click();
+    const nodeFill = await page
+        .locator(".react-flow__node-component")
+        .first()
+        .evaluate((element) => {
+            const surface = [element, ...element.querySelectorAll("*")].find(
+                (item) => (item as HTMLElement).style.backgroundColor === "transparent",
+            );
+            return surface ? "transparent" : "filled";
+        });
+    expect(nodeFill).toBe("transparent");
+
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Control+g");
+    const group = page.locator(".react-flow__node-group section");
+    const before = await group.evaluate((el) => getComputedStyle(el).backgroundColor);
+    await page.getByRole("switch", { name: "Use transparent" }).click();
+    expect(before).not.toBe("rgba(0, 0, 0, 0)");
+    await expect
+        .poll(() => group.evaluate((el) => getComputedStyle(el).backgroundColor))
+        .toBe("rgba(0, 0, 0, 0)");
+});
+
+test("resizes a group by hand and fits it back", async ({ page }) => {
+    await page.setViewportSize({ width: 1900, height: 1000 });
+    await createProject(page, "Group resize workspace");
+
+    const source = page.getByRole("button", { name: "Add Client App" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 300, y: 250 } });
+    await source.dragTo(canvas, { targetPosition: { x: 560, y: 270 } });
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Control+g");
+
+    const group = page.locator(".react-flow__node-group");
+    const snug = (await group.boundingBox())!;
+    await expect(group.locator(".react-flow__resize-control")).toHaveCount(8);
+
+    const grab = async (position: string, dx: number, dy: number) => {
+        const handle = (await group
+            .locator(`.react-flow__resize-control.${position}`)
+            .boundingBox())!;
+        const x = handle.x + handle.width / 2;
+        const y = handle.y + handle.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + dx, y + dy, { steps: 10 });
+        await page.mouse.up();
+    };
+
+    await grab("bottom.right", 120, 90);
+    const grown = (await group.boundingBox())!;
+    expect(grown.width).toBeGreaterThan(snug.width + 100);
+    expect(grown.height).toBeGreaterThan(snug.height + 70);
+
+    const childBefore = (await page.locator(".react-flow__node-component").first().boundingBox())!;
+    await grab("top.left", -60, -40);
+    const grownLeft = (await group.boundingBox())!;
+    expect(grownLeft.x).toBeLessThan(grown.x - 50);
+    const childAfter = (await page.locator(".react-flow__node-component").first().boundingBox())!;
+    expect(Math.abs(childAfter.x - childBefore.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(childAfter.y - childBefore.y)).toBeLessThanOrEqual(1);
+
+    // shrinking past the children is clamped to their padding
+    await grab("bottom.right", -600, -600);
+    const clamped = (await group.boundingBox())!;
+    expect(clamped.width).toBeGreaterThanOrEqual(snug.width - 1);
+
+    await page.getByRole("button", { name: "Make it fit" }).click();
+    await expect
+        .poll(async () => Math.round((await group.boundingBox())!.width))
+        .toBe(Math.round(snug.width));
+    expect(Math.round((await group.boundingBox())!.height)).toBe(Math.round(snug.height));
 });
 
 test("pans the canvas only with the middle mouse button", async ({ page }) => {
