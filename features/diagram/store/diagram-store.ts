@@ -7,6 +7,7 @@ import {
 } from "@/features/diagram/edges/connection/connection-edge.factory";
 import type { ConnectionEdgeData } from "@/features/diagram/edges/connection/connection-edge.types";
 import type { DiagramDocument, DiagramEdge, DiagramNode } from "@/features/diagram/model/types";
+import { normalizeDiagramNode } from "@/features/diagram/model/normalize-diagram-node";
 import {
     createComponentNode,
     normalizeComponentNodeData,
@@ -17,12 +18,28 @@ import {
 } from "@/features/diagram/nodes/component/component-node-sizing";
 import type {
     ComponentNodeAppearance,
+    ComponentNode,
     ComponentNodeData,
     ComponentNodeLayout,
 } from "@/features/diagram/nodes/component/component-node.types";
+import type { GroupColor } from "@/features/diagram/nodes/group/group-node.colors";
+import { createGroupNode } from "@/features/diagram/nodes/group/group-node.factory";
+import {
+    collectDescendantIds,
+    fitGroupsToChildren,
+    getGroupableSelection,
+    getGroupsNotEnclosedBy,
+    type FlowRect,
+    groupNodes,
+    ungroupNodes,
+} from "@/features/diagram/nodes/group/group-selection";
 
 type GraphSnapshot = Pick<DiagramDocument, "nodes" | "edges">;
-export type DiagramSelectionSnapshot = GraphSnapshot;
+export type DiagramSelectionSnapshot = GraphSnapshot & {
+    // Root node id -> the group it was copied from. Pasting back into the same document
+    // keeps the copy in that group, like design tools do.
+    origins?: Record<string, string>;
+};
 export type ComponentNodeAlignment =
     "left" | "horizontal-center" | "right" | "top" | "vertical-center" | "bottom";
 export type ComponentNodeLayerMove = "forward" | "backward" | "front" | "back";
@@ -56,6 +73,12 @@ type DiagramEditorState = {
         offset?: { x: number; y: number },
     ) => string[];
     duplicateSelection: () => string[];
+    canGroupSelection: () => boolean;
+    groupSelection: () => string | null;
+    ungroupSelection: () => string[];
+    renameGroup: (groupId: string, title: string) => void;
+    setGroupColor: (groupId: string, color: GroupColor) => void;
+    finishMarqueeSelection: (marquee: FlowRect) => void;
     deleteNode: (nodeId: string) => void;
     selectComponentNode: (nodeId: string) => void;
     setSelection: (nodeIds: string[], edgeIds: string[]) => void;
@@ -80,9 +103,69 @@ function cloneGraph(document: Pick<DiagramDocument, "nodes" | "edges">): GraphSn
 function withGraph(
     document: DiagramDocument,
     graph: GraphSnapshot,
-    updatedAt = new Date().toISOString(),
+    { fit = true }: { fit?: boolean } = {},
 ): DiagramDocument {
-    return { ...document, ...graph, updatedAt };
+    return {
+        ...document,
+        ...graph,
+        nodes: fit ? fitGroupsToChildren(graph.nodes) : graph.nodes,
+        updatedAt: new Date().toISOString(),
+    };
+}
+
+function getAbsoluteNodePosition(node: DiagramNode, nodesById: ReadonlyMap<string, DiagramNode>) {
+    const position = { ...node.position };
+    let parentId = node.parentId;
+
+    while (parentId) {
+        const parent = nodesById.get(parentId);
+        if (!parent) break;
+        position.x += parent.position.x;
+        position.y += parent.position.y;
+        parentId = parent.parentId;
+    }
+
+    return position;
+}
+
+function cloneNodeForPaste(
+    source: DiagramNode,
+    nodeIdMap: ReadonlyMap<string, string>,
+    offset: { x: number; y: number },
+): DiagramNode | null {
+    const normalized = normalizeDiagramNode(source);
+    if (!normalized) return null;
+
+    const parentId = normalized.parentId ? nodeIdMap.get(normalized.parentId) : undefined;
+    const position = parentId
+        ? normalized.position
+        : { x: normalized.position.x + offset.x, y: normalized.position.y + offset.y };
+    const id = nodeIdMap.get(normalized.id)!;
+
+    if (normalized.type === "component") {
+        const base = createComponentNode(position, normalized.data);
+        return {
+            ...base,
+            id,
+            width: normalized.width ?? base.width,
+            height: normalized.height ?? base.height,
+            parentId,
+            selected: !parentId,
+        };
+    }
+
+    return {
+        ...createGroupNode({
+            position,
+            width: normalized.width!,
+            height: normalized.height!,
+            parentId,
+            title: normalized.data.title,
+            color: normalized.data.color,
+        }),
+        id,
+        selected: !parentId,
+    };
 }
 
 export function createDiagramStore(initialDocument: DiagramDocument) {
@@ -103,15 +186,15 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                         (change.type === "dimensions" && change.resizing === false),
                 );
             set((state) => {
-                const graph = {
-                    nodes: changes.applyTo(state.document.nodes),
-                    edges: state.document.edges,
-                };
+                const applied = changes.applyTo(state.document.nodes);
+                const fitted = fitGroupsToChildren(applied);
+                const graph = { nodes: fitted, edges: state.document.edges };
+                const changed = persistent || fitted !== applied;
                 return {
-                    document: persistent
-                        ? withGraph(state.document, graph)
+                    document: changed
+                        ? withGraph(state.document, graph, { fit: false })
                         : { ...state.document, ...graph },
-                    revision: persistent ? state.revision + 1 : state.revision,
+                    revision: changed ? state.revision + 1 : state.revision,
                 };
             });
         },
@@ -247,14 +330,20 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
         },
 
         updateComponentNode: (nodeId, data) => {
-            if (!get().document.nodes.some((node) => node.id === nodeId)) return;
+            if (
+                !get().document.nodes.some(
+                    (node) => node.id === nodeId && node.type === "component",
+                )
+            ) {
+                return;
+            }
             const normalizedData = normalizeComponentNodeData(data);
             const minimumDimensions = getMinimumComponentNodeDimensions(normalizedData);
             get().beginTransaction();
             set((state) => ({
                 document: withGraph(state.document, {
                     nodes: state.document.nodes.map((node) =>
-                        node.id === nodeId
+                        node.id === nodeId && node.type === "component"
                             ? {
                                   ...node,
                                   width: Math.max(node.width ?? 0, minimumDimensions.width),
@@ -273,7 +362,8 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
         updateSelectedComponentAppearance: (patch) => {
             const selectedIds = new Set(get().selectedNodeIds);
             const selectedNodes = get().document.nodes.filter(
-                (node) => selectedIds.has(node.id) && node.type === "component",
+                (node): node is ComponentNode =>
+                    selectedIds.has(node.id) && node.type === "component",
             );
             if (selectedNodes.length < 2) return;
 
@@ -303,24 +393,45 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
 
         alignSelectedComponents: (alignment) => {
             const selectedIds = new Set(get().selectedNodeIds);
-            const selectedNodes = get().document.nodes.filter(
-                (node) => selectedIds.has(node.id) && node.type === "component",
+            const allNodes = get().document.nodes;
+            const nodesById = new Map(allNodes.map((node) => [node.id, node]));
+            // Components and groups align alike; a node whose ancestor group is also selected
+            // simply travels with that group.
+            const hasSelectedAncestor = (node: DiagramNode) => {
+                let parentId = node.parentId;
+                while (parentId) {
+                    if (selectedIds.has(parentId)) return true;
+                    parentId = nodesById.get(parentId)?.parentId;
+                }
+                return false;
+            };
+            const selectedNodes = allNodes.filter(
+                (node) =>
+                    selectedIds.has(node.id) &&
+                    (node.type === "component" || node.type === "group") &&
+                    !hasSelectedAncestor(node),
             );
             if (selectedNodes.length < 2) return;
 
+            // Nodes inside groups store positions relative to their group, so align on the
+            // canvas (absolute) coordinates and convert back afterwards.
             const dimensions = selectedNodes.map((node) => {
-                const fallback = getRecommendedComponentNodeDimensions(node.data);
+                const fallback =
+                    node.type === "component"
+                        ? getRecommendedComponentNodeDimensions(node.data)
+                        : { width: 0, height: 0 };
                 return {
                     node,
+                    absolute: getAbsoluteNodePosition(node, nodesById),
                     width: node.width ?? fallback.width,
                     height: node.height ?? fallback.height,
                 };
             });
-            const left = Math.min(...dimensions.map(({ node }) => node.position.x));
-            const top = Math.min(...dimensions.map(({ node }) => node.position.y));
-            const right = Math.max(...dimensions.map(({ node, width }) => node.position.x + width));
+            const left = Math.min(...dimensions.map(({ absolute }) => absolute.x));
+            const top = Math.min(...dimensions.map(({ absolute }) => absolute.y));
+            const right = Math.max(...dimensions.map(({ absolute, width }) => absolute.x + width));
             const bottom = Math.max(
-                ...dimensions.map(({ node, height }) => node.position.y + height),
+                ...dimensions.map(({ absolute, height }) => absolute.y + height),
             );
             const horizontalCenter = (left + right) / 2;
             const verticalCenter = (top + bottom) / 2;
@@ -333,7 +444,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                         const item = dimensionsById.get(node.id);
                         if (!item) return node;
 
-                        const position = { ...node.position };
+                        const position = { ...item.absolute };
                         if (alignment === "left") position.x = left;
                         if (alignment === "horizontal-center") {
                             position.x = horizontalCenter - item.width / 2;
@@ -344,7 +455,15 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                             position.y = verticalCenter - item.height / 2;
                         }
                         if (alignment === "bottom") position.y = bottom - item.height;
-                        return { ...node, position };
+
+                        const parent = node.parentId ? nodesById.get(node.parentId) : undefined;
+                        const origin = parent
+                            ? getAbsoluteNodePosition(parent, nodesById)
+                            : { x: 0, y: 0 };
+                        return {
+                            ...node,
+                            position: { x: position.x - origin.x, y: position.y - origin.y },
+                        };
                     }),
                     edges: state.document.edges,
                 }),
@@ -354,7 +473,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
 
         setComponentNodeLayout: (nodeId, layout) => {
             const source = get().document.nodes.find((node) => node.id === nodeId);
-            if (!source) return;
+            if (!source || source.type !== "component") return;
 
             const data = normalizeComponentNodeData({ ...source.data, layout });
             const dimensions = getRecommendedComponentNodeDimensions(data);
@@ -362,7 +481,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             set((state) => ({
                 document: withGraph(state.document, {
                     nodes: state.document.nodes.map((node) =>
-                        node.id === nodeId
+                        node.id === nodeId && node.type === "component"
                             ? { ...node, ...dimensions, data: structuredClone(data) }
                             : node,
                     ),
@@ -374,7 +493,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
 
         fitComponentNode: (nodeId) => {
             const source = get().document.nodes.find((node) => node.id === nodeId);
-            if (!source) return;
+            if (!source || source.type !== "component") return;
 
             const dimensions = getRecommendedComponentNodeDimensions(source.data);
             get().beginTransaction();
@@ -391,46 +510,57 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
 
         moveComponentNodeLayer: (nodeId, move) => {
             const nodes = get().document.nodes;
-            const currentIndex = nodes.findIndex((node) => node.id === nodeId);
-            if (currentIndex < 0) return;
+            const source = nodes.find((node) => node.id === nodeId);
+            if (!source) return;
 
-            const targetIndex =
+            const siblings = nodes.filter((node) => node.parentId === source.parentId);
+            const siblingIndex = siblings.findIndex((node) => node.id === nodeId);
+            const targetSiblingIndex =
                 move === "front"
-                    ? nodes.length - 1
+                    ? siblings.length - 1
                     : move === "back"
                       ? 0
                       : move === "forward"
-                        ? Math.min(currentIndex + 1, nodes.length - 1)
-                        : Math.max(currentIndex - 1, 0);
-            if (targetIndex === currentIndex) return;
+                        ? Math.min(siblingIndex + 1, siblings.length - 1)
+                        : Math.max(siblingIndex - 1, 0);
+            if (targetSiblingIndex === siblingIndex) return;
+
+            const target = siblings[targetSiblingIndex];
+            if (!target) return;
+            const sourceIds = collectDescendantIds(nodes, [source.id]);
+            const targetIds = collectDescendantIds(nodes, [target.id]);
+            const sourceBlock = nodes.filter((node) => sourceIds.has(node.id));
+            const remaining = nodes.filter((node) => !sourceIds.has(node.id));
+            const targetIndexes = remaining.flatMap((node, index) =>
+                targetIds.has(node.id) ? [index] : [],
+            );
+            const insertAfterTarget = move === "forward" || move === "front";
+            const insertionIndex = insertAfterTarget
+                ? Math.max(...targetIndexes) + 1
+                : Math.min(...targetIndexes);
+            const nextNodes = [...remaining];
+            nextNodes.splice(insertionIndex, 0, ...sourceBlock);
 
             get().beginTransaction();
-            set((state) => {
-                const nextNodes = [...state.document.nodes];
-                const [node] = nextNodes.splice(currentIndex, 1);
-                if (!node) return state;
-                nextNodes.splice(targetIndex, 0, node);
-
-                return {
-                    document: withGraph(state.document, {
-                        nodes: nextNodes,
-                        edges: state.document.edges,
-                    }),
-                    revision: state.revision + 1,
-                };
-            });
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: nextNodes,
+                    edges: state.document.edges,
+                }),
+                revision: state.revision + 1,
+            }));
         },
 
         toggleComponentNodeLock: (nodeId) => {
             const source = get().document.nodes.find((node) => node.id === nodeId);
-            if (!source) return;
+            if (!source || source.type !== "component") return;
 
             const locked = !source.data.locked;
             get().beginTransaction();
             set((state) => ({
                 document: withGraph(state.document, {
                     nodes: state.document.nodes.map((node) =>
-                        node.id === nodeId
+                        node.id === nodeId && node.type === "component"
                             ? {
                                   ...node,
                                   draggable: !locked,
@@ -446,13 +576,14 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
 
         duplicateComponentNode: (nodeId) => {
             const source = get().document.nodes.find((node) => node.id === nodeId);
-            if (!source) return null;
+            if (!source || source.type !== "component") return null;
             const duplicateBase = createComponentNode(
                 { x: source.position.x + 32, y: source.position.y + 32 },
                 source.data,
             );
             const duplicate = {
                 ...duplicateBase,
+                parentId: source.parentId,
                 width: source.width ?? duplicateBase.width,
                 height: source.height ?? duplicateBase.height,
                 selected: true,
@@ -477,35 +608,61 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             const { document, selectedNodeIds } = get();
             if (selectedNodeIds.length === 0) return null;
 
-            const selectedIds = new Set(selectedNodeIds);
-            return cloneGraph({
-                nodes: document.nodes.filter((node) => selectedIds.has(node.id)),
-                edges: document.edges.filter(
-                    (edge) => selectedIds.has(edge.source) && selectedIds.has(edge.target),
-                ),
-            });
+            const selectedIds = collectDescendantIds(document.nodes, selectedNodeIds);
+            const nodesById = new Map(document.nodes.map((node) => [node.id, node]));
+            const origins: Record<string, string> = {};
+            for (const node of document.nodes) {
+                if (selectedIds.has(node.id) && node.parentId && !selectedIds.has(node.parentId)) {
+                    origins[node.id] = node.parentId;
+                }
+            }
+            return {
+                ...cloneGraph({
+                    nodes: document.nodes
+                        .filter((node) => selectedIds.has(node.id))
+                        .map((node) =>
+                            node.parentId && !selectedIds.has(node.parentId)
+                                ? {
+                                      ...node,
+                                      position: getAbsoluteNodePosition(node, nodesById),
+                                      parentId: undefined,
+                                  }
+                                : node,
+                        ),
+                    edges: document.edges.filter(
+                        (edge) => selectedIds.has(edge.source) && selectedIds.has(edge.target),
+                    ),
+                }),
+                origins,
+            };
         },
 
         pasteSelection: (snapshot, offset = { x: 32, y: 32 }) => {
             if (snapshot.nodes.length === 0) return [];
 
             const nodeIdMap = new Map(snapshot.nodes.map((node) => [node.id, nanoid()]));
-            const pastedNodes = snapshot.nodes.map((source) => {
-                const base = createComponentNode(
-                    {
-                        x: source.position.x + offset.x,
-                        y: source.position.y + offset.y,
-                    },
-                    normalizeComponentNodeData(source.data),
-                );
-                return {
-                    ...base,
-                    id: nodeIdMap.get(source.id)!,
-                    width: source.width ?? base.width,
-                    height: source.height ?? base.height,
-                    selected: true,
-                };
-            });
+            const currentNodes = get().document.nodes;
+            const currentById = new Map(currentNodes.map((node) => [node.id, node]));
+            const pastedNodes = snapshot.nodes
+                .map((source) => {
+                    const clone = cloneNodeForPaste(source, nodeIdMap, offset);
+                    const originId = snapshot.origins?.[source.id];
+                    const origin = originId ? currentById.get(originId) : undefined;
+                    if (!clone || clone.parentId || origin?.type !== "group") return clone;
+
+                    // Re-parent into the original group; positions there are group-relative.
+                    const originPosition = getAbsoluteNodePosition(origin, currentById);
+                    return {
+                        ...clone,
+                        parentId: origin.id,
+                        selected: true,
+                        position: {
+                            x: clone.position.x - originPosition.x,
+                            y: clone.position.y - originPosition.y,
+                        },
+                    };
+                })
+                .filter((node): node is DiagramNode => node !== null);
             const pastedEdges = snapshot.edges.flatMap((source) => {
                 const nextSource = nodeIdMap.get(source.source);
                 const nextTarget = nodeIdMap.get(source.target);
@@ -520,7 +677,12 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                     },
                 ];
             });
-            const pastedIds = pastedNodes.map(({ id }) => id);
+            const rootIds = new Set(
+                snapshot.nodes.filter((node) => !node.parentId).map(({ id }) => nodeIdMap.get(id)),
+            );
+            const pastedIds = pastedNodes
+                .filter((node) => rootIds.has(node.id))
+                .map(({ id }) => id);
 
             get().beginTransaction();
             set((state) => ({
@@ -546,15 +708,122 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             return snapshot ? get().pasteSelection(snapshot) : [];
         },
 
+        canGroupSelection: () => {
+            const { document, selectedNodeIds } = get();
+            return getGroupableSelection(document.nodes, selectedNodeIds) !== null;
+        },
+
+        groupSelection: () => {
+            const { document, selectedNodeIds } = get();
+            const result = groupNodes(document.nodes, selectedNodeIds);
+            if (!result) return null;
+
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: result.nodes.map((node) => ({
+                        ...node,
+                        selected: node.id === result.groupId,
+                    })),
+                    edges: state.document.edges.map((edge) => ({ ...edge, selected: false })),
+                }),
+                selectedNodeIds: [result.groupId],
+                selectedEdgeIds: [],
+                revision: state.revision + 1,
+            }));
+            return result.groupId;
+        },
+
+        ungroupSelection: () => {
+            const { document, selectedNodeIds } = get();
+            const groupIds = document.nodes
+                .filter((node) => node.type === "group" && selectedNodeIds.includes(node.id))
+                .map(({ id }) => id);
+            const result = ungroupNodes(document.nodes, groupIds);
+            if (!result) return [];
+
+            const released = new Set(result.releasedIds);
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: result.nodes.map((node) => ({
+                        ...node,
+                        selected: released.has(node.id),
+                    })),
+                    edges: state.document.edges.map((edge) => ({ ...edge, selected: false })),
+                }),
+                selectedNodeIds: result.releasedIds,
+                selectedEdgeIds: [],
+                revision: state.revision + 1,
+            }));
+            return result.releasedIds;
+        },
+
+        renameGroup: (groupId, title) => {
+            const next = title.trim().slice(0, 80);
+            const group = get().document.nodes.find((node) => node.id === groupId);
+            if (!next || !group || group.type !== "group" || group.data.title === next) return;
+
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: state.document.nodes.map((node) =>
+                        node.id === groupId && node.type === "group"
+                            ? { ...node, data: { ...node.data, title: next } }
+                            : node,
+                    ),
+                    edges: state.document.edges,
+                }),
+                revision: state.revision + 1,
+            }));
+        },
+
+        setGroupColor: (groupId, color) => {
+            const group = get().document.nodes.find((node) => node.id === groupId);
+            if (!group || group.type !== "group" || group.data.color === color) return;
+
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: state.document.nodes.map((node) =>
+                        node.id === groupId && node.type === "group"
+                            ? { ...node, data: { ...node.data, color } }
+                            : node,
+                    ),
+                    edges: state.document.edges,
+                }),
+                revision: state.revision + 1,
+            }));
+        },
+
+        finishMarqueeSelection: (marquee) => {
+            const { document, selectedNodeIds } = get();
+            const dropped = new Set(
+                getGroupsNotEnclosedBy(document.nodes, selectedNodeIds, marquee),
+            );
+            if (dropped.size === 0) return;
+
+            set((state) => ({
+                document: {
+                    ...state.document,
+                    nodes: state.document.nodes.map((node) =>
+                        dropped.has(node.id) ? { ...node, selected: false } : node,
+                    ),
+                },
+                selectedNodeIds: state.selectedNodeIds.filter((id) => !dropped.has(id)),
+            }));
+        },
+
         deleteNode: (nodeId) => {
             const document = get().document;
             if (!document.nodes.some((node) => node.id === nodeId)) return;
+            const nodeIds = collectDescendantIds(document.nodes, [nodeId]);
             get().beginTransaction();
             set((state) => ({
                 document: withGraph(document, {
-                    nodes: document.nodes.filter((node) => node.id !== nodeId),
+                    nodes: document.nodes.filter((node) => !nodeIds.has(node.id)),
                     edges: document.edges.filter(
-                        (edge) => edge.source !== nodeId && edge.target !== nodeId,
+                        (edge) => !nodeIds.has(edge.source) && !nodeIds.has(edge.target),
                     ),
                 }),
                 selectedNodeIds: [],
@@ -608,7 +877,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             if (selectedNodeIds.length === 0 && selectedEdgeIds.length === 0) return;
 
             get().beginTransaction();
-            const nodeIds = new Set(selectedNodeIds);
+            const nodeIds = collectDescendantIds(document.nodes, selectedNodeIds);
             const edgeIds = new Set(selectedEdgeIds);
 
             set((state) => ({

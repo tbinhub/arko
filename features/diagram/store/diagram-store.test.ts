@@ -1,6 +1,8 @@
+import { NodeChangeset } from "@xyflow/react";
 import { describe, expect, it } from "vitest";
 import { createDiagramDocument } from "@/features/diagram/model/templates";
 import { createComponentNodeData } from "@/features/diagram/nodes/component/component-node.factory";
+import type { DiagramNode } from "@/features/diagram/model/types";
 import { createDiagramStore } from "@/features/diagram/store/diagram-store";
 
 describe("diagram store", () => {
@@ -130,10 +132,13 @@ describe("diagram store", () => {
 
         store.getState().updateSelectedComponentAppearance({ shadow: true, iconSize: "lg" });
         expect(
-            store.getState().document.nodes.map(({ data }) => ({
-                shadow: data.appearance.shadow,
-                iconSize: data.appearance.iconSize,
-            })),
+            store
+                .getState()
+                .document.nodes.filter((node) => node.type === "component")
+                .map(({ data }) => ({
+                    shadow: data.appearance.shadow,
+                    iconSize: data.appearance.iconSize,
+                })),
         ).toEqual([
             { shadow: true, iconSize: "lg" },
             { shadow: true, iconSize: "lg" },
@@ -178,6 +183,271 @@ describe("diagram store", () => {
         store.getState().undo();
         expect(store.getState().document.nodes.find(({ id }) => id === firstId)).toMatchObject({
             data: { locked: false },
+        });
+    });
+
+    it("creates nested groups from nodes that share a parent", () => {
+        const store = createDiagramStore(createDiagramDocument("test"));
+        const firstId = store
+            .getState()
+            .addComponentNode(createComponentNodeData({ title: "Client" }), { x: 100, y: 120 });
+        const secondId = store
+            .getState()
+            .addComponentNode(createComponentNodeData({ title: "API" }), { x: 420, y: 280 });
+
+        store.getState().setSelection([firstId, secondId], []);
+        const innerGroupId = store.getState().groupSelection();
+        expect(innerGroupId).not.toBeNull();
+        expect(store.getState().document.nodes.find(({ id }) => id === innerGroupId)).toMatchObject(
+            {
+                type: "group",
+                position: { x: 68, y: 72 },
+                width: 608,
+                height: 312,
+                data: { title: "Group" },
+            },
+        );
+        expect(store.getState().document.nodes.find(({ id }) => id === firstId)).toMatchObject({
+            parentId: innerGroupId,
+            position: { x: 32, y: 48 },
+        });
+        expect(store.getState().document.nodes.find(({ id }) => id === secondId)).toMatchObject({
+            parentId: innerGroupId,
+            position: { x: 352, y: 208 },
+        });
+
+        const thirdId = store
+            .getState()
+            .addComponentNode(createComponentNodeData({ title: "Database" }), { x: 800, y: 120 });
+        store.getState().setSelection([innerGroupId!, thirdId], []);
+        const outerGroupId = store.getState().groupSelection();
+
+        expect(outerGroupId).not.toBeNull();
+        expect(store.getState().document.nodes.find(({ id }) => id === innerGroupId)).toMatchObject(
+            {
+                parentId: outerGroupId,
+                position: { x: 32, y: 48 },
+            },
+        );
+        expect(store.getState().document.nodes.filter(({ type }) => type === "group")).toHaveLength(
+            2,
+        );
+
+        store.getState().undo();
+        const restoredGroup = store.getState().document.nodes.find(({ id }) => id === innerGroupId);
+        expect(restoredGroup).toMatchObject({ position: { x: 68, y: 72 } });
+        expect(restoredGroup?.parentId).toBeUndefined();
+    });
+
+    describe("group behaviors", () => {
+        function setup() {
+            const store = createDiagramStore(createDiagramDocument("test"));
+            const add = (title: string, x: number, y: number) =>
+                store.getState().addComponentNode(createComponentNodeData({ title }), { x, y });
+            const nodeOf = (id: string | null) =>
+                store.getState().document.nodes.find((node) => node.id === id);
+            return { store, add, nodeOf };
+        }
+
+        it("groups nodes that live in different groups at their common ancestor", () => {
+            const { store, add, nodeOf } = setup();
+            const a = add("A", 100, 100);
+            const b = add("B", 420, 100);
+            const c = add("C", 800, 100);
+            store.getState().setSelection([a, b], []);
+            const inner = store.getState().groupSelection()!;
+
+            // A (inside the group) + C (outside) => one new top-level group
+            store.getState().setSelection([a, c], []);
+            const outer = store.getState().groupSelection();
+            expect(outer).not.toBeNull();
+            expect(nodeOf(a)).toMatchObject({ parentId: outer });
+            expect(nodeOf(c)).toMatchObject({ parentId: outer });
+            expect(nodeOf(b)).toMatchObject({ parentId: inner });
+            expect(nodeOf(outer)?.parentId).toBeUndefined();
+        });
+
+        it("removes a group that loses all its children", () => {
+            const { store, add, nodeOf } = setup();
+            const a = add("A", 100, 100);
+            const b = add("B", 420, 100);
+            const c = add("C", 800, 100);
+            store.getState().setSelection([a, b], []);
+            const inner = store.getState().groupSelection()!;
+            // Selecting the children directly (not their group) regroups them and the old group
+            // is left empty, so it is removed.
+            store.getState().setSelection([a, b, c], []);
+            const outer = store.getState().groupSelection()!;
+            expect(nodeOf(inner)).toBeUndefined();
+            expect(nodeOf(a)).toMatchObject({ parentId: outer });
+            expect(nodeOf(c)).toMatchObject({ parentId: outer });
+        });
+
+        it("ungroups and keeps children where they were on the canvas", () => {
+            const { store, add, nodeOf } = setup();
+            const a = add("A", 100, 100);
+            const b = add("B", 420, 100);
+            store.getState().setSelection([a, b], []);
+            const before = [nodeOf(a)!.position, nodeOf(b)!.position];
+            const group = store.getState().groupSelection()!;
+            const groupPosition = nodeOf(group)!.position;
+
+            store.getState().setSelection([group], []);
+            expect(store.getState().ungroupSelection().sort()).toEqual([a, b].sort());
+            expect(nodeOf(group)).toBeUndefined();
+            expect(nodeOf(a)).toMatchObject({ position: before[0] });
+            expect(nodeOf(b)).toMatchObject({ position: before[1] });
+            expect(nodeOf(a)?.parentId).toBeUndefined();
+            expect(groupPosition.x).toBeLessThan(before[0]!.x);
+            expect(store.getState().selectedNodeIds.sort()).toEqual([a, b].sort());
+        });
+
+        it("grows the parent group with padding when a child moves", () => {
+            const { store, add, nodeOf } = setup();
+            const a = add("A", 100, 100);
+            const b = add("B", 420, 100);
+            store.getState().setSelection([a, b], []);
+            const group = store.getState().groupSelection()!;
+            const before = nodeOf(group)!;
+            const childBefore = nodeOf(b)!;
+
+            store.getState().onNodesChange(
+                new NodeChangeset<DiagramNode>([
+                    {
+                        id: b,
+                        type: "position",
+                        position: { x: childBefore.position.x + 400, y: childBefore.position.y },
+                        dragging: true,
+                    },
+                ]),
+            );
+            expect(nodeOf(group)?.width).toBe(before.width! + 400);
+            expect(nodeOf(b)?.position.x).toBe(childBefore.position.x + 400);
+        });
+
+        it("keeps padding on every side while a child is dragged out to the top-left", () => {
+            const { store, add, nodeOf } = setup();
+            const a = add("A", 100, 100);
+            const b = add("B", 420, 100);
+            store.getState().setSelection([a, b], []);
+            const group = store.getState().groupSelection()!;
+            const before = nodeOf(group)!;
+            const absoluteBefore = {
+                x: before.position.x + nodeOf(b)!.position.x,
+                y: before.position.y + nodeOf(b)!.position.y,
+            };
+
+            store
+                .getState()
+                .onNodesChange(
+                    new NodeChangeset<DiagramNode>([
+                        { id: b, type: "position", position: { x: -100, y: -60 }, dragging: true },
+                    ]),
+                );
+            const grown = nodeOf(group)!;
+            expect(nodeOf(b)?.position).toEqual({ x: 32, y: 48 });
+            // the group origin followed the child; the child stays where the pointer put it
+            expect(grown.position.x + 32).toBe(before.position.x - 100);
+            expect(grown.position.y + 48).toBe(before.position.y - 60);
+            expect(absoluteBefore.x).toBeGreaterThan(grown.position.x + 32);
+        });
+
+        it("aligns nodes across groups using canvas coordinates", () => {
+            const { store, add, nodeOf } = setup();
+            const a = add("A", 100, 100);
+            const b = add("B", 420, 100);
+            const c = add("C", 800, 600);
+            store.getState().setSelection([a, b], []);
+            store.getState().groupSelection();
+
+            store.getState().setSelection([a, b, c], []);
+            store.getState().alignSelectedComponents("vertical-center");
+
+            const nodes = store.getState().document.nodes;
+            const byId = new Map(nodes.map((node) => [node.id, node]));
+            const centerY = (id: string) => {
+                const node = byId.get(id)!;
+                const parent = node.parentId ? byId.get(node.parentId) : undefined;
+                return (parent?.position.y ?? 0) + node.position.y + node.height! / 2;
+            };
+            expect(centerY(a)).toBeCloseTo(centerY(c), 5);
+            expect(centerY(b)).toBeCloseTo(centerY(c), 5);
+            expect(nodeOf(a)?.parentId).toBeDefined();
+            expect(nodeOf(c)?.parentId).toBeUndefined();
+        });
+
+        it("aligns a group with a loose node as one block", () => {
+            const { store, add, nodeOf } = setup();
+            const a = add("A", 100, 100);
+            const b = add("B", 420, 300);
+            const c = add("C", 800, 600);
+            store.getState().setSelection([a, b], []);
+            const group = store.getState().groupSelection()!;
+            const before = store.getState().document.nodes.find((n) => n.id === group)!;
+
+            store.getState().setSelection([group, c], []);
+            store.getState().alignSelectedComponents("left");
+
+            const after = store.getState().document.nodes.find((n) => n.id === group)!;
+            expect(after.position.x).toBeCloseTo(before.position.x, 5);
+            expect(after.position.y).toBeCloseTo(before.position.y, 5);
+            expect(nodeOf(c)?.position.x).toBeCloseTo(before.position.x, 5);
+
+            store.getState().alignSelectedComponents("top");
+            expect(nodeOf(c)?.position.y).toBeCloseTo(before.position.y, 5);
+        });
+
+        it("keeps duplicated and pasted nodes inside the group they came from", () => {
+            const { store, add, nodeOf } = setup();
+            const a = add("A", 100, 100);
+            const b = add("B", 420, 100);
+            store.getState().setSelection([a, b], []);
+            const group = store.getState().groupSelection()!;
+
+            store.getState().setSelection([a], []);
+            const [copy] = store.getState().duplicateSelection();
+            expect(nodeOf(copy)?.parentId).toBe(group);
+
+            store.getState().setSelection([b], []);
+            const snapshot = store.getState().getSelectionSnapshot()!;
+            const [pasted] = store.getState().pasteSelection(snapshot);
+            expect(nodeOf(pasted)?.parentId).toBe(group);
+
+            const [single] = [store.getState().duplicateComponentNode(a)!];
+            expect(nodeOf(single)?.parentId).toBe(group);
+        });
+
+        it("renames and recolors a group", () => {
+            const { store, add, nodeOf } = setup();
+            const a = add("A", 100, 100);
+            const b = add("B", 420, 100);
+            store.getState().setSelection([a, b], []);
+            const group = store.getState().groupSelection()!;
+
+            store.getState().renameGroup(group, "  Backend  ");
+            store.getState().setGroupColor(group, "blue");
+            expect(nodeOf(group)).toMatchObject({ data: { title: "Backend", color: "blue" } });
+            store.getState().renameGroup(group, "   ");
+            expect(nodeOf(group)).toMatchObject({ data: { title: "Backend" } });
+        });
+
+        it("only keeps a group in a marquee selection when the marquee encloses it", () => {
+            const { store, add } = setup();
+            const a = add("A", 100, 100);
+            const b = add("B", 420, 100);
+            const c = add("C", 800, 100);
+            store.getState().setSelection([a, b], []);
+            const group = store.getState().groupSelection()!;
+
+            // marquee drawn inside the group around its children: the group itself is not selected
+            store.getState().setSelection([group, a, b], []);
+            store.getState().finishMarqueeSelection({ x: 80, y: 90, width: 700, height: 200 });
+            expect(store.getState().selectedNodeIds.sort()).toEqual([a, b].sort());
+
+            // marquee that encloses the whole group keeps it selected
+            store.getState().setSelection([group, a, b, c], []);
+            store.getState().finishMarqueeSelection({ x: 0, y: 0, width: 2000, height: 2000 });
+            expect(store.getState().selectedNodeIds).toContain(group);
         });
     });
 

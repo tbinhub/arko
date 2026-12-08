@@ -28,3 +28,13 @@ export function useDiagramStore<T>(selector: (state: ReturnType<DiagramStore["ge
 
     return useStore(store, selector);
 }
+
+export function useDiagramStoreApi() {
+    const store = useContext(DiagramStoreContext);
+
+    if (!store) {
+        throw new Error("useDiagramStoreApi must be used within DiagramStoreProvider");
+    }
+
+    return store;
+}
