@@ -704,6 +704,54 @@ test("resizes a group by hand and fits it back", async ({ page }) => {
     expect(Math.round((await group.boundingBox())!.height)).toBe(Math.round(snug.height));
 });
 
+test("shows alignment guides for nodes inside a group and for the group itself", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1900, height: 1000 });
+    await createProject(page, "Group guides workspace");
+
+    const source = page.getByRole("button", { name: "Add Client App" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 300, y: 250 } });
+    await source.dragTo(canvas, { targetPosition: { x: 620, y: 330 } });
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Control+g");
+    await source.dragTo(canvas, { targetPosition: { x: 1000, y: 700 } });
+
+    const components = page.locator(".react-flow__node-component");
+    const vertical = page.locator('[data-slot="alignment-guide-vertical"]');
+    const horizontal = page.locator('[data-slot="alignment-guide-horizontal"]');
+    await expect(components).toHaveCount(3);
+
+    // drag the grouped node so its top edge lines up with the other grouped node's top edge
+    const mover = (await components.nth(1).boundingBox())!;
+    const anchor = (await components.nth(0).boundingBox())!;
+    const startX = mover.x + mover.width / 2;
+    const startY = mover.y + mover.height / 2;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX, startY + (anchor.y - mover.y) + 3, { steps: 12 });
+    await expect(horizontal.first()).toBeVisible();
+    // the guide is drawn at the shared top edge in canvas space, not offset by the group origin
+    const guide = (await horizontal.first().boundingBox())!;
+    expect(Math.abs(guide.y - anchor.y)).toBeLessThanOrEqual(3);
+    await page.mouse.up();
+    await expect(page.locator('[data-slot^="alignment-guide-"]')).toHaveCount(0);
+
+    // dragging the loose node next to the group's edge also snaps against the group
+    const loose = (await components.nth(2).boundingBox())!;
+    const group = (await page.locator(".react-flow__node-group").boundingBox())!;
+    await page.mouse.move(loose.x + loose.width / 2, loose.y + loose.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(
+        loose.x + loose.width / 2 + (group.x - loose.x) + 2,
+        loose.y + loose.height / 2 - 40,
+        { steps: 12 },
+    );
+    await expect(vertical.first()).toBeVisible();
+    await page.mouse.up();
+});
+
 test("pans the canvas only with the middle mouse button", async ({ page }) => {
     await createProject(page, "Canvas navigation workspace");
 
@@ -810,6 +858,8 @@ test("adapts connection points to the component shape", async ({ page }) => {
 });
 
 test("configures and persists a connection edge", async ({ page }) => {
+    // wide viewport: close-together nodes would stack the reconnect anchors on the segment handle
+    await page.setViewportSize({ width: 1900, height: 1000 });
     await createProject(page, "Connection edge workspace");
 
     const source = page.getByRole("button", { name: "Add Client App" });
