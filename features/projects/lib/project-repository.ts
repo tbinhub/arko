@@ -93,6 +93,8 @@ export async function saveDiagram(projectId: string, document: DiagramDocument) 
     const nextDocument = normalizeDiagramDocument({ ...document, updatedAt: timestamp });
 
     await arkoDatabase.transaction("rw", arkoDatabase.projects, arkoDatabase.diagrams, async () => {
+        // A diagram deleted while its editor is still open must not be written back.
+        if (!(await arkoDatabase.diagrams.get(document.id))) return;
         await arkoDatabase.diagrams.put(diagramRecord(projectId, nextDocument));
         await arkoDatabase.projects.update(projectId, {
             updatedAt: timestamp,
@@ -124,6 +126,35 @@ export async function renameDiagram(diagramId: string, title: string) {
         });
         await arkoDatabase.projects.update(diagram.projectId, { updatedAt: timestamp });
     });
+}
+
+/** Deletes one diagram and returns the id of the diagram to show next (null if it was the last). */
+export async function deleteDiagram(projectId: string, diagramId: string) {
+    return arkoDatabase.transaction(
+        "rw",
+        arkoDatabase.projects,
+        arkoDatabase.diagrams,
+        async () => {
+            const diagrams = await arkoDatabase.diagrams
+                .where("projectId")
+                .equals(projectId)
+                .toArray();
+            const remaining = diagrams
+                .filter((diagram) => diagram.id !== diagramId)
+                .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+            if (remaining.length === 0) return null;
+
+            await arkoDatabase.diagrams.delete(diagramId);
+            const project = await arkoDatabase.projects.get(projectId);
+            if (project?.lastOpenedDiagramId === diagramId) {
+                await arkoDatabase.projects.update(projectId, {
+                    lastOpenedDiagramId: remaining[0].id,
+                    updatedAt: now(),
+                });
+            }
+            return remaining[0].id;
+        },
+    );
 }
 
 export async function duplicateProject(projectId: string) {

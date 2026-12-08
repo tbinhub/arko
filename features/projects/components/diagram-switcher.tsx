@@ -4,7 +4,27 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Check, ChevronsUpDown, FileStack, MoreHorizontal, Plus, Search } from "lucide-react";
+import {
+    ChevronsUpDown,
+    FileStack,
+    MoreHorizontal,
+    Plus,
+    Search,
+    Trash2,
+    TriangleAlert,
+} from "lucide-react";
+import { toast } from "sonner";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -18,6 +38,7 @@ import {
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import {
     createDiagram,
+    deleteDiagram,
     getProject,
     getProjectDiagrams,
     markDiagramOpened,
@@ -40,6 +61,7 @@ export function DiagramSwitcher({
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
     const [renameTarget, setRenameTarget] = useState<{ id: string; title: string } | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
     const data = useLiveQuery(async () => {
         const [project, diagrams] = await Promise.all([
             getProject(projectId),
@@ -77,6 +99,18 @@ export function DiagramSwitcher({
         if (renameTarget.id === diagramId) onRename(title);
         await renameDiagram(renameTarget.id, title);
         setRenameTarget(null);
+    }
+
+    async function deleteSelectedDiagram() {
+        if (!deleteTarget) return;
+        const target = deleteTarget;
+        setDeleteTarget(null);
+        const nextId = await deleteDiagram(projectId, target.id);
+        if (!nextId) return;
+        toast.success("Diagram deleted");
+        if (target.id === diagramId) {
+            router.push(`/projects/${projectId}/diagrams/${nextId}` as Route);
+        }
     }
 
     return (
@@ -123,7 +157,10 @@ export function DiagramSwitcher({
                                 filteredDiagrams.map((diagram) => (
                                     <div
                                         key={diagram.id}
-                                        className="group/diagram flex items-center rounded-md focus-within:bg-accent hover:bg-accent"
+                                        className={cn(
+                                            "group/diagram flex items-center rounded-md focus-within:bg-accent hover:bg-accent",
+                                            diagram.id === diagramId && "bg-accent font-medium",
+                                        )}
                                     >
                                         <DropdownMenuItem
                                             className="min-w-0 flex-1 gap-2 rounded-r-none p-2 focus:bg-transparent"
@@ -135,9 +172,6 @@ export function DiagramSwitcher({
                                             <span className="min-w-0 flex-1 truncate">
                                                 {diagram.title}
                                             </span>
-                                            {diagram.id === diagramId && (
-                                                <Check className="ml-auto size-4 shrink-0" />
-                                            )}
                                         </DropdownMenuItem>
                                         <Button
                                             type="button"
@@ -156,6 +190,25 @@ export function DiagramSwitcher({
                                             }}
                                         >
                                             <MoreHorizontal />
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-xs"
+                                            aria-label={`Delete ${diagram.title}`}
+                                            disabled={(data?.diagrams.length ?? 0) <= 1}
+                                            className="mr-1 shrink-0 text-muted-foreground opacity-100 hover:bg-destructive/10 hover:text-destructive sm:opacity-0 sm:group-focus-within/diagram:opacity-100 sm:group-hover/diagram:opacity-100"
+                                            onClick={(event) => {
+                                                event.preventDefault();
+                                                event.stopPropagation();
+                                                setOpen(false);
+                                                setDeleteTarget({
+                                                    id: diagram.id,
+                                                    title: diagram.title,
+                                                });
+                                            }}
+                                        >
+                                            <Trash2 />
                                         </Button>
                                     </div>
                                 ))
@@ -187,6 +240,34 @@ export function DiagramSwitcher({
                 }}
                 onRename={renameSelectedDiagram}
             />
+
+            <AlertDialog
+                open={deleteTarget !== null}
+                onOpenChange={(nextOpen) => {
+                    if (!nextOpen) setDeleteTarget(null);
+                }}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader className="place-items-center! items-center text-center!">
+                        <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-destructive/10">
+                            <TriangleAlert className="size-6 text-destructive" />
+                        </div>
+                        <AlertDialogTitle>Delete this diagram?</AlertDialogTitle>
+                        <AlertDialogDescription className="text-center">
+                            {`"${deleteTarget?.title ?? ""}" will be permanently removed. This action cannot be undone.`}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            variant="destructive"
+                            onClick={() => void deleteSelectedDiagram()}
+                        >
+                            Delete diagram
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </>
     );
 }
