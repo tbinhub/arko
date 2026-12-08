@@ -391,6 +391,232 @@ test("edits a node from its context menu", async ({ page }) => {
     await expect(nodes).toHaveCount(2);
 });
 
+test("groups a marquee selection and supports nested groups", async ({ page }) => {
+    await createProject(page, "Nested groups workspace");
+
+    const source = page.getByRole("button", { name: "Add Client App" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 120, y: 240 } });
+    await source.dragTo(canvas, { targetPosition: { x: 400, y: 420 } });
+
+    const componentNodes = page.locator(".react-flow__node-component");
+    await expect(componentNodes).toHaveCount(2);
+    const firstBounds = await componentNodes.nth(0).boundingBox();
+    const secondBounds = await componentNodes.nth(1).boundingBox();
+    expect(firstBounds).not.toBeNull();
+    expect(secondBounds).not.toBeNull();
+
+    await page.mouse.move(firstBounds!.x - 20, firstBounds!.y - 20);
+    await page.mouse.down();
+    await page.mouse.move(
+        secondBounds!.x + secondBounds!.width + 20,
+        secondBounds!.y + secondBounds!.height + 20,
+        { steps: 12 },
+    );
+    await page.mouse.up();
+    await expect(page.locator(".react-flow__node.selected")).toHaveCount(2);
+
+    await page.locator(".react-flow__nodesselection-rect").click({ button: "right" });
+    await expect(page.getByRole("menuitem", { name: /^Group Ctrl\+G$/ })).toBeEnabled();
+    await page.getByRole("menuitem", { name: /^Group Ctrl\+G$/ }).click();
+
+    const groupNodes = page.locator(".react-flow__node-group");
+    await expect(groupNodes).toHaveCount(1);
+    await expect(groupNodes.first().getByText("Group", { exact: true })).toBeVisible();
+    await expect(groupNodes.first().locator("section")).toHaveCSS("border-style", "dashed");
+    const groupBounds = await groupNodes.first().boundingBox();
+    const groupedFirstBounds = await componentNodes.nth(0).boundingBox();
+    const groupedSecondBounds = await componentNodes.nth(1).boundingBox();
+    expect(groupBounds!.x).toBeLessThan(groupedFirstBounds!.x);
+    expect(groupBounds!.y).toBeLessThan(groupedFirstBounds!.y);
+    expect(groupBounds!.x + groupBounds!.width).toBeGreaterThan(
+        groupedSecondBounds!.x + groupedSecondBounds!.width,
+    );
+    await page.screenshot({ path: "test-results/group-preview.png" });
+
+    await source.dragTo(canvas, { targetPosition: { x: 430, y: 620 } });
+    await expect(componentNodes).toHaveCount(3);
+    await groupNodes.first().click({ position: { x: 8, y: 8 }, force: true });
+    await componentNodes.last().click({ modifiers: ["Shift"] });
+    await expect(page.locator(".react-flow__node.selected")).toHaveCount(2);
+    await page.keyboard.press("Control+g");
+    await expect(groupNodes).toHaveCount(2);
+
+    await page.waitForTimeout(350);
+    await page.reload();
+    await expect(page.locator(".react-flow__node-group")).toHaveCount(2);
+    await expect(page.locator(".react-flow__node-component")).toHaveCount(3);
+});
+
+test("renames, recolors, nests, grows and ungroups groups like a design tool", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1900, height: 1000 });
+    await createProject(page, "Group behaviors workspace");
+
+    const source = page.getByRole("button", { name: "Add Client App" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 120, y: 200 } });
+    await source.dragTo(canvas, { targetPosition: { x: 420, y: 200 } });
+    const components = page.locator(".react-flow__node-component");
+    const groups = page.locator(".react-flow__node-group");
+    await expect(components).toHaveCount(2);
+
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Control+g");
+    await expect(groups).toHaveCount(1);
+
+    // rename with double click on the label
+    await groups.first().getByText("Group", { exact: true }).dblclick();
+    const nameInput = page.getByRole("textbox", { name: "Group name" });
+    await expect(nameInput).toBeFocused();
+    await nameInput.fill("Backend");
+    await nameInput.press("Enter");
+    await expect(groups.first().getByText("Backend", { exact: true })).toBeVisible();
+
+    // palette in the inspector recolors the group
+    await groups.first().getByText("Backend", { exact: true }).click();
+    await page.getByRole("button", { name: "blue group color" }).click();
+    await expect(groups.first().locator("section")).toHaveClass(/border-blue-300/);
+
+    async function drag(index: number, dx: number, dy: number) {
+        const box = (await components.nth(index).boundingBox())!;
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + dx, y + dy, { steps: 16 });
+        await page.mouse.up();
+    }
+
+    // dragging a child outwards grows the group (right/bottom) instead of letting it escape
+    const before = (await groups.first().boundingBox())!;
+    const rightChild = (await components.nth(0).boundingBox())!;
+    await drag(0, 240, 120);
+    const grown = (await groups.first().boundingBox())!;
+    expect(grown.width).toBeGreaterThan(before.width + 200);
+    const movedRight = (await components.nth(0).boundingBox())!;
+    expect(movedRight.x).toBeGreaterThan(rightChild.x + 200);
+    expect(movedRight.x + movedRight.width).toBeLessThanOrEqual(grown.x + grown.width);
+
+    // ...and towards the top-left: the group origin moves but children stay under the cursor
+    const leftChild = (await components.nth(1).boundingBox())!;
+    await drag(1, -160, -80);
+    const movedLeft = (await components.nth(1).boundingBox())!;
+    expect(Math.abs(movedLeft.x - (leftChild.x - 160))).toBeLessThanOrEqual(16);
+    expect(Math.abs(movedLeft.y - (leftChild.y - 80))).toBeLessThanOrEqual(16);
+    const grownLeft = (await groups.first().boundingBox())!;
+    expect(grownLeft.x).toBeLessThan(grown.x - 100);
+    expect(movedLeft.x - grownLeft.x).toBeGreaterThanOrEqual(31);
+
+    // a marquee started inside the group selects its children (not the group)...
+    const a = (await components.nth(0).boundingBox())!;
+    const b = (await components.nth(1).boundingBox())!;
+    const left = Math.min(a.x, b.x) - 12;
+    const top = Math.min(a.y, b.y) - 12;
+    const right = Math.max(a.x + a.width, b.x + b.width) + 12;
+    const bottom = Math.max(a.y + a.height, b.y + b.height) + 12;
+    await page.mouse.move(left, top);
+    await page.mouse.down();
+    await page.mouse.move(right, bottom, { steps: 10 });
+    await page.mouse.up();
+    await expect(page.locator(".react-flow__node-component.selected")).toHaveCount(2);
+    await expect(page.locator(".react-flow__node-group.selected")).toHaveCount(0);
+
+    // ...so Ctrl+G nests a new group inside the existing one
+    await page.keyboard.press("Control+g");
+    await expect(groups).toHaveCount(2);
+    const nested = page.locator('.react-flow__node-group[data-id]').filter({
+        has: page.locator('section[aria-label="Group"]'),
+    });
+    await expect(nested).toHaveCount(1);
+    await page.screenshot({ path: "test-results/group-behaviors.png" });
+
+    // the outer group stays snug (same padding) around the inner group while it moves
+    const innerBefore = (await nested.boundingBox())!;
+    const outerBefore = (await groups.filter({ hasText: "Backend" }).boundingBox())!;
+    await page.mouse.move(innerBefore.x + 60, innerBefore.y + 2);
+    await page.mouse.down();
+    await page.mouse.move(innerBefore.x + 60 + 200, innerBefore.y + 2 + 40, { steps: 12 });
+    await page.mouse.up();
+    const innerAfter = (await nested.boundingBox())!;
+    const outerAfter = (await groups.filter({ hasText: "Backend" }).boundingBox())!;
+    expect(innerAfter.x).toBeGreaterThan(innerBefore.x + 150);
+    expect(outerAfter.x - innerAfter.x).toBeCloseTo(outerBefore.x - innerBefore.x, 0);
+    expect(outerAfter.width).toBeCloseTo(outerBefore.width, 0);
+
+    // ungroup the inner group: its children return to the outer group
+    await nested.getByText("Group", { exact: true }).click();
+    await page.keyboard.press("Control+Shift+g");
+    await expect(groups).toHaveCount(1);
+    await expect(components).toHaveCount(2);
+});
+
+test("aligns nodes inside and outside groups on the canvas", async ({ page }) => {
+    await page.setViewportSize({ width: 1900, height: 1000 });
+    await createProject(page, "Align across groups workspace");
+
+    const source = page.getByRole("button", { name: "Add Client App" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 300, y: 250 } });
+    await source.dragTo(canvas, { targetPosition: { x: 560, y: 270 } });
+    const components = page.locator(".react-flow__node-component");
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Control+g");
+    await source.dragTo(canvas, { targetPosition: { x: 820, y: 560 } });
+    await expect(components).toHaveCount(3);
+
+    const checks = [
+        ["Align left", (b: Box) => b.x],
+        ["Align horizontal centers", (b: Box) => b.x + b.width / 2],
+        ["Align right", (b: Box) => b.x + b.width],
+        ["Align top", (b: Box) => b.y],
+        ["Align vertical centers", (b: Box) => b.y + b.height / 2],
+        ["Align bottom", (b: Box) => b.y + b.height],
+    ] as const;
+    type Box = { x: number; y: number; width: number; height: number };
+
+    for (const [name, measure] of checks) {
+        // select the two grouped nodes plus the loose one
+        await page.keyboard.press("Control+a");
+        await expect(page.getByText("3 selected", { exact: true })).toBeVisible();
+
+        await page.getByRole("button", { name }).click();
+        const values = [];
+        for (let index = 0; index < 3; index++) {
+            values.push(measure((await components.nth(index).boundingBox())!));
+        }
+        expect(Math.abs(values[0]! - values[1]!), `${name} (0,1)`).toBeLessThanOrEqual(1);
+        expect(Math.abs(values[0]! - values[2]!), `${name} (0,2)`).toBeLessThanOrEqual(1);
+    }
+});
+
+test("pans the canvas only with the middle mouse button", async ({ page }) => {
+    await createProject(page, "Canvas navigation workspace");
+
+    const pane = page.locator(".react-flow__pane");
+    const viewport = page.locator(".react-flow__viewport");
+    const paneBounds = await pane.boundingBox();
+    expect(paneBounds).not.toBeNull();
+    const start = {
+        x: paneBounds!.x + paneBounds!.width / 2,
+        y: paneBounds!.y + paneBounds!.height / 2,
+    };
+    const initialTransform = await viewport.getAttribute("style");
+
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 120, start.y + 80, { steps: 8 });
+    await page.mouse.up();
+    await expect(viewport).toHaveAttribute("style", initialTransform!);
+
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down({ button: "middle" });
+    await page.mouse.move(start.x + 120, start.y + 80, { steps: 8 });
+    await page.mouse.up({ button: "middle" });
+    await expect(viewport).not.toHaveAttribute("style", initialTransform!);
+});
+
 test("shows alignment guides while dragging a node", async ({ page }) => {
     await createProject(page, "Alignment guides workspace");
 
