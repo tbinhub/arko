@@ -27,6 +27,10 @@ import {
     useDiagramStore,
     useDiagramStoreApi,
 } from "@/features/diagram/store/diagram-store-provider";
+import {
+    collectDescendantIds,
+    getAbsolutePosition,
+} from "@/features/diagram/nodes/group/group-selection";
 import { AlignmentGuides } from "./alignment-guides";
 import { SelectionContextMenu } from "./selection-context-menu";
 
@@ -42,6 +46,7 @@ export function DiagramCanvas() {
     const onNodesChange = useDiagramStore((state) => state.onNodesChange);
     const onEdgesChange = useDiagramStore((state) => state.onEdgesChange);
     const connect = useDiagramStore((state) => state.connect);
+    const reconnect = useDiagramStore((state) => state.reconnectConnectionEdge);
     const setSelection = useDiagramStore((state) => state.setSelection);
     const finishMarqueeSelection = useDiagramStore((state) => state.finishMarqueeSelection);
     const beginTransaction = useDiagramStore((state) => state.beginTransaction);
@@ -53,15 +58,37 @@ export function DiagramCanvas() {
     const { screenToFlowPosition } = useReactFlow();
     const { zoom } = useViewport();
 
-    // Groups resize and shift their origin while a child is dragged, so alignment must read the
-    // latest store state rather than the node React Flow hands over (which can be a frame old).
-    function getAlignmentContext(dragged: DiagramNode) {
+    // Alignment is computed in canvas coordinates against every other visible node, so guides
+    // line up (and are drawn in the right place) for nodes inside groups too. It reads the latest
+    // store state because groups resize while a child is dragged and React Flow's copy can be a
+    // frame old.
+    function getAlignment(dragged: DiagramNode) {
         const latestNodes = storeApi.getState().document.nodes;
-        const node = latestNodes.find(({ id }) => id === dragged.id) ?? dragged;
-        return {
-            node,
-            siblings: latestNodes.filter((candidate) => candidate.parentId === node.parentId),
+        const byId = new Map(latestNodes.map((node) => [node.id, node]));
+        const node = byId.get(dragged.id) ?? dragged;
+        const moving = collectDescendantIds(latestNodes, [node.id]);
+        const ancestors = new Set<string>();
+        for (let id = node.parentId; id; id = byId.get(id)?.parentId) ancestors.add(id);
+
+        const toAbsolute = (item: DiagramNode) => ({
+            ...item,
+            position: getAbsolutePosition(item, byId),
+        });
+        const others = latestNodes
+            .filter((item) => !moving.has(item.id) && !ancestors.has(item.id))
+            .map(toAbsolute);
+        const alignment = getNodeAlignment(toAbsolute(node), others, 16 / zoom);
+        if (!alignment) return { alignment: null, position: null };
+
+        const origin = node.parentId
+            ? getAbsolutePosition(byId.get(node.parentId)!, byId)
+            : { x: 0, y: 0 };
+        const position = {
+            x: alignment.position.x - origin.x,
+            y: alignment.position.y - origin.y,
         };
+        const moved = position.x !== node.position.x || position.y !== node.position.y;
+        return { alignment, position: moved ? { id: node.id, position } : null };
     }
 
     const handleNodeDrag: OnNodeDrag<DiagramNode> = (_, dragged, draggedNodes) => {
@@ -70,44 +97,22 @@ export function DiagramCanvas() {
             return;
         }
 
-        const { node, siblings } = getAlignmentContext(dragged);
-        const nextAlignment = getNodeAlignment(node, siblings, 16 / zoom);
+        const { alignment: nextAlignment, position } = getAlignment(dragged);
         setAlignment(nextAlignment);
-        if (
-            nextAlignment &&
-            (nextAlignment.position.x !== node.position.x ||
-                nextAlignment.position.y !== node.position.y)
-        ) {
+        if (position) {
             onNodesChange(
-                new NodeChangeset<DiagramNode>([
-                    {
-                        id: node.id,
-                        type: "position",
-                        position: nextAlignment.position,
-                        dragging: true,
-                    },
-                ]),
+                new NodeChangeset<DiagramNode>([{ ...position, type: "position", dragging: true }]),
             );
         }
     };
 
     const handleNodeDragStop: OnNodeDrag<DiagramNode> = (_, dragged, draggedNodes) => {
         if (draggedNodes.length === 1) {
-            const { node, siblings } = getAlignmentContext(dragged);
-            const finalAlignment = getNodeAlignment(node, siblings, 16 / zoom);
-            if (
-                finalAlignment &&
-                (finalAlignment.position.x !== node.position.x ||
-                    finalAlignment.position.y !== node.position.y)
-            ) {
+            const { position } = getAlignment(dragged);
+            if (position) {
                 onNodesChange(
                     new NodeChangeset<DiagramNode>([
-                        {
-                            id: node.id,
-                            type: "position",
-                            position: finalAlignment.position,
-                            dragging: false,
-                        },
+                        { ...position, type: "position", dragging: false },
                     ]),
                 );
             }
@@ -167,6 +172,7 @@ export function DiagramCanvas() {
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
                     onConnect={connect}
+                    onReconnect={(edge, connection) => reconnect(edge.id, connection)}
                     onNodeDragStart={() => {
                         setAlignment(null);
                         beginTransaction();
