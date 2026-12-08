@@ -81,7 +81,9 @@ export function getComponentNodeAppearance(data: ComponentNodeData) {
     const surfaceStyle: CSSProperties = frameless
         ? { borderWidth: 0 }
         : {
-              backgroundColor: appearance.backgroundColor ?? undefined,
+              backgroundColor: appearance.backgroundTransparent
+                  ? "transparent"
+                  : (appearance.backgroundColor ?? undefined),
               borderColor: appearance.borderColor ?? undefined,
               borderStyle: appearance.borderStyle,
               borderWidth: appearance.borderStyle === "none" ? 0 : appearance.borderWidth,

@@ -36,6 +36,7 @@ export type ComponentNodePresentation = {
 export type ComponentNodeAppearance = {
     preset: ComponentColorPreset;
     backgroundColor: ComponentColorValue;
+    backgroundTransparent: boolean;
     borderColor: ComponentColorValue;
     borderStyle: ComponentBorderStyle;
     borderWidth: ComponentBorderWidth;

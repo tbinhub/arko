@@ -1,3 +1,4 @@
+import { COMPONENT_DESCRIPTION_MAX_LENGTH } from "@/features/diagram/nodes/component/component-node.constants";
 import type { Connection, EdgeChangeset, NodeChangeset, Viewport } from "@xyflow/react";
 import { nanoid } from "nanoid";
 import { createStore } from "zustand/vanilla";
@@ -41,7 +42,14 @@ export type DiagramSelectionSnapshot = GraphSnapshot & {
     origins?: Record<string, string>;
 };
 export type ComponentNodeAlignment =
-    "left" | "horizontal-center" | "right" | "top" | "vertical-center" | "bottom";
+    | "left"
+    | "horizontal-center"
+    | "right"
+    | "top"
+    | "vertical-center"
+    | "bottom"
+    | "distribute-horizontal"
+    | "distribute-vertical";
 export type ComponentNodeLayerMove = "forward" | "backward" | "front" | "back";
 
 type DiagramEditorState = {
@@ -77,6 +85,10 @@ type DiagramEditorState = {
     groupSelection: () => string | null;
     ungroupSelection: () => string[];
     renameGroup: (groupId: string, title: string) => void;
+    beginGroupResize: (groupId: string) => void;
+    fitGroup: (groupId: string) => void;
+    setGroupTransparent: (groupId: string, transparent: boolean) => void;
+    setGroupDescription: (groupId: string, description: string) => void;
     setGroupColor: (groupId: string, color: GroupColor) => void;
     finishMarqueeSelection: (marquee: FlowRect) => void;
     deleteNode: (nodeId: string) => void;
@@ -161,7 +173,10 @@ function cloneNodeForPaste(
             height: normalized.height!,
             parentId,
             title: normalized.data.title,
+            description: normalized.data.description,
             color: normalized.data.color,
+            transparent: normalized.data.transparent,
+            fixedSize: normalized.data.fixedSize,
         }),
         id,
         selected: !parentId,
@@ -437,6 +452,33 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             const verticalCenter = (top + bottom) / 2;
             const dimensionsById = new Map(dimensions.map((item) => [item.node.id, item]));
 
+            // Distribute: first and last stay put, the gaps between all items become equal.
+            const distributed = new Map<string, { x: number; y: number }>();
+            if (alignment === "distribute-horizontal" || alignment === "distribute-vertical") {
+                if (dimensions.length < 3) return;
+                const horizontal = alignment === "distribute-horizontal";
+                const sorted = [...dimensions].sort((a, b) =>
+                    horizontal ? a.absolute.x - b.absolute.x : a.absolute.y - b.absolute.y,
+                );
+                const size = (item: (typeof sorted)[number]) =>
+                    horizontal ? item.width : item.height;
+                const start = horizontal ? left : top;
+                const span = horizontal ? right - left : bottom - top;
+                const gap =
+                    (span - sorted.reduce((sum, item) => sum + size(item), 0)) /
+                    (sorted.length - 1);
+                let cursor = start;
+                for (const item of sorted) {
+                    distributed.set(
+                        item.node.id,
+                        horizontal
+                            ? { x: cursor, y: item.absolute.y }
+                            : { x: item.absolute.x, y: cursor },
+                    );
+                    cursor += size(item) + gap;
+                }
+            }
+
             get().beginTransaction();
             set((state) => ({
                 document: withGraph(state.document, {
@@ -444,7 +486,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                         const item = dimensionsById.get(node.id);
                         if (!item) return node;
 
-                        const position = { ...item.absolute };
+                        const position = { ...(distributed.get(node.id) ?? item.absolute) };
                         if (alignment === "left") position.x = left;
                         if (alignment === "horizontal-center") {
                             position.x = horizontalCenter - item.width / 2;
@@ -770,6 +812,79 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                     nodes: state.document.nodes.map((node) =>
                         node.id === groupId && node.type === "group"
                             ? { ...node, data: { ...node.data, title: next } }
+                            : node,
+                    ),
+                    edges: state.document.edges,
+                }),
+                revision: state.revision + 1,
+            }));
+        },
+
+        setGroupDescription: (groupId, description) => {
+            const next = description.trim().slice(0, COMPONENT_DESCRIPTION_MAX_LENGTH);
+            const group = get().document.nodes.find((node) => node.id === groupId);
+            if (!group || group.type !== "group" || group.data.description === next) return;
+
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: state.document.nodes.map((node) =>
+                        node.id === groupId && node.type === "group"
+                            ? { ...node, data: { ...node.data, description: next } }
+                            : node,
+                    ),
+                    edges: state.document.edges,
+                }),
+                revision: state.revision + 1,
+            }));
+        },
+
+        beginGroupResize: (groupId) => {
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(
+                    state.document,
+                    {
+                        nodes: state.document.nodes.map((node) =>
+                            node.id === groupId && node.type === "group"
+                                ? { ...node, data: { ...node.data, fixedSize: true } }
+                                : node,
+                        ),
+                        edges: state.document.edges,
+                    },
+                    { fit: false },
+                ),
+            }));
+        },
+
+        fitGroup: (groupId) => {
+            const group = get().document.nodes.find((node) => node.id === groupId);
+            if (!group || group.type !== "group") return;
+
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: state.document.nodes.map((node) =>
+                        node.id === groupId && node.type === "group"
+                            ? { ...node, data: { ...node.data, fixedSize: false } }
+                            : node,
+                    ),
+                    edges: state.document.edges,
+                }),
+                revision: state.revision + 1,
+            }));
+        },
+
+        setGroupTransparent: (groupId, transparent) => {
+            const group = get().document.nodes.find((node) => node.id === groupId);
+            if (!group || group.type !== "group" || group.data.transparent === transparent) return;
+
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: state.document.nodes.map((node) =>
+                        node.id === groupId && node.type === "group"
+                            ? { ...node, data: { ...node.data, transparent } }
                             : node,
                     ),
                     edges: state.document.edges,

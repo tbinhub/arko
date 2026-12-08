@@ -8,6 +8,7 @@ export const COMPONENT_DESCRIPTION_MAX_LENGTH = 240;
 export const DEFAULT_COMPONENT_APPEARANCE: Readonly<ComponentNodeAppearance> = {
     preset: "default",
     backgroundColor: null,
+    backgroundTransparent: false,
     borderColor: null,
     borderStyle: "solid",
     borderWidth: 1,

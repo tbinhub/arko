@@ -210,10 +210,21 @@ export function fitGroupsToChildren(nodes: readonly DiagramNode[]): DiagramNode[
         const top = Math.min(...children.map((child) => child.position.y));
         const right = Math.max(...children.map((child) => child.position.x + getWidth(child)!));
         const bottom = Math.max(...children.map((child) => child.position.y + getHeight(child)!));
-        const dx = left - GROUP_HORIZONTAL_PADDING;
-        const dy = top - GROUP_TOP_PADDING;
-        const width = right - left + GROUP_HORIZONTAL_PADDING * 2;
-        const height = bottom - top + GROUP_TOP_PADDING + GROUP_BOTTOM_PADDING;
+        let minX = left - GROUP_HORIZONTAL_PADDING;
+        let minY = top - GROUP_TOP_PADDING;
+        let maxX = right + GROUP_HORIZONTAL_PADDING;
+        let maxY = bottom + GROUP_BOTTOM_PADDING;
+        if (group.type === "group" && group.data.fixedSize) {
+            // A hand-sized group never shrinks below its own box, it only grows to fit.
+            minX = Math.min(minX, 0);
+            minY = Math.min(minY, 0);
+            maxX = Math.max(maxX, getWidth(group) ?? 0);
+            maxY = Math.max(maxY, getHeight(group) ?? 0);
+        }
+        const dx = minX;
+        const dy = minY;
+        const width = maxX - minX;
+        const height = maxY - minY;
         if (dx === 0 && dy === 0 && width === group.width && height === group.height) continue;
 
         changed = true;

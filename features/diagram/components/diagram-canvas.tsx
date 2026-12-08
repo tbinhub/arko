@@ -23,7 +23,10 @@ import { GroupNodeComponent } from "@/features/diagram/nodes/group/group-node";
 import { ARKO_NODE_DRAG_TYPE, findNodeLibraryItem } from "@/features/diagram/library/node-library";
 import { getNodeAlignment, type NodeAlignment } from "@/features/diagram/model/alignment-guides";
 import type { DiagramNode } from "@/features/diagram/model/types";
-import { useDiagramStore, useDiagramStoreApi } from "@/features/diagram/store/diagram-store-provider";
+import {
+    useDiagramStore,
+    useDiagramStoreApi,
+} from "@/features/diagram/store/diagram-store-provider";
 import { AlignmentGuides } from "./alignment-guides";
 import { SelectionContextMenu } from "./selection-context-menu";
 

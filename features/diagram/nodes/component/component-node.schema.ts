@@ -33,6 +33,7 @@ const componentShadowSchema = z
 export const componentNodeAppearanceSchema = z.object({
     preset: z.enum(componentColorPresets),
     backgroundColor: hexColorSchema,
+    backgroundTransparent: z.boolean().default(false),
     borderColor: hexColorSchema,
     borderStyle: z.enum(componentBorderStyles),
     borderWidth: z.union([

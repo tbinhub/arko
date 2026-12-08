@@ -11,7 +11,10 @@ type CreateGroupNodeInput = {
     height: number;
     parentId?: string;
     title?: string;
+    description?: string;
     color?: GroupColor;
+    transparent?: boolean;
+    fixedSize?: boolean;
 };
 
 export function createGroupNode({
@@ -20,7 +23,10 @@ export function createGroupNode({
     height,
     parentId,
     title = DEFAULT_GROUP_TITLE,
+    description = "",
     color = DEFAULT_GROUP_COLOR,
+    transparent = false,
+    fixedSize = false,
 }: CreateGroupNodeInput): GroupNode {
     return {
         id: nanoid(),
@@ -29,7 +35,13 @@ export function createGroupNode({
         width,
         height,
         ...(parentId ? { parentId } : {}),
-        data: { title: title.trim() || DEFAULT_GROUP_TITLE, color },
+        data: {
+            title: title.trim() || DEFAULT_GROUP_TITLE,
+            description: description.trim(),
+            color,
+            transparent,
+            fixedSize,
+        },
     };
 }
 

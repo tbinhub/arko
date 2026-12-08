@@ -18,11 +18,12 @@ export function SelectionContextMenu() {
             state.selectedNodeIds.length >= 2 &&
             getGroupableSelection(state.document.nodes, state.selectedNodeIds) !== null,
     );
-    const canUngroupSelection = useDiagramStore((state) =>
-        state.selectedNodeIds.length > 0 &&
-        state.document.nodes.some(
-            (node) => node.type === "group" && state.selectedNodeIds.includes(node.id),
-        ),
+    const canUngroupSelection = useDiagramStore(
+        (state) =>
+            state.selectedNodeIds.length > 0 &&
+            state.document.nodes.some(
+                (node) => node.type === "group" && state.selectedNodeIds.includes(node.id),
+            ),
     );
     const hasSelection = useDiagramStore((state) => state.selectedNodeIds.length > 0);
     const groupSelection = useDiagramStore((state) => state.groupSelection);

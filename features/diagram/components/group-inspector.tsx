@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Palette, PanelRightClose, TextCursorInput, Trash2, Ungroup } from "lucide-react";
+import { Palette, PanelRightClose, Scan, TextCursorInput, Trash2, Ungroup } from "lucide-react";
 import { cn } from "cn";
 import { Accordion } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { COMPONENT_DESCRIPTION_MAX_LENGTH } from "@/features/diagram/nodes/component/component-node.constants";
+import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -14,10 +17,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { groupColors, groupColorStyles } from "@/features/diagram/nodes/group/group-node.colors";
 import type { GroupNode } from "@/features/diagram/nodes/group/group-node.types";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
-import { InspectorSection, inspectorPanelClassName } from "./editor-inspector-controls";
+import {
+    InspectorSection,
+    inspectorPanelClassName,
+    inspectorSwitchClassName,
+} from "./editor-inspector-controls";
 import { EditorPanelHeader } from "./editor-panel-header";
 
-const openSections = ["name", "color"];
+const openSections = ["content", "color"];
 
 function HeaderButton({
     label,
@@ -59,6 +66,9 @@ function HeaderButton({
 export function GroupInspector({ node, onHide }: { node: GroupNode; onHide: () => void }) {
     const [expandedSections, setExpandedSections] = useState<string[]>(openSections);
     const renameGroup = useDiagramStore((state) => state.renameGroup);
+    const setGroupDescription = useDiagramStore((state) => state.setGroupDescription);
+    const setGroupTransparent = useDiagramStore((state) => state.setGroupTransparent);
+    const fitGroup = useDiagramStore((state) => state.fitGroup);
     const setGroupColor = useDiagramStore((state) => state.setGroupColor);
     const ungroupSelection = useDiagramStore((state) => state.ungroupSelection);
     const deleteSelection = useDiagramStore((state) => state.deleteSelection);
@@ -95,13 +105,13 @@ export function GroupInspector({ node, onHide }: { node: GroupNode; onHide: () =
             </div>
             <ScrollArea className="min-h-0 flex-1">
                 <Accordion value={expandedSections} onValueChange={setExpandedSections} multiple>
-                    <InspectorSection value="name" title="Name" icon={TextCursorInput}>
+                    <InspectorSection value="content" title="Content" icon={TextCursorInput}>
                         <Field className="gap-1.5">
                             <FieldLabel
                                 htmlFor="group-title"
                                 className="text-xs text-muted-foreground"
                             >
-                                Title
+                                Label Text
                             </FieldLabel>
                             <Input
                                 key={node.data.title}
@@ -124,6 +134,39 @@ export function GroupInspector({ node, onHide }: { node: GroupNode; onHide: () =
                                 }}
                             />
                         </Field>
+                        <Field className="gap-1.5">
+                            <FieldLabel
+                                htmlFor="group-description"
+                                className="text-xs text-muted-foreground"
+                            >
+                                Metadata
+                            </FieldLabel>
+                            <Textarea
+                                key={node.data.description}
+                                id="group-description"
+                                defaultValue={node.data.description}
+                                maxLength={COMPONENT_DESCRIPTION_MAX_LENGTH}
+                                rows={3}
+                                placeholder="Give more context for this group..."
+                                className="resize-none bg-background"
+                                onBlur={(event) =>
+                                    setGroupDescription(node.id, event.currentTarget.value)
+                                }
+                            />
+                            <p className="text-[11px] text-muted-foreground">
+                                Stored with the group, hidden on canvas.
+                            </p>
+                        </Field>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="w-full bg-background"
+                            onClick={() => fitGroup(node.id)}
+                        >
+                            <Scan />
+                            Make it fit
+                        </Button>
                     </InspectorSection>
                     <InspectorSection value="color" title="Color" icon={Palette}>
                         <Field className="gap-1.5">
@@ -135,7 +178,8 @@ export function GroupInspector({ node, onHide }: { node: GroupNode; onHide: () =
                                 variant="outline"
                                 className="flex w-full flex-wrap gap-2"
                                 onValueChange={(values) => {
-                                    const color = values[0] as GroupNode["data"]["color"] | undefined;
+                                    const color = values[0] as
+                                        GroupNode["data"]["color"] | undefined;
                                     if (color) setGroupColor(node.id, color);
                                 }}
                             >
@@ -155,6 +199,25 @@ export function GroupInspector({ node, onHide }: { node: GroupNode; onHide: () =
                                     </ToggleGroupItem>
                                 ))}
                             </ToggleGroup>
+                        </Field>
+                        <Field
+                            orientation="horizontal"
+                            className="rounded-lg border border-border bg-background px-3 py-2.5 shadow-xs"
+                        >
+                            <FieldLabel
+                                htmlFor="group-background-transparent"
+                                className="text-xs text-foreground"
+                            >
+                                Use transparent
+                            </FieldLabel>
+                            <Switch
+                                id="group-background-transparent"
+                                className={inspectorSwitchClassName}
+                                checked={node.data.transparent}
+                                onCheckedChange={(transparent) =>
+                                    setGroupTransparent(node.id, transparent)
+                                }
+                            />
                         </Field>
                     </InspectorSection>
                 </Accordion>

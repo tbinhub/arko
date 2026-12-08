@@ -2,11 +2,12 @@
 
 import { memo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import type { NodeProps } from "@xyflow/react";
+import { Handle, NodeResizeControl, ResizeControlVariant, type NodeProps } from "@xyflow/react";
 import { cn } from "cn";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { SelectionContextMenu } from "@/features/diagram/components/selection-context-menu";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
+import { getComponentConnectionHandles } from "../component/component-node-handles";
 import { groupColorStyles } from "./group-node.colors";
 import type { GroupNode } from "./group-node.types";
 
@@ -74,6 +75,18 @@ function GroupTitle({
     );
 }
 
+const groupMinimumSize = 96;
+const resizePositions = [
+    "top-left",
+    "top",
+    "top-right",
+    "right",
+    "bottom-right",
+    "bottom",
+    "bottom-left",
+    "left",
+] as const;
+
 export const GroupNodeComponent = memo(function GroupNodeComponent({
     id,
     data,
@@ -83,6 +96,8 @@ export const GroupNodeComponent = memo(function GroupNodeComponent({
     const selectNode = useDiagramStore((state) => state.selectComponentNode);
     const renameGroup = useDiagramStore((state) => state.renameGroup);
     const colors = groupColorStyles[data.color];
+    const beginGroupResize = useDiagramStore((state) => state.beginGroupResize);
+    const connectionHandles = getComponentConnectionHandles("rectangle");
 
     return (
         <ContextMenu>
@@ -94,8 +109,8 @@ export const GroupNodeComponent = memo(function GroupNodeComponent({
                         animate={{ opacity: 1 }}
                         transition={{ duration: 0.16, ease: "easeOut" }}
                         className={cn(
-                            "pointer-events-none relative size-full rounded-2xl border-2 border-dashed transition-colors",
-                            colors.fill,
+                            "group/group-node pointer-events-none relative size-full rounded-2xl border-2 border-dashed transition-colors",
+                            !data.transparent && colors.fill,
                             colors.border,
                             selected && colors.ring,
                         )}
@@ -110,6 +125,32 @@ export const GroupNodeComponent = memo(function GroupNodeComponent({
                 <span className={cn(edgeClassName, "inset-x-0 -bottom-2 h-4")} />
                 <span className={cn(edgeClassName, "inset-y-0 -left-2 w-4")} />
                 <span className={cn(edgeClassName, "inset-y-0 -right-2 w-4")} />
+                {connectionHandles.map((handle) => (
+                    <Handle
+                        key={handle.id}
+                        id={handle.id}
+                        type="source"
+                        position={handle.position}
+                        style={handle.style}
+                        className={cn(
+                            "pointer-events-auto! size-2.5! border-2! border-background! bg-primary! opacity-0 transition-opacity hover:opacity-100! group-hover/group-node:opacity-100",
+                            selected && "pointer-events-none! opacity-0!",
+                        )}
+                    />
+                ))}
+                {selected &&
+                    resizePositions.map((position) => (
+                        <NodeResizeControl
+                            key={position}
+                            position={position}
+                            variant={ResizeControlVariant.Handle}
+                            minWidth={groupMinimumSize}
+                            minHeight={groupMinimumSize}
+                            color="var(--primary)"
+                            className="pointer-events-auto! z-20! size-3! rounded-none! border-2! border-primary! bg-background!"
+                            onResizeStart={() => beginGroupResize(id)}
+                        />
+                    ))}
                 <GroupTitle
                     title={data.title}
                     selected={selected}
