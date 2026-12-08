@@ -349,7 +349,8 @@ export function ConnectionEdgeComponent({
             {data.label ? (
                 <EdgeText
                     x={labelX}
-                    y={labelY}
+                    // sits just above the line instead of crossing it
+                    y={labelY - 14}
                     label={data.label}
                     labelStyle={{ fill: labelColor, fontSize: 12, fontWeight: 600 }}
                     labelShowBg={false}
