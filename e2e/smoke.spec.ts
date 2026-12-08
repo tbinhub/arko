@@ -939,6 +939,27 @@ test("searches and switches between diagrams", async ({ page }) => {
     await expect(diagramSwitcher(page)).toContainText("System context");
 });
 
+test("deletes diagrams from the switcher", async ({ page }) => {
+    await createProject(page, "Delete diagram workspace");
+    await diagramSwitcher(page).click();
+    await page.getByRole("menuitem", { name: "New diagram" }).click();
+    await expect(diagramSwitcher(page)).toContainText("Diagram 2");
+
+    // delete the diagram that is currently open: the editor moves to the other one
+    await diagramSwitcher(page).click();
+    await page.getByRole("menuitem", { name: /Diagram 2/ }).hover();
+    await page.getByRole("button", { name: "Delete Diagram 2" }).click();
+    await page.getByRole("button", { name: "Delete diagram" }).click();
+    await expect(diagramSwitcher(page)).toContainText("Untitled diagram");
+    await page.waitForTimeout(350);
+    await page.reload();
+    await diagramSwitcher(page).click();
+    await expect(page.getByRole("menuitem", { name: /Diagram 2/ })).toHaveCount(0);
+
+    // the last remaining diagram cannot be deleted
+    await expect(page.getByRole("button", { name: "Delete Untitled diagram" })).toBeDisabled();
+});
+
 test("keeps the editor usable on a mobile viewport", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await createProject(page, "Mobile workspace");
