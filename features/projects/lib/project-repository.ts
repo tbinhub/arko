@@ -3,6 +3,7 @@ import { createDiagramDocument } from "@/features/diagram/model/templates";
 import { diagramSchemaVersion } from "@/features/diagram/model/types";
 import { normalizeConnectionEdge } from "@/features/diagram/edges/connection/connection-edge.factory";
 import { normalizeDiagramNode } from "@/features/diagram/model/normalize-diagram-node";
+import type { ArkoFileContent } from "@/features/diagram/model/arko-file";
 import { arkoDatabase } from "./arko-database";
 import {
     projectSchemaVersion,
@@ -76,6 +77,31 @@ export async function createDiagram(projectId: string) {
         ...createDiagramDocument(diagramId),
         title: `Diagram ${count + 1}`,
     };
+
+    await arkoDatabase.transaction("rw", arkoDatabase.projects, arkoDatabase.diagrams, async () => {
+        await arkoDatabase.diagrams.add(diagramRecord(projectId, document));
+        await arkoDatabase.projects.update(projectId, {
+            updatedAt: timestamp,
+            lastOpenedDiagramId: diagramId,
+        });
+    });
+
+    return document;
+}
+
+export async function importDiagram(projectId: string, content: ArkoFileContent) {
+    const project = await arkoDatabase.projects.get(projectId);
+    if (!project) throw new Error("Project not found.");
+
+    const diagramId = crypto.randomUUID();
+    const timestamp = now();
+    const document = normalizeDiagramDocument({
+        ...createDiagramDocument(diagramId),
+        ...content,
+        id: diagramId,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+    });
 
     await arkoDatabase.transaction("rw", arkoDatabase.projects, arkoDatabase.diagrams, async () => {
         await arkoDatabase.diagrams.add(diagramRecord(projectId, document));
