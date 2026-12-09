@@ -72,7 +72,7 @@ function diagramSwitcher(page: import("@playwright/test").Page) {
 test("creates a project and opens the empty React Flow canvas", async ({ page }) => {
     await createProject(page, "Commerce platform");
 
-    await expect(diagramSwitcher(page)).toContainText("Untitled diagram");
+    await expect(diagramSwitcher(page)).toContainText("Workflow diagram");
     await expect(page.locator(".react-flow")).toBeVisible();
     await expect(page.locator(".react-flow__node")).toHaveCount(0);
     await expect(page.locator(".react-flow__controls")).toHaveCount(0);
@@ -557,7 +557,9 @@ test("renames, recolors, nests, grows and ungroups groups like a design tool", a
     const bodyAfter = (await groups.first().boundingBox())!;
     const childAfter = (await components.nth(0).boundingBox())!;
     expect(bodyAfter.x - bodyBefore.x).toBeGreaterThan(25);
-    expect(Math.abs(childAfter.x - childBefore.x - (bodyAfter.x - bodyBefore.x))).toBeLessThanOrEqual(2);
+    expect(
+        Math.abs(childAfter.x - childBefore.x - (bodyAfter.x - bodyBefore.x)),
+    ).toBeLessThanOrEqual(2);
 
     // both children selected together (no marquee inside a group)...
     await components.nth(0).click();
@@ -957,12 +959,12 @@ test("exports a diagram to a .arko file and imports it back", async ({ page }) =
         page.waitForEvent("download"),
         page.getByRole("button", { name: "Export" }).click(),
     ]);
-    expect(download.suggestedFilename()).toBe("untitled_diagram.arko");
+    expect(download.suggestedFilename()).toBe("workflow_diagram.arko");
     const path = await download.path();
     expect(path).toBeTruthy();
 
     await page.getByLabel("Import Arko file").setInputFiles(path!);
-    await expect(page.getByText(/Imported "Untitled diagram"/)).toBeVisible();
+    await expect(page.getByText(/Imported "Workflow diagram"/)).toBeVisible();
     await expect(page.locator(".react-flow__node")).toHaveCount(2);
 
     // a file that is not an Arko diagram is rejected with a message
@@ -972,6 +974,42 @@ test("exports a diagram to a .arko file and imports it back", async ({ page }) =
         buffer: Buffer.from("not json"),
     });
     await expect(page.getByText("This file is not a valid Arko file.")).toBeVisible();
+});
+
+test("arranges the diagram with one click on Auto layout", async ({ page }) => {
+    await page.setViewportSize({ width: 1900, height: 1000 });
+    await createProject(page, "Tidy workspace");
+    const source = page.getByRole("button", { name: "Add Client App" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 160, y: 220 } });
+    await source.dragTo(canvas, { targetPosition: { x: 520, y: 520 } });
+
+    const nodes = page.locator(".react-flow__node");
+    await page.locator(".react-flow__pane").click({ position: { x: 420, y: 760 } });
+    await nodes.nth(0).hover();
+    const from = (await nodes.nth(0).locator('[data-handleid="right"]').boundingBox())!;
+    const to = (await nodes.nth(1).locator('[data-handleid="left"]').boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+    await page.mouse.up();
+    await expect(page.locator(".react-flow__edge")).toHaveCount(1);
+
+    const offsetBefore =
+        (await nodes.nth(1).boundingBox())!.y - (await nodes.nth(0).boundingBox())!.y;
+    expect(Math.abs(offsetBefore)).toBeGreaterThan(40);
+
+    // a short chain of two nodes reads best as a row
+    await page.getByRole("button", { name: "Auto layout" }).click();
+    await page.waitForTimeout(600); // the canvas glides to fit the result
+    const a = (await nodes.nth(0).boundingBox())!;
+    const b = (await nodes.nth(1).boundingBox())!;
+    expect(Math.abs(a.y - b.y)).toBeLessThanOrEqual(1);
+    expect(b.x).toBeGreaterThan(a.x + a.width + 40);
+
+    await page.keyboard.press("Control+z");
+    const restored = (await nodes.nth(1).boundingBox())!.y - (await nodes.nth(0).boundingBox())!.y;
+    expect(Math.abs(restored - offsetBefore)).toBeLessThanOrEqual(1);
 });
 
 test("configures and persists a connection edge", async ({ page }) => {
@@ -1091,13 +1129,13 @@ test("searches and switches between diagrams", async ({ page }) => {
     await page.getByRole("menuitem", { name: "New diagram" }).click();
     await expect(diagramSwitcher(page)).toContainText("Diagram 2");
     await diagramSwitcher(page).click();
-    await page.locator('input[placeholder="Search diagrams…"]:visible').fill("Untitled");
-    await page.getByRole("menuitem", { name: /Untitled diagram/ }).click();
-    await expect(diagramSwitcher(page)).toContainText("Untitled diagram");
+    await page.locator('input[placeholder="Search diagrams…"]:visible').fill("Workflow");
+    await page.getByRole("menuitem", { name: /Workflow diagram/ }).click();
+    await expect(diagramSwitcher(page)).toContainText("Workflow diagram");
 
     await diagramSwitcher(page).click();
-    await page.getByRole("menuitem", { name: /Untitled diagram/ }).hover();
-    await page.getByRole("button", { name: "Rename Untitled diagram" }).click();
+    await page.getByRole("menuitem", { name: /Workflow diagram/ }).hover();
+    await page.getByRole("button", { name: "Rename Workflow diagram" }).click();
     await page.getByRole("textbox", { name: "Workflow name" }).fill("System context");
     await page.getByRole("button", { name: "Save name" }).click();
     await expect(diagramSwitcher(page)).toContainText("System context");
@@ -1117,14 +1155,14 @@ test("deletes diagrams from the switcher", async ({ page }) => {
     await page.getByRole("menuitem", { name: /Diagram 2/ }).hover();
     await page.getByRole("button", { name: "Delete Diagram 2" }).click();
     await page.getByRole("button", { name: "Delete diagram" }).click();
-    await expect(diagramSwitcher(page)).toContainText("Untitled diagram");
+    await expect(diagramSwitcher(page)).toContainText("Workflow diagram");
     await page.waitForTimeout(350);
     await page.reload();
     await diagramSwitcher(page).click();
     await expect(page.getByRole("menuitem", { name: /Diagram 2/ })).toHaveCount(0);
 
     // the last remaining diagram cannot be deleted
-    await expect(page.getByRole("button", { name: "Delete Untitled diagram" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Delete Workflow diagram" })).toBeDisabled();
 });
 
 test("keeps the editor usable on a mobile viewport", async ({ page }) => {
