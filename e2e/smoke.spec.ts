@@ -1012,6 +1012,47 @@ test("arranges the diagram with one click on Auto layout", async ({ page }) => {
     expect(Math.abs(restored - offsetBefore)).toBeLessThanOrEqual(1);
 });
 
+test("auto layout only arranges the selection when there is one", async ({ page }) => {
+    await page.setViewportSize({ width: 1900, height: 1000 });
+    await createProject(page, "Scoped layout workspace");
+    const source = page.getByRole("button", { name: "Add Client App" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 160, y: 200 } });
+    await source.dragTo(canvas, { targetPosition: { x: 520, y: 520 } });
+    await source.dragTo(canvas, { targetPosition: { x: 900, y: 200 } });
+
+    const nodes = page.locator(".react-flow__node");
+    await expect(nodes).toHaveCount(3);
+    const third = (await nodes.nth(2).boundingBox())!;
+    const secondBefore = (await nodes.nth(1).boundingBox())!;
+    const firstBefore = (await nodes.nth(0).boundingBox())!;
+    expect(Math.abs(secondBefore.y - firstBefore.y)).toBeGreaterThan(40);
+
+    // select the first two only, then arrange: the third stays put
+    await nodes.nth(0).click();
+    await nodes.nth(1).click({ modifiers: ["Shift"] });
+    await expect(page.locator(".react-flow__node.selected")).toHaveCount(2);
+    await page.getByRole("button", { name: "Auto layout" }).hover();
+    await expect(page.getByText("Auto layout selection")).toBeVisible();
+    await page.getByRole("button", { name: "Auto layout" }).click();
+    await page.waitForTimeout(600);
+
+    const thirdAfter = (await nodes.nth(2).boundingBox())!;
+    const secondAfter = (await nodes.nth(1).boundingBox())!;
+    const firstAfter = (await nodes.nth(0).boundingBox())!;
+    // unconnected, so they were lined up in a row or column; the viewport may have moved
+    expect(
+        Math.min(Math.abs(secondAfter.x - firstAfter.x), Math.abs(secondAfter.y - firstAfter.y)),
+    ).toBeLessThanOrEqual(1);
+    expect(thirdAfter.x - firstAfter.x).not.toBeCloseTo(third.x - firstBefore.x, -1);
+
+    // with nothing selected the whole diagram is arranged
+    await page.locator(".react-flow__pane").click({ position: { x: 700, y: 900 } });
+    await page.getByRole("button", { name: "Auto layout" }).click();
+    await page.waitForTimeout(600);
+    await expect(nodes).toHaveCount(3);
+});
+
 test("configures and persists a connection edge", async ({ page }) => {
     // wide viewport: close-together nodes would stack the reconnect anchors on the segment handle
     await page.setViewportSize({ width: 1900, height: 1000 });
