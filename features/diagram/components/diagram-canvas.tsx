@@ -63,11 +63,17 @@ export function DiagramCanvas() {
     useEffect(() => {
         if (layoutRun === lastLayoutRun.current) return;
         lastLayoutRun.current = layoutRun;
+        const scope = storeApi.getState().layoutScope;
         const frame = requestAnimationFrame(() =>
-            fitView({ padding: 0.2, maxZoom: 1, duration: 300 }),
+            fitView({
+                padding: 0.2,
+                maxZoom: 1,
+                duration: 300,
+                nodes: scope ? scope.map((id) => ({ id })) : undefined,
+            }),
         );
         return () => cancelAnimationFrame(frame);
-    }, [layoutRun, fitView]);
+    }, [layoutRun, fitView, storeApi]);
     const { zoom } = useViewport();
 
     // Alignment is computed in canvas coordinates against every other visible node, so guides

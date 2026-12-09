@@ -13,7 +13,7 @@ import {
     createComponentNode,
     normalizeComponentNodeData,
 } from "@/features/diagram/nodes/component/component-node.factory";
-import { autoLayoutBest } from "@/features/diagram/model/auto-layout";
+import { autoLayoutBest, getAutoLayoutScope } from "@/features/diagram/model/auto-layout";
 import {
     getMinimumComponentNodeDimensions,
     getRecommendedComponentNodeDimensions,
@@ -58,6 +58,8 @@ type DiagramEditorState = {
     revision: number;
     /** Bumped by every auto layout so the canvas can bring the result into view. */
     layoutRun: number;
+    /** Ids the last auto layout arranged, or null when it arranged everything. */
+    layoutScope: string[] | null;
     selectedNodeIds: string[];
     selectedEdgeIds: string[];
     past: GraphSnapshot[];
@@ -194,6 +196,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
         document: structuredClone(initialDocument),
         revision: 0,
         layoutRun: 0,
+        layoutScope: null,
         selectedNodeIds: [],
         selectedEdgeIds: [],
         past: [],
@@ -567,17 +570,20 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
         },
 
         autoLayout: () => {
-            const { nodes } = get().document;
-            if (nodes.length < 2) return;
+            const { document, selectedNodeIds } = get();
+            if (document.nodes.length < 2) return;
 
+            // With two or more items selected only that area is arranged; otherwise everything.
+            const scope = getAutoLayoutScope(document.nodes, selectedNodeIds);
             get().beginTransaction();
             set((state) => ({
                 document: withGraph(
                     state.document,
-                    autoLayoutBest(state.document.nodes, state.document.edges),
+                    autoLayoutBest(state.document.nodes, state.document.edges, scope),
                 ),
                 revision: state.revision + 1,
                 layoutRun: state.layoutRun + 1,
+                layoutScope: scope ? [...scope] : null,
             }));
         },
 
