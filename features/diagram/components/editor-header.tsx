@@ -20,6 +20,7 @@ import {
     parseArkoFile,
     serializeArkoFile,
 } from "@/features/diagram/model/arko-file";
+import { getAutoLayoutScope } from "@/features/diagram/model/auto-layout";
 import { importDiagram } from "@/features/projects/lib/project-repository";
 import { DiagramSwitcher } from "@/features/projects/components/diagram-switcher";
 
@@ -43,6 +44,9 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
     const canRedo = useDiagramStore((state) => state.future.length > 0);
     const store = useDiagramStoreApi();
     const autoLayout = useDiagramStore((state) => state.autoLayout);
+    const layoutsSelection = useDiagramStore(
+        (state) => getAutoLayoutScope(state.document.nodes, state.selectedNodeIds) !== null,
+    );
     const canAutoLayout = useDiagramStore((state) => state.document.nodes.length >= 2);
     const router = useRouter();
     const fileInput = useRef<HTMLInputElement>(null);
@@ -137,7 +141,9 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
                     >
                         <LayoutGrid className="size-4.5" />
                     </TooltipTrigger>
-                    <TooltipContent>Auto layout</TooltipContent>
+                    <TooltipContent>
+                        {layoutsSelection ? "Auto layout selection" : "Auto layout"}
+                    </TooltipContent>
                 </Tooltip>
                 <input
                     ref={fileInput}
