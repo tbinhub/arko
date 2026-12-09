@@ -13,6 +13,7 @@ import {
     createComponentNode,
     normalizeComponentNodeData,
 } from "@/features/diagram/nodes/component/component-node.factory";
+import { autoLayoutBest } from "@/features/diagram/model/auto-layout";
 import {
     getMinimumComponentNodeDimensions,
     getRecommendedComponentNodeDimensions,
@@ -55,6 +56,8 @@ export type ComponentNodeLayerMove = "forward" | "backward" | "front" | "back";
 type DiagramEditorState = {
     document: DiagramDocument;
     revision: number;
+    /** Bumped by every auto layout so the canvas can bring the result into view. */
+    layoutRun: number;
     selectedNodeIds: string[];
     selectedEdgeIds: string[];
     past: GraphSnapshot[];
@@ -71,6 +74,7 @@ type DiagramEditorState = {
     updateComponentNode: (nodeId: string, data: ComponentNodeData) => void;
     updateSelectedComponentAppearance: (patch: Partial<ComponentNodeAppearance>) => void;
     alignSelectedComponents: (alignment: ComponentNodeAlignment) => void;
+    autoLayout: () => void;
     setComponentNodeLayout: (nodeId: string, layout: ComponentNodeLayout) => void;
     fitComponentNode: (nodeId: string) => void;
     moveComponentNodeLayer: (nodeId: string, move: ComponentNodeLayerMove) => void;
@@ -189,6 +193,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
     return createStore<DiagramEditorState>()((set, get) => ({
         document: structuredClone(initialDocument),
         revision: 0,
+        layoutRun: 0,
         selectedNodeIds: [],
         selectedEdgeIds: [],
         past: [],
@@ -558,6 +563,21 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                     edges: state.document.edges,
                 }),
                 revision: state.revision + 1,
+            }));
+        },
+
+        autoLayout: () => {
+            const { nodes } = get().document;
+            if (nodes.length < 2) return;
+
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(
+                    state.document,
+                    autoLayoutBest(state.document.nodes, state.document.edges),
+                ),
+                revision: state.revision + 1,
+                layoutRun: state.layoutRun + 1,
             }));
         },
 

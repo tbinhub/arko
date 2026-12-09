@@ -14,7 +14,7 @@ import {
     type NodeTypes,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useRef, useState, type DragEvent, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type MouseEvent } from "react";
 import { Boxes } from "lucide-react";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { ConnectionEdgeComponent } from "@/features/diagram/edges/connection/connection-edge";
@@ -55,7 +55,19 @@ export function DiagramCanvas() {
     const addComponentNode = useDiagramStore((state) => state.addComponentNode);
     const marqueeStart = useRef<{ x: number; y: number } | null>(null);
     const storeApi = useDiagramStoreApi();
-    const { screenToFlowPosition } = useReactFlow();
+    const { screenToFlowPosition, fitView } = useReactFlow();
+    const layoutRun = useDiagramStore((state) => state.layoutRun);
+    const lastLayoutRun = useRef(layoutRun);
+
+    // After an auto layout the result may extend past the screen: bring all of it into view.
+    useEffect(() => {
+        if (layoutRun === lastLayoutRun.current) return;
+        lastLayoutRun.current = layoutRun;
+        const frame = requestAnimationFrame(() =>
+            fitView({ padding: 0.2, maxZoom: 1, duration: 300 }),
+        );
+        return () => cancelAnimationFrame(frame);
+    }, [layoutRun, fitView]);
     const { zoom } = useViewport();
 
     // Alignment is computed in canvas coordinates against every other visible node, so guides
