@@ -371,11 +371,11 @@ test("edits a node from its context menu", async ({ page }) => {
 
     await nodes.first().click({ button: "right", force: true });
     await menu.getByRole("menuitem", { name: /Copy as PNG/ }).click();
-    await expect(page.getByText("Component copied as PNG.")).toBeVisible();
+    await expect(page.getByText("Copied as PNG.")).toBeVisible();
 
     await nodes.first().click({ button: "right", force: true });
     await page.getByRole("menuitem", { name: /Copy as SVG/ }).click();
-    await expect(page.getByText("Component copied as SVG.")).toBeVisible();
+    await expect(page.getByText("Copied as SVG.")).toBeVisible();
 
     await nodes.first().click({ button: "right", force: true });
     await menu.getByRole("menuitem", { name: /Duplicate/ }).click();
@@ -389,6 +389,44 @@ test("edits a node from its context menu", async ({ page }) => {
     await expect(page.getByRole("menuitem", { name: /^Unlock/ })).toBeVisible();
     await page.getByRole("menuitem", { name: /Delete/ }).click();
     await expect(nodes).toHaveCount(2);
+});
+
+test("copies a group and a marquee selection as an image", async ({ page }) => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {
+        origin: "http://localhost:3000",
+    });
+    await createProject(page, "Copy image workspace");
+
+    const source = page.getByRole("button", { name: "Add Client App" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 120, y: 240 } });
+    await source.dragTo(canvas, { targetPosition: { x: 400, y: 420 } });
+    await page.keyboard.press("Control+a");
+    await page.keyboard.press("Control+g");
+
+    const group = page.locator(".react-flow__node-group");
+    await expect(group).toHaveCount(1);
+    const box = (await group.locator("section").boundingBox())!;
+
+    const readClipboardPng = () =>
+        page.evaluate(async () => {
+            const [item] = await navigator.clipboard.read();
+            const bitmap = await createImageBitmap(await item.getType("image/png"));
+            return { width: bitmap.width, height: bitmap.height };
+        });
+
+    // right-clicking inside the group body copies the whole group, children included
+    await page.mouse.click(box.x + 8, box.y + box.height - 8, { button: "right" });
+    await page.getByRole("menuitem", { name: /Copy as PNG/ }).click();
+    await expect(page.getByText("Copied as PNG.")).toBeVisible();
+    const png = await readClipboardPng();
+    expect(png.width).toBeGreaterThan(box.width * 2 - 8);
+    expect(png.height).toBeGreaterThan(box.height * 2 - 8);
+
+    await page.mouse.click(box.x + 8, box.y + box.height - 8, { button: "right" });
+    await page.getByRole("menuitem", { name: /Copy as SVG/ }).click();
+    await expect(page.getByText("Copied as SVG.")).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("<svg");
 });
 
 test("groups a marquee selection and supports nested groups", async ({ page }) => {
@@ -507,17 +545,23 @@ test("renames, recolors, nests, grows and ungroups groups like a design tool", a
     expect(grownLeft.x).toBeLessThan(grown.x - 100);
     expect(movedLeft.x - grownLeft.x).toBeGreaterThanOrEqual(31);
 
-    // a marquee started inside the group selects its children (not the group)...
-    const a = (await components.nth(0).boundingBox())!;
-    const b = (await components.nth(1).boundingBox())!;
-    const left = Math.min(a.x, b.x) - 12;
-    const top = Math.min(a.y, b.y) - 12;
-    const right = Math.max(a.x + a.width, b.x + b.width) + 12;
-    const bottom = Math.max(a.y + a.height, b.y + b.height) + 12;
-    await page.mouse.move(left, top);
+    // dragging empty space inside the group moves the whole group
+    const bodyBefore = (await groups.first().boundingBox())!;
+    const childBefore = (await components.nth(0).boundingBox())!;
+    const bodyX = bodyBefore.x + bodyBefore.width - 14;
+    const bodyY = bodyBefore.y + bodyBefore.height - 14;
+    await page.mouse.move(bodyX, bodyY);
     await page.mouse.down();
-    await page.mouse.move(right, bottom, { steps: 10 });
+    await page.mouse.move(bodyX + 40, bodyY + 30, { steps: 8 });
     await page.mouse.up();
+    const bodyAfter = (await groups.first().boundingBox())!;
+    const childAfter = (await components.nth(0).boundingBox())!;
+    expect(bodyAfter.x - bodyBefore.x).toBeGreaterThan(25);
+    expect(Math.abs(childAfter.x - childBefore.x - (bodyAfter.x - bodyBefore.x))).toBeLessThanOrEqual(2);
+
+    // both children selected together (no marquee inside a group)...
+    await components.nth(0).click();
+    await components.nth(1).click({ modifiers: ["Shift"] });
     await expect(page.locator(".react-flow__node-component.selected")).toHaveCount(2);
     await expect(page.locator(".react-flow__node-group.selected")).toHaveCount(0);
 
@@ -855,6 +899,79 @@ test("adapts connection points to the component shape", async ({ page }) => {
 
     await page.getByRole("button", { name: "none frame" }).click();
     await expect(node.locator(".react-flow__handle")).toHaveCount(12);
+});
+
+test("edits a connection label by double-clicking the line", async ({ page }) => {
+    await page.setViewportSize({ width: 1900, height: 1000 });
+    await createProject(page, "Edge label workspace");
+
+    const source = page.getByRole("button", { name: "Add Client App" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 160, y: 280 } });
+    await source.dragTo(canvas, { targetPosition: { x: 440, y: 280 } });
+
+    const nodes = page.locator(".react-flow__node");
+    await page.locator(".react-flow__pane").click({ position: { x: 420, y: 520 } });
+    await nodes.nth(0).hover();
+    const from = (await nodes.nth(0).locator('[data-handleid="right"]').boundingBox())!;
+    const to = (await nodes.nth(1).locator('[data-handleid="left"]').boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+    await page.mouse.up();
+
+    const edge = page.locator(".react-flow__edge");
+    await expect(edge).toHaveCount(1);
+    const box = (await edge.locator(".react-flow__edge-path").boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+
+    await page.mouse.dblclick(x, y);
+    const input = page.getByLabel("Connection label");
+    await expect(input).toBeFocused();
+    await input.fill("HTTPS");
+    await input.press("Enter");
+    await expect(input).toHaveCount(0);
+    await expect(edge.getByText("HTTPS")).toBeVisible();
+
+    // double-clicking the label itself edits it again; Escape discards
+    await edge.getByText("HTTPS").dblclick();
+    await expect(input).toHaveValue("HTTPS");
+    await input.fill("ignored");
+    await input.press("Escape");
+    await expect(edge.getByText("HTTPS")).toBeVisible();
+
+    await page.keyboard.press("Control+z");
+    await expect(edge.getByText("HTTPS")).toHaveCount(0);
+});
+
+test("exports a diagram to a .arko file and imports it back", async ({ page }) => {
+    await createProject(page, "Arko file workspace");
+    const source = page.getByRole("button", { name: "Add Client App" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 160, y: 280 } });
+    await source.dragTo(canvas, { targetPosition: { x: 440, y: 280 } });
+    await expect(page.locator(".react-flow__node")).toHaveCount(2);
+
+    const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        page.getByRole("button", { name: "Export" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe("untitled_diagram.arko");
+    const path = await download.path();
+    expect(path).toBeTruthy();
+
+    await page.getByLabel("Import Arko file").setInputFiles(path!);
+    await expect(page.getByText(/Imported "Untitled diagram"/)).toBeVisible();
+    await expect(page.locator(".react-flow__node")).toHaveCount(2);
+
+    // a file that is not an Arko diagram is rejected with a message
+    await page.getByLabel("Import Arko file").setInputFiles({
+        name: "bad.arko",
+        mimeType: "application/json",
+        buffer: Buffer.from("not json"),
+    });
+    await expect(page.getByText("This file is not a valid Arko file.")).toBeVisible();
 });
 
 test("configures and persists a connection edge", async ({ page }) => {
