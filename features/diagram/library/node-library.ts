@@ -85,8 +85,8 @@ export const nodeLibraryGroups: readonly NodeLibraryGroup[] = [
                 icon: "network",
             }),
             defineNodeLibraryItem({
-                id: "database",
-                label: "db",
+                id: "storage",
+                label: "Storage",
                 icon: "database",
             }),
             defineNodeLibraryItem({
