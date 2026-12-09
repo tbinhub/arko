@@ -1,15 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import {
     ArrowDown,
     ArrowUp,
     ChevronsDown,
     ChevronsUp,
     Clipboard,
-    CodeXml,
     Copy,
-    Image as ImageIcon,
     Layers2,
     LockKeyhole,
     Network,
@@ -31,7 +28,7 @@ import {
 } from "@/features/diagram/model/diagram-clipboard";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { getGroupableSelection } from "@/features/diagram/nodes/group/group-selection";
-import { copyComponentNodeImage } from "./copy-component-node-image";
+import { CopyImageMenuItems } from "@/features/diagram/components/copy-image-menu-items";
 
 type ComponentNodeContextMenuProps = {
     nodeId: string;
@@ -41,7 +38,6 @@ type ComponentNodeContextMenuProps = {
 const itemClassName = "h-8 gap-2 px-2 text-[13px]";
 
 export function ComponentNodeContextMenu({ nodeId, locked }: ComponentNodeContextMenuProps) {
-    const [copyingImage, setCopyingImage] = useState(false);
     const document = useDiagramStore((state) => state.document);
     const selectedNodeIds = useDiagramStore((state) => state.selectedNodeIds);
     const getSelectionSnapshot = useDiagramStore((state) => state.getSelectionSnapshot);
@@ -82,20 +78,6 @@ export function ComponentNodeContextMenu({ nodeId, locked }: ComponentNodeContex
         pasteSelection(snapshot);
     }
 
-    async function copyImage(format: "png" | "svg") {
-        setCopyingImage(true);
-        try {
-            await copyComponentNodeImage(nodeId, format);
-            toast.success(`Component copied as ${format.toUpperCase()}.`);
-        } catch (error) {
-            toast.error(
-                error instanceof Error ? error.message : "The component could not be copied.",
-            );
-        } finally {
-            setCopyingImage(false);
-        }
-    }
-
     return (
         <ContextMenuContent className="w-56 p-1.5">
             <ContextMenuItem className={itemClassName} onClick={() => void cutSelection()}>
@@ -129,22 +111,7 @@ export function ComponentNodeContextMenu({ nodeId, locked }: ComponentNodeContex
                 Group
                 <ContextMenuShortcut>Ctrl+G</ContextMenuShortcut>
             </ContextMenuItem>
-            <ContextMenuItem
-                className={itemClassName}
-                disabled={copyingImage}
-                onClick={() => void copyImage("png")}
-            >
-                <ImageIcon />
-                Copy as PNG
-            </ContextMenuItem>
-            <ContextMenuItem
-                className={itemClassName}
-                disabled={copyingImage}
-                onClick={() => void copyImage("svg")}
-            >
-                <CodeXml />
-                Copy as SVG
-            </ContextMenuItem>
+            <CopyImageMenuItems nodeId={nodeId} />
 
             <ContextMenuSeparator />
 

@@ -27,6 +27,7 @@ import {
     readDiagramSelection,
     writeDiagramSelection,
 } from "@/features/diagram/model/diagram-clipboard";
+import { CopyImageMenuItems } from "./copy-image-menu-items";
 import { getGroupableSelection } from "@/features/diagram/nodes/group/group-selection";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 
@@ -130,6 +131,8 @@ export function SelectionContextMenu({
                 Paste
                 <ContextMenuShortcut>Ctrl+V</ContextMenuShortcut>
             </ContextMenuItem>
+            <ContextMenuSeparator />
+            <CopyImageMenuItems nodeId={groupId} />
             <ContextMenuSeparator />
             <ContextMenuItem
                 className={itemClassName}
