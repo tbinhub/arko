@@ -12,8 +12,7 @@ import { getComponentConnectionHandles } from "../component/component-node-handl
 import { groupColorStyles } from "./group-node.colors";
 import type { GroupNode } from "./group-node.types";
 
-// The group body is click-through (see globals.css) so a marquee can start inside a group.
-// Only the label and a thin ring along the border grab the pointer.
+// The whole group body grabs the pointer, so dragging anywhere inside moves the group.
 const edgeClassName = "pointer-events-auto absolute";
 
 function GroupTitle({
@@ -113,7 +112,7 @@ export const GroupNodeComponent = memo(function GroupNodeComponent({
                         animate={{ opacity: 1 }}
                         transition={{ duration: 0.16, ease: "easeOut" }}
                         className={cn(
-                            "group/group-node pointer-events-none relative size-full rounded-2xl border-2 border-dashed transition-colors",
+                            "group/group-node relative size-full rounded-2xl border-2 border-dashed transition-colors",
                             !data.transparent && colors.fill,
                             colors.border,
                             selected && colors.ring,
