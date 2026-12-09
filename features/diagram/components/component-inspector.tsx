@@ -376,12 +376,13 @@ function AppearanceSections({
 const layoutOptions: ReadonlyArray<{
     value: ComponentNodeLayout;
     label: string;
+    shortLabel: string;
     icon: LucideIcon;
 }> = [
-    { value: "vertical", label: "Icon above text", icon: PanelTop },
-    { value: "horizontal", label: "Icon beside text", icon: PanelLeft },
-    { value: "text-only", label: "Text only", icon: Type },
-    { value: "icon-only", label: "Icon only", icon: Box },
+    { value: "vertical", label: "Icon above text", shortLabel: "Stacked", icon: PanelTop },
+    { value: "horizontal", label: "Icon beside text", shortLabel: "Inline", icon: PanelLeft },
+    { value: "text-only", label: "Text only", shortLabel: "Text", icon: Type },
+    { value: "icon-only", label: "Icon only", shortLabel: "Icon", icon: Box },
 ];
 
 function InspectorEditor({
@@ -542,12 +543,15 @@ function InspectorEditor({
                                             value={option.value}
                                             aria-label={option.label}
                                             title={option.label}
-                                            className="h-11 rounded-lg p-0 text-muted-foreground data-pressed:border-primary/30 data-pressed:bg-primary/8 data-pressed:text-primary"
+                                            className="h-14 flex-col gap-1 rounded-lg p-0 text-muted-foreground data-pressed:border-primary/30 data-pressed:bg-primary/8 data-pressed:text-primary"
                                             onPressedChange={(pressed) => {
                                                 if (pressed) changeLayout(option.value);
                                             }}
                                         >
                                             <LayoutIcon className="size-4" strokeWidth={1.8} />
+                                            <span className="text-[11px] leading-none font-medium">
+                                                {option.shortLabel}
+                                            </span>
                                         </ToggleGroupItem>
                                     );
                                 })}
