@@ -4,7 +4,7 @@ import { useRef } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Download, Redo2, Undo2, Upload } from "lucide-react";
+import { Download, LayoutGrid, Redo2, Undo2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/brand-mark";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -42,6 +42,8 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
     const canUndo = useDiagramStore((state) => state.past.length > 0);
     const canRedo = useDiagramStore((state) => state.future.length > 0);
     const store = useDiagramStoreApi();
+    const autoLayout = useDiagramStore((state) => state.autoLayout);
+    const canAutoLayout = useDiagramStore((state) => state.document.nodes.length >= 2);
     const router = useRouter();
     const fileInput = useRef<HTMLInputElement>(null);
 
@@ -120,6 +122,23 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
                     </Tooltip>
                 </div>
                 <Separator orientation="vertical" className="mx-2 h-5! w-px! shrink-0 bg-border" />
+                <Tooltip>
+                    <TooltipTrigger
+                        render={
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="hidden sm:inline-flex"
+                                disabled={!canAutoLayout}
+                                aria-label="Auto layout"
+                                onClick={autoLayout}
+                            />
+                        }
+                    >
+                        <LayoutGrid className="size-4.5" />
+                    </TooltipTrigger>
+                    <TooltipContent>Auto layout</TooltipContent>
+                </Tooltip>
                 <input
                     ref={fileInput}
                     type="file"
