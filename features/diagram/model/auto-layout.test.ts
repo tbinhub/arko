@@ -3,7 +3,7 @@ import { createConnectionEdge } from "@/features/diagram/edges/connection/connec
 import { createComponentNode } from "@/features/diagram/nodes/component/component-node.factory";
 import { createGroupNode } from "@/features/diagram/nodes/group/group-node.factory";
 import { getAbsolutePosition } from "@/features/diagram/nodes/group/group-selection";
-import { autoLayoutBest, autoLayoutDiagram } from "./auto-layout";
+import { autoLayoutBest, autoLayoutDiagram, getAutoLayoutScope } from "./auto-layout";
 import type { DiagramNode } from "./types";
 
 function node(id: string, x = 0, y = 0): DiagramNode {
@@ -152,5 +152,65 @@ describe("auto layout", () => {
         expect(Math.abs(at("b").y - at("a").y)).toBeGreaterThanOrEqual(24);
         expect(at("a").x).toBeLessThan(at("b").x);
         expect(at("b").x).toBeLessThan(at("c").x);
+    });
+
+    describe("scoped to a selection", () => {
+        const nodes = [
+            node("a", 0, 0),
+            node("b", 600, 400),
+            node("c", 100, 700),
+            node("x", 900, 50),
+            node("y", 1200, 20),
+        ];
+        const edges = [link("a", "b"), link("b", "c"), link("x", "a"), link("x", "y")];
+
+        it("only arranges the selected area and leaves the rest alone", () => {
+            const scope = getAutoLayoutScope(nodes, ["a", "b", "c"]);
+            const result = autoLayoutDiagram(nodes, edges, "horizontal", "normal", scope);
+            const at = (id: string) => result.nodes.find((n) => n.id === id)!.position;
+
+            expect(at("x")).toEqual({ x: 900, y: 50 });
+            // the selection stays where it was (top-left of its bounding box)
+            expect(Math.min(at("a").x, at("b").x, at("c").x)).toBe(0);
+            expect(at("a").x).toBeLessThan(at("b").x);
+            expect(at("b").x).toBeLessThan(at("c").x);
+            // an edge that does not touch the selection keeps its connection points
+            const untouched = result.edges.find((e) => e.target === "y")!;
+            expect(untouched.sourceHandle).toBe("right");
+        });
+
+        it("falls back to the whole diagram for a single selected node", () => {
+            expect(getAutoLayoutScope(nodes, ["a"])).toBeNull();
+            expect(getAutoLayoutScope(nodes, [])).toBeNull();
+            expect(getAutoLayoutScope(nodes, ["a", "b"])).toEqual(new Set(["a", "b"]));
+        });
+
+        it("arranges the inside of one selected group without moving it", () => {
+            const group = {
+                ...createGroupNode({ position: { x: 300, y: 200 }, width: 700, height: 500 }),
+                id: "g",
+            };
+            const inner = [
+                { ...node("i1", 32, 48), parentId: "g" },
+                { ...node("i2", 400, 300), parentId: "g" },
+                { ...node("i3", 32, 380), parentId: "g" },
+            ];
+            const all = [group, ...inner, node("out", 0, 0)];
+            const scope = getAutoLayoutScope(all, ["g"]);
+            const result = autoLayoutDiagram(
+                all,
+                [link("i1", "i2"), link("i2", "i3")],
+                "horizontal",
+                "normal",
+                scope,
+            );
+            const byId = new Map(result.nodes.map((n) => [n.id, n]));
+            const g = byId.get("g")!;
+
+            expect(byId.get("out")!.position).toEqual({ x: 0, y: 0 });
+            expect(byId.get("i1")!.position.x).toBeLessThan(byId.get("i2")!.position.x);
+            expect(Math.abs(g.position.x - 300)).toBeLessThanOrEqual(1);
+            expect(Math.abs(g.position.y - 200)).toBeLessThanOrEqual(1);
+        });
     });
 });

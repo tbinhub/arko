@@ -1,5 +1,6 @@
 import { getRecommendedComponentNodeDimensions } from "@/features/diagram/nodes/component/component-node-sizing";
 import {
+    collectDescendantIds,
     fitGroupsToChildren,
     getAbsolutePosition,
 } from "@/features/diagram/nodes/group/group-selection";
@@ -282,7 +283,39 @@ function isLocked(node: DiagramNode) {
 }
 
 /**
- * Arranges the whole diagram: connected nodes flow along `direction`, unconnected clusters are
+ * The nodes an auto layout should arrange for the current selection, or `null` when the whole
+ * diagram should be arranged: with fewer than two selected items (or one group with fewer than
+ * two children) there is nothing to arrange on its own.
+ */
+export function getAutoLayoutScope(
+    nodes: readonly DiagramNode[],
+    selectedIds: readonly string[],
+): Set<string> | null {
+    const selected = new Set(selectedIds);
+    const byId = new Map(nodes.map((node) => [node.id, node]));
+    const hasSelectedAncestor = (node: DiagramNode) => {
+        for (let id = node.parentId; id; id = byId.get(id)?.parentId) {
+            if (selected.has(id)) return true;
+        }
+        return false;
+    };
+    const roots = nodes.filter((node) => selected.has(node.id) && !hasSelectedAncestor(node));
+    const arrangeable =
+        roots.length >= 2 ||
+        roots.some(
+            (node) =>
+                node.type === "group" &&
+                nodes.filter((child) => child.parentId === node.id).length >= 2,
+        );
+    if (!arrangeable) return null;
+    return collectDescendantIds(
+        nodes,
+        roots.map((node) => node.id),
+    );
+}
+
+/**
+ * Arranges the diagram (or only the nodes in `scope`): connected nodes flow along `direction`, unconnected clusters are
  * stacked, groups are laid out from the inside out, everything lands on the 16px grid and edge
  * bends are reset. Locked nodes stay where they are.
  */
@@ -291,6 +324,7 @@ export function autoLayoutDiagram(
     edges: readonly DiagramEdge[],
     direction: AutoLayoutDirection,
     spacing: AutoLayoutSpacing = "normal",
+    scope: ReadonlySet<string> | null = null,
 ): { nodes: DiagramNode[]; edges: DiagramEdge[] } {
     let current = nodes.map((node) => ({
         ...node,
@@ -316,7 +350,9 @@ export function autoLayoutDiagram(
     for (const parentId of levels) {
         const lookup = byId();
         const siblings = current.filter((node) => node.parentId === parentId);
-        const movable = siblings.filter((node) => !isLocked(node));
+        const movable = siblings.filter(
+            (node) => !isLocked(node) && (!scope || scope.has(node.id)),
+        );
         if (movable.length === 0) continue;
 
         // Map an edge endpoint to the sibling that contains it.
@@ -342,7 +378,7 @@ export function autoLayoutDiagram(
             x: Math.min(...movable.map((node) => node.position.x)),
             y: Math.min(...movable.map((node) => node.position.y)),
         };
-        const origin = parentId ? { x: 0, y: 0 } : { x: snap(anchor.x), y: snap(anchor.y) };
+        const origin = parentId || scope ? anchor : { x: snap(anchor.x), y: snap(anchor.y) };
 
         current = current.map((node) => {
             const position = positions.get(node.id);
@@ -357,7 +393,7 @@ export function autoLayoutDiagram(
     }
 
     const laidOut = fitGroupsToChildren(current);
-    return { nodes: laidOut, edges: routeEdges(laidOut, edges, direction) };
+    return { nodes: laidOut, edges: routeEdges(laidOut, edges, direction, scope) };
 }
 
 type Side = "top" | "right" | "bottom" | "left";
@@ -390,6 +426,7 @@ function routeEdges(
     nodes: readonly DiagramNode[],
     edges: readonly DiagramEdge[],
     direction: AutoLayoutDirection,
+    touched: ReadonlySet<string> | null,
 ): DiagramEdge[] {
     const lookup = new Map(nodes.map((node) => [node.id, node]));
     const rects = new Map<string, Rect>();
@@ -400,6 +437,8 @@ function routeEdges(
     }
 
     return edges.map((edge) => {
+        // With a scoped layout, edges that do not touch the arranged nodes stay as they are.
+        if (touched && !touched.has(edge.source) && !touched.has(edge.target)) return edge;
         const from = rects.get(edge.source);
         const to = rects.get(edge.target);
         const [sourceHandle, targetHandle] =
@@ -422,9 +461,13 @@ function routeEdges(
  * One-click layout: tries both directions and keeps the one whose overall shape is closest to
  * a wide landscape screen, so a long chain runs left to right and a wide fan-out runs top to bottom.
  */
-export function autoLayoutBest(nodes: readonly DiagramNode[], edges: readonly DiagramEdge[]) {
+export function autoLayoutBest(
+    nodes: readonly DiagramNode[],
+    edges: readonly DiagramEdge[],
+    scope: ReadonlySet<string> | null = null,
+) {
     const candidates = (["horizontal", "vertical"] as const).map((direction) =>
-        autoLayoutDiagram(nodes, edges, direction),
+        autoLayoutDiagram(nodes, edges, direction, "normal", scope),
     );
     const score = (result: { nodes: DiagramNode[] }) => {
         const lookup = new Map(result.nodes.map((node) => [node.id, node]));
@@ -433,6 +476,7 @@ export function autoLayoutBest(nodes: readonly DiagramNode[], edges: readonly Di
         let left = Infinity;
         let top = Infinity;
         for (const node of result.nodes) {
+            if (scope && !scope.has(node.id)) continue;
             const { x, y } = getAbsolutePosition(node, lookup);
             const { width, height } = sizeOf(node);
             left = Math.min(left, x);
