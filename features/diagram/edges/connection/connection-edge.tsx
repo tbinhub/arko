@@ -2,6 +2,7 @@
 
 import {
     BaseEdge,
+    EdgeLabelRenderer,
     EdgeText,
     getBezierPath,
     getStraightPath,
@@ -21,7 +22,10 @@ import { useReducedMotion } from "motion/react";
 import { getComponentIcon } from "@/features/diagram/nodes/component/component-node-icons";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { connectionPresetColorValues } from "./connection-edge-appearance";
-import { CONNECTION_BEND_POINT_LIMIT } from "./connection-edge.constants";
+import {
+    CONNECTION_BEND_POINT_LIMIT,
+    CONNECTION_LABEL_MAX_LENGTH,
+} from "./connection-edge.constants";
 import {
     getSmoothStepRoute,
     moveSmoothStepSegment,
@@ -111,6 +115,7 @@ export function ConnectionEdgeComponent({
     const selectConnection = useDiagramStore((state) => state.selectConnectionEdge);
     const { screenToFlowPosition } = useReactFlow();
     const { zoom } = useViewport();
+    const [editingLabel, setEditingLabel] = useState(false);
     const [draftBendPoints, setDraftBendPoints] = useState(data.line.bendPoints);
     const draftBendPointsRef = useRef(data.line.bendPoints);
     const dragRef = useRef<{
@@ -253,6 +258,12 @@ export function ConnectionEdgeComponent({
         stopDraggingRef.current = stop;
     }
 
+    function startEditingLabel(event: { stopPropagation: () => void }) {
+        event.stopPropagation();
+        selectConnection(id);
+        setEditingLabel(true);
+    }
+
     return (
         <>
             <defs>
@@ -293,6 +304,14 @@ export function ConnectionEdgeComponent({
                     strokeLinecap: data.line.style === "dotted" ? "round" : "butt",
                     strokeLinejoin: "round",
                 }}
+            />
+            <path
+                d={path}
+                fill="none"
+                stroke="transparent"
+                strokeWidth={24}
+                pointerEvents="stroke"
+                onDoubleClick={startEditingLabel}
             />
             {data.animation.enabled && !reduceMotion ? (
                 <g pointerEvents="none">
@@ -346,8 +365,9 @@ export function ConnectionEdgeComponent({
                     />
                 </g>
             ) : null}
-            {data.label ? (
+            {data.label && !editingLabel ? (
                 <EdgeText
+                    onDoubleClick={startEditingLabel}
                     x={labelX}
                     // sits just above the line instead of crossing it
                     y={labelY - 14}
@@ -355,6 +375,37 @@ export function ConnectionEdgeComponent({
                     labelStyle={{ fill: labelColor, fontSize: 12, fontWeight: 600 }}
                     labelShowBg={false}
                 />
+            ) : null}
+            {editingLabel ? (
+                <EdgeLabelRenderer>
+                    <input
+                        autoFocus
+                        defaultValue={data.label}
+                        maxLength={CONNECTION_LABEL_MAX_LENGTH}
+                        aria-label="Connection label"
+                        spellCheck={false}
+                        placeholder="Label"
+                        className="nodrag nopan pointer-events-auto absolute field-sizing-content max-w-72 min-w-20 rounded-lg border border-primary/50 bg-background px-3 py-1 text-center text-xs font-semibold text-foreground shadow-lg ring-4 ring-primary/15 outline-none selection:bg-primary/20 placeholder:font-normal placeholder:text-muted-foreground"
+                        style={{
+                            transform: `translate(-50%, -100%) translate(${labelX}px, ${labelY - 8}px)`,
+                        }}
+                        onFocus={(event) => event.currentTarget.select()}
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onKeyDown={(event) => {
+                            event.stopPropagation();
+                            if (event.key === "Enter") event.currentTarget.blur();
+                            if (event.key === "Escape") {
+                                event.currentTarget.value = data.label;
+                                event.currentTarget.blur();
+                            }
+                        }}
+                        onBlur={(event) => {
+                            const label = event.currentTarget.value.trim();
+                            setEditingLabel(false);
+                            if (label !== data.label) updateConnection(id, { ...data, label });
+                        }}
+                    />
+                </EdgeLabelRenderer>
             ) : null}
             {selected && data.line.shape === "smooth-step"
                 ? smoothStepRoute.segments.map((segment, index) => (

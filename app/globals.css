@@ -427,3 +427,9 @@ body {
     border-radius: 0;
     box-shadow: none;
 }
+
+/* Edge labels can be double-clicked to edit. */
+.arko-canvas .react-flow__edge-text {
+    pointer-events: all;
+    cursor: text;
+}
