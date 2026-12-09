@@ -1,0 +1,447 @@
+import { getRecommendedComponentNodeDimensions } from "@/features/diagram/nodes/component/component-node-sizing";
+import {
+    fitGroupsToChildren,
+    getAbsolutePosition,
+} from "@/features/diagram/nodes/group/group-selection";
+import type { DiagramEdge, DiagramNode } from "./types";
+
+export type AutoLayoutDirection = "horizontal" | "vertical";
+export type AutoLayoutSpacing = "compact" | "normal" | "spacious";
+
+export const AUTO_LAYOUT_GRID = 16;
+
+/** Gap between layers (along the flow), between siblings in a layer, and between clusters. */
+const spacingPresets: Record<
+    AutoLayoutSpacing,
+    { layer: number; sibling: number; cluster: number }
+> = {
+    compact: { layer: 64, sibling: 32, cluster: 64 },
+    normal: { layer: 112, sibling: 48, cluster: 96 },
+    spacious: { layer: 160, sibling: 80, cluster: 144 },
+};
+
+type Box = { id: string; width: number; height: number };
+
+function snap(value: number) {
+    return Math.round(value / AUTO_LAYOUT_GRID) * AUTO_LAYOUT_GRID;
+}
+
+function sizeOf(node: DiagramNode) {
+    const fallback =
+        node.type === "component"
+            ? getRecommendedComponentNodeDimensions(node.data)
+            : { width: 160, height: 96 };
+    return {
+        width: node.width ?? node.measured?.width ?? fallback.width,
+        height: node.height ?? node.measured?.height ?? fallback.height,
+    };
+}
+
+/**
+ * Pool-adjacent-violators: places boxes along one axis as close as possible to their `desired`
+ * centres while keeping them in order and at least `gap` apart.
+ */
+function placeInOrder(sizes: number[], desired: number[], gap: number): number[] {
+    const offsets: number[] = [];
+    let run = 0;
+    for (const size of sizes) {
+        offsets.push(run);
+        run += size + gap;
+    }
+    // Shifted tops q[i] = top[i] - offsets[i] must be non-decreasing.
+    const blocks: { sum: number; count: number }[] = [];
+    desired.forEach((centre, index) => {
+        blocks.push({ sum: centre - sizes[index] / 2 - offsets[index], count: 1 });
+        while (blocks.length > 1) {
+            const last = blocks[blocks.length - 1];
+            const before = blocks[blocks.length - 2];
+            if (before.sum / before.count <= last.sum / last.count) break;
+            blocks.splice(blocks.length - 2, 2, {
+                sum: before.sum + last.sum,
+                count: before.count + last.count,
+            });
+        }
+    });
+    const tops: number[] = [];
+    for (const block of blocks) {
+        for (let i = 0; i < block.count; i += 1) {
+            tops.push(block.sum / block.count + offsets[tops.length]);
+        }
+    }
+    return tops;
+}
+
+/**
+ * Layered layout of one set of siblings. Returns top-left positions starting at (0, 0).
+ * `links` are directed pairs between the given boxes. Edges that skip layers (or run backwards)
+ * reserve a lane with invisible boxes so real nodes never sit on top of their line, and every
+ * node is pulled towards the middle of its neighbours so fans and merges come out balanced.
+ */
+function layoutLevel(
+    boxes: Box[],
+    links: [string, string][],
+    direction: AutoLayoutDirection,
+    spacing: AutoLayoutSpacing,
+): Map<string, { x: number; y: number }> {
+    const {
+        layer: LAYER_GAP,
+        sibling: SIBLING_GAP,
+        cluster: COMPONENT_GAP,
+    } = spacingPresets[spacing];
+    const LANE = 24;
+    const horizontal = direction === "horizontal";
+    const ids = boxes.map((box) => box.id);
+    const boxById = new Map(boxes.map((box) => [box.id, box]));
+    const out = new Map<string, string[]>(ids.map((id) => [id, []]));
+    const seen = new Set<string>();
+    for (const [from, to] of links) {
+        const key = `${from}>${to}`;
+        if (from === to || seen.has(key) || !out.has(from) || !out.has(to)) continue;
+        seen.add(key);
+        out.get(from)!.push(to);
+    }
+
+    // Break cycles: edges pointing back to a node on the current DFS path become "back" edges.
+    const state = new Map<string, 0 | 1 | 2>();
+    const forward: [string, string][] = [];
+    const back: [string, string][] = [];
+    const visit = (id: string) => {
+        state.set(id, 1);
+        for (const next of out.get(id)!) {
+            if (state.get(next) === 1) {
+                back.push([id, next]);
+                continue;
+            }
+            forward.push([id, next]);
+            if (!state.has(next)) visit(next);
+        }
+        state.set(id, 2);
+    };
+    for (const id of ids) if (!state.has(id)) visit(id);
+
+    // Longest-path layering over the forward edges.
+    const preds = new Map<string, string[]>(ids.map((id) => [id, []]));
+    for (const [from, to] of forward) preds.get(to)!.push(from);
+    const layerOf = new Map<string, number>();
+    const assign = (id: string): number => {
+        const known = layerOf.get(id);
+        if (known !== undefined) return known;
+        const layer = Math.max(-1, ...preds.get(id)!.map(assign)) + 1;
+        layerOf.set(id, layer);
+        return layer;
+    };
+    for (const id of ids) assign(id);
+
+    // Spacing graph: every edge points from a lower to a higher layer; long ones get lane boxes.
+    const dummySize = new Map<string, number>();
+    const layerFor = new Map(layerOf);
+    const below = new Map<string, string[]>(); // adjacent-layer links, upper -> lower
+    const addLink = (upper: string, lower: string) => {
+        below.set(upper, [...(below.get(upper) ?? []), lower]);
+    };
+    let dummyCount = 0;
+    const connect = (upper: string, lower: string) => {
+        let previous = upper;
+        for (let layer = layerOf.get(upper)! + 1; layer < layerOf.get(lower)!; layer += 1) {
+            const id = `~lane${dummyCount++}`;
+            dummySize.set(id, LANE);
+            layerFor.set(id, layer);
+            addLink(previous, id);
+            previous = id;
+        }
+        addLink(previous, lower);
+    };
+    for (const [from, to] of forward) connect(from, to);
+    for (const [from, to] of back) {
+        // A back edge runs from a deeper layer to a shallower one; reserve space like a forward edge.
+        const [upper, lower] = layerOf.get(from)! <= layerOf.get(to)! ? [from, to] : [to, from];
+        if (layerOf.get(upper)! < layerOf.get(lower)!) connect(upper, lower);
+    }
+
+    const allIds = [...ids, ...dummySize.keys()];
+    const down = new Map<string, string[]>(allIds.map((id) => [id, []]));
+    const up = new Map<string, string[]>(allIds.map((id) => [id, []]));
+    for (const [upper, lowers] of below) {
+        for (const lower of lowers) {
+            down.get(upper)!.push(lower);
+            up.get(lower)!.push(upper);
+        }
+    }
+
+    // Connected components (including lanes), each laid out alone and stacked along the cross axis.
+    const componentOf = new Map<string, number>();
+    const components: string[][] = [];
+    for (const id of allIds) {
+        if (componentOf.has(id)) continue;
+        const members: string[] = [];
+        const stack = [id];
+        componentOf.set(id, components.length);
+        while (stack.length) {
+            const current = stack.pop()!;
+            members.push(current);
+            for (const next of [...down.get(current)!, ...up.get(current)!]) {
+                if (componentOf.has(next)) continue;
+                componentOf.set(next, components.length);
+                stack.push(next);
+            }
+        }
+        components.push(members);
+    }
+
+    const crossOf = (id: string) => {
+        const box = boxById.get(id);
+        return box ? (horizontal ? box.height : box.width) : dummySize.get(id)!;
+    };
+    const mainOf = (id: string) => {
+        const box = boxById.get(id);
+        return box ? (horizontal ? box.width : box.height) : 0;
+    };
+
+    const positions = new Map<string, { x: number; y: number }>();
+    let crossCursor = 0;
+
+    for (const members of components) {
+        const memberSet = new Set(members);
+        const layerCount = Math.max(...members.map((id) => layerFor.get(id)!)) + 1;
+        const layers: string[][] = Array.from({ length: layerCount }, () => []);
+        for (const id of allIds) if (memberSet.has(id)) layers[layerFor.get(id)!].push(id);
+
+        // Reduce crossings: order each layer by the average slot of its neighbours.
+        const slot = new Map<string, number>();
+        const reindex = () => layers.forEach((layer) => layer.forEach((id, i) => slot.set(id, i)));
+        reindex();
+        const sweep = (index: number, neighbours: Map<string, string[]>) => {
+            const score = (id: string) => {
+                const around = neighbours.get(id)!;
+                return around.length
+                    ? around.reduce((sum, other) => sum + slot.get(other)!, 0) / around.length
+                    : slot.get(id)!;
+            };
+            layers[index] = [...layers[index]].sort(
+                (a, b) => score(a) - score(b) || slot.get(a)! - slot.get(b)!,
+            );
+            reindex();
+        };
+        for (let round = 0; round < 4; round += 1) {
+            for (let i = 1; i < layerCount; i += 1) sweep(i, up);
+            for (let i = layerCount - 2; i >= 0; i -= 1) sweep(i, down);
+        }
+
+        // Start from tidy centred stacks, then pull every node towards its neighbours' middle.
+        const centre = new Map<string, number>();
+        layers.forEach((layer) => {
+            const total =
+                layer.reduce((sum, id) => sum + crossOf(id), 0) +
+                SIBLING_GAP * Math.max(0, layer.length - 1);
+            let cursor = -total / 2;
+            for (const id of layer) {
+                centre.set(id, cursor + crossOf(id) / 2);
+                cursor += crossOf(id) + SIBLING_GAP;
+            }
+        });
+        const relax = (index: number, neighbours: Map<string, string[]>) => {
+            const layer = layers[index];
+            const desired = layer.map((id) => {
+                const around = neighbours.get(id)!;
+                return around.length
+                    ? around.reduce((sum, other) => sum + centre.get(other)!, 0) / around.length
+                    : centre.get(id)!;
+            });
+            const tops = placeInOrder(layer.map(crossOf), desired, SIBLING_GAP);
+            layer.forEach((id, i) => centre.set(id, tops[i] + crossOf(id) / 2));
+        };
+        for (let round = 0; round < 6; round += 1) {
+            for (let i = 1; i < layerCount; i += 1) relax(i, up);
+            for (let i = layerCount - 2; i >= 0; i -= 1) relax(i, down);
+        }
+        for (let i = 1; i < layerCount; i += 1) relax(i, up);
+
+        const minCross = Math.min(...members.map((id) => centre.get(id)! - crossOf(id) / 2));
+        const maxCross = Math.max(...members.map((id) => centre.get(id)! + crossOf(id) / 2));
+        let mainCursor = 0;
+        layers.forEach((layer) => {
+            const layerMain = Math.max(0, ...layer.map(mainOf));
+            for (const id of layer) {
+                const box = boxById.get(id);
+                if (!box) continue; // lane boxes only reserve space
+                // Centre each box inside its layer column so mixed sizes still line up.
+                const main = mainCursor + (layerMain - mainOf(id)) / 2;
+                const cross = crossCursor + centre.get(id)! - crossOf(id) / 2 - minCross;
+                positions.set(id, horizontal ? { x: main, y: cross } : { x: cross, y: main });
+            }
+            mainCursor += layerMain + (layerMain > 0 ? LAYER_GAP : LAYER_GAP / 2);
+        });
+        crossCursor += maxCross - minCross + COMPONENT_GAP;
+    }
+
+    return positions;
+}
+
+function isLocked(node: DiagramNode) {
+    return Boolean(node.data.locked);
+}
+
+/**
+ * Arranges the whole diagram: connected nodes flow along `direction`, unconnected clusters are
+ * stacked, groups are laid out from the inside out, everything lands on the 16px grid and edge
+ * bends are reset. Locked nodes stay where they are.
+ */
+export function autoLayoutDiagram(
+    nodes: readonly DiagramNode[],
+    edges: readonly DiagramEdge[],
+    direction: AutoLayoutDirection,
+    spacing: AutoLayoutSpacing = "normal",
+): { nodes: DiagramNode[]; edges: DiagramEdge[] } {
+    let current = nodes.map((node) => ({
+        ...node,
+        position: { ...node.position },
+    })) as DiagramNode[];
+    const byId = () => new Map(current.map((node) => [node.id, node]));
+    const depthOf = (node: DiagramNode, lookup: Map<string, DiagramNode>) => {
+        let depth = 0;
+        let parentId = node.parentId;
+        while (parentId) {
+            depth += 1;
+            parentId = lookup.get(parentId)?.parentId;
+        }
+        return depth;
+    };
+
+    const lookup0 = byId();
+    const parentIds = [
+        ...new Set(current.filter((node) => node.parentId).map((node) => node.parentId!)),
+    ].sort((a, b) => depthOf(lookup0.get(b)!, lookup0) - depthOf(lookup0.get(a)!, lookup0));
+    const levels: (string | undefined)[] = [...parentIds, undefined];
+
+    for (const parentId of levels) {
+        const lookup = byId();
+        const siblings = current.filter((node) => node.parentId === parentId);
+        const movable = siblings.filter((node) => !isLocked(node));
+        if (movable.length === 0) continue;
+
+        // Map an edge endpoint to the sibling that contains it.
+        const siblingOf = (id: string) => {
+            let node = lookup.get(id);
+            while (node && node.parentId !== parentId) {
+                node = node.parentId ? lookup.get(node.parentId) : undefined;
+            }
+            return node?.id;
+        };
+        const movableIds = new Set(movable.map((node) => node.id));
+        const links: [string, string][] = [];
+        for (const edge of edges) {
+            const from = siblingOf(edge.source);
+            const to = siblingOf(edge.target);
+            if (from && to && movableIds.has(from) && movableIds.has(to)) links.push([from, to]);
+        }
+
+        const boxes = movable.map((node) => ({ id: node.id, ...sizeOf(node) }));
+        const positions = layoutLevel(boxes, links, direction, spacing);
+        // Keep the result where the diagram already was instead of jumping to the origin.
+        const anchor = {
+            x: Math.min(...movable.map((node) => node.position.x)),
+            y: Math.min(...movable.map((node) => node.position.y)),
+        };
+        const origin = parentId ? { x: 0, y: 0 } : { x: snap(anchor.x), y: snap(anchor.y) };
+
+        current = current.map((node) => {
+            const position = positions.get(node.id);
+            if (!position) return node;
+            return {
+                ...node,
+                position: { x: origin.x + position.x, y: origin.y + position.y },
+            };
+        });
+        // Size each group around its freshly arranged children before the next level up.
+        current = fitGroupsToChildren(current);
+    }
+
+    const laidOut = fitGroupsToChildren(current);
+    return { nodes: laidOut, edges: routeEdges(laidOut, edges, direction) };
+}
+
+type Side = "top" | "right" | "bottom" | "left";
+type Rect = { left: number; top: number; right: number; bottom: number };
+
+function pickSides(source: Rect, target: Rect, direction: AutoLayoutDirection): [Side, Side] {
+    const sepX = Math.max(target.left - source.right, source.left - target.right);
+    const sepY = Math.max(target.top - source.bottom, source.top - target.bottom);
+    let axis: "x" | "y";
+    if (sepX > 0 && sepY > 0) axis = direction === "horizontal" ? "x" : "y";
+    else if (sepX > 0) axis = "x";
+    else if (sepY > 0) axis = "y";
+    else axis = sepX >= sepY ? "x" : "y";
+
+    if (axis === "x") {
+        return target.left + target.right >= source.left + source.right
+            ? ["right", "left"]
+            : ["left", "right"];
+    }
+    return target.top + target.bottom >= source.top + source.bottom
+        ? ["bottom", "top"]
+        : ["top", "bottom"];
+}
+
+/**
+ * Re-attaches every edge to the sides that face each other. Edges that share a side all meet at
+ * that side's centre point, so a fan-out leaves (and a merge arrives) through a single point.
+ */
+function routeEdges(
+    nodes: readonly DiagramNode[],
+    edges: readonly DiagramEdge[],
+    direction: AutoLayoutDirection,
+): DiagramEdge[] {
+    const lookup = new Map(nodes.map((node) => [node.id, node]));
+    const rects = new Map<string, Rect>();
+    for (const node of nodes) {
+        const { x, y } = getAbsolutePosition(node, lookup);
+        const { width, height } = sizeOf(node);
+        rects.set(node.id, { left: x, top: y, right: x + width, bottom: y + height });
+    }
+
+    return edges.map((edge) => {
+        const from = rects.get(edge.source);
+        const to = rects.get(edge.target);
+        const [sourceHandle, targetHandle] =
+            from && to && edge.source !== edge.target
+                ? pickSides(from, to, direction)
+                : [edge.sourceHandle, edge.targetHandle];
+
+        return {
+            ...edge,
+            sourceHandle,
+            targetHandle,
+            data: edge.data
+                ? { ...edge.data, line: { ...edge.data.line, bendPoints: [] } }
+                : edge.data,
+        };
+    }) as DiagramEdge[];
+}
+
+/**
+ * One-click layout: tries both directions and keeps the one whose overall shape is closest to
+ * a wide landscape screen, so a long chain runs left to right and a wide fan-out runs top to bottom.
+ */
+export function autoLayoutBest(nodes: readonly DiagramNode[], edges: readonly DiagramEdge[]) {
+    const candidates = (["horizontal", "vertical"] as const).map((direction) =>
+        autoLayoutDiagram(nodes, edges, direction),
+    );
+    const score = (result: { nodes: DiagramNode[] }) => {
+        const lookup = new Map(result.nodes.map((node) => [node.id, node]));
+        let right = -Infinity;
+        let bottom = -Infinity;
+        let left = Infinity;
+        let top = Infinity;
+        for (const node of result.nodes) {
+            const { x, y } = getAbsolutePosition(node, lookup);
+            const { width, height } = sizeOf(node);
+            left = Math.min(left, x);
+            top = Math.min(top, y);
+            right = Math.max(right, x + width);
+            bottom = Math.max(bottom, y + height);
+        }
+        return Math.abs(Math.log((right - left) / (bottom - top) / 2));
+    };
+    // Reading order favours left to right, so it gets a small head start.
+    return score(candidates[0]) - 0.2 <= score(candidates[1]) ? candidates[0] : candidates[1];
+}
