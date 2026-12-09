@@ -55,7 +55,7 @@ export async function createProject(name = "Untitled project") {
     };
     const document = {
         ...createDiagramDocument(diagramId),
-        title: "Untitled diagram",
+        title: "Workflow diagram",
     };
 
     await arkoDatabase.transaction("rw", arkoDatabase.projects, arkoDatabase.diagrams, async () => {
