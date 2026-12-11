@@ -819,9 +819,57 @@ test("pans the canvas only with the middle mouse button", async ({ page }) => {
 
     await page.mouse.move(start.x, start.y);
     await page.mouse.down({ button: "middle" });
+    const panningCanvas = page.locator(".arko-canvas-middle-panning");
+    await expect(panningCanvas).toBeVisible();
+    await expect
+        .poll(() => panningCanvas.evaluate((element) => getComputedStyle(element).cursor))
+        .toContain("arko-hand-cursor.svg");
     await page.mouse.move(start.x + 120, start.y + 80, { steps: 8 });
     await page.mouse.up({ button: "middle" });
+    await expect(panningCanvas).toHaveCount(0);
     await expect(viewport).not.toHaveAttribute("style", initialTransform!);
+});
+
+test("uses the canvas toolbar to navigate and frame the diagram", async ({ page }) => {
+    await createProject(page, "Canvas toolbar workspace");
+
+    const toolbar = page.getByRole("toolbar", { name: "Canvas tools" });
+    const pane = page.locator(".react-flow__pane");
+    const viewport = page.locator(".react-flow__viewport");
+    const paneBounds = await pane.boundingBox();
+    expect(paneBounds).not.toBeNull();
+
+    await expect(toolbar.getByRole("button", { name: "Add text" })).toHaveCount(0);
+    await expect(toolbar.getByRole("button", { name: "Add note" })).toHaveCount(0);
+    await expect(toolbar.getByRole("button", { name: "Connect nodes" })).toHaveCount(0);
+
+    const initialTransform = await viewport.getAttribute("style");
+    await toolbar.getByRole("button", { name: "Hand tool" }).click();
+    await page.mouse.move(paneBounds!.x + 100, paneBounds!.y + 500);
+    await page.mouse.down();
+    await page.mouse.move(paneBounds!.x + 180, paneBounds!.y + 560, { steps: 6 });
+    await page.mouse.up();
+    await expect(viewport).not.toHaveAttribute("style", initialTransform!);
+
+    await toolbar.getByRole("button", { name: "Select", exact: true }).click();
+    await page.getByRole("button", { name: "Add Client App" }).click();
+    await page.locator(".react-flow__node-component").first().click();
+    await expect(toolbar.getByRole("button", { name: "Zoom to selection" })).toBeEnabled();
+    await toolbar.getByRole("button", { name: "Zoom to selection" }).click();
+    await toolbar.getByRole("button", { name: "Zoom out" }).click();
+    await toolbar.getByRole("button", { name: "Zoom in" }).click();
+    await toolbar.getByRole("button", { name: "Fit view" }).click();
+
+    const snapToGrid = toolbar.getByRole("button", { name: "Snap to grid" });
+    const gridVisibility = toolbar.getByRole("button", { name: "Grid visibility" });
+    await expect(snapToGrid).toHaveAttribute("aria-pressed", "true");
+    await expect(gridVisibility).toHaveAttribute("aria-pressed", "true");
+
+    await gridVisibility.click();
+    await expect(gridVisibility).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".react-flow__background")).toHaveCount(0);
+    await snapToGrid.click();
+    await expect(snapToGrid).toHaveAttribute("aria-pressed", "false");
 });
 
 test("shows alignment guides while dragging a node", async ({ page }) => {

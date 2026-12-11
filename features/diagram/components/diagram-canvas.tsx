@@ -16,6 +16,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent } from "react";
 import { Boxes } from "lucide-react";
+import { cn } from "cn";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { ConnectionEdgeComponent } from "@/features/diagram/edges/connection/connection-edge";
 import { ComponentNodeComponent } from "@/features/diagram/nodes/component/component-node";
@@ -32,6 +33,7 @@ import {
     getAbsolutePosition,
 } from "@/features/diagram/nodes/group/group-selection";
 import { AlignmentGuides } from "./alignment-guides";
+import { CanvasToolbar, type CanvasSettings, type CanvasTool } from "./canvas-toolbar";
 import { SelectionContextMenu } from "./selection-context-menu";
 
 const proOptions = { hideAttribution: true } as const;
@@ -41,8 +43,15 @@ const edgeTypes: EdgeTypes = { connection: ConnectionEdgeComponent };
 export function DiagramCanvas() {
     const canvasRef = useRef<HTMLDivElement>(null);
     const [alignment, setAlignment] = useState<NodeAlignment | null>(null);
+    const [isMiddlePanning, setIsMiddlePanning] = useState(false);
+    const [activeTool, setActiveTool] = useState<CanvasTool>("select");
+    const [canvasSettings, setCanvasSettings] = useState<CanvasSettings>({
+        snapToGrid: true,
+        gridVisible: true,
+    });
     const nodes = useDiagramStore((state) => state.document.nodes);
     const edges = useDiagramStore((state) => state.document.edges);
+    const canFitSelection = useDiagramStore((state) => state.selectedNodeIds.length > 0);
     const onNodesChange = useDiagramStore((state) => state.onNodesChange);
     const onEdgesChange = useDiagramStore((state) => state.onEdgesChange);
     const connect = useDiagramStore((state) => state.connect);
@@ -55,9 +64,24 @@ export function DiagramCanvas() {
     const addComponentNode = useDiagramStore((state) => state.addComponentNode);
     const marqueeStart = useRef<{ x: number; y: number } | null>(null);
     const storeApi = useDiagramStoreApi();
-    const { screenToFlowPosition, fitView } = useReactFlow();
+    const { screenToFlowPosition, fitView, zoomIn, zoomOut } = useReactFlow();
     const layoutRun = useDiagramStore((state) => state.layoutRun);
     const lastLayoutRun = useRef(layoutRun);
+
+    useEffect(() => {
+        if (!isMiddlePanning) return;
+
+        const finishMiddlePan = () => setIsMiddlePanning(false);
+        window.addEventListener("pointerup", finishMiddlePan);
+        window.addEventListener("pointercancel", finishMiddlePan);
+        window.addEventListener("blur", finishMiddlePan);
+
+        return () => {
+            window.removeEventListener("pointerup", finishMiddlePan);
+            window.removeEventListener("pointercancel", finishMiddlePan);
+            window.removeEventListener("blur", finishMiddlePan);
+        };
+    }, [isMiddlePanning]);
 
     // After an auto layout the result may extend past the screen: bring all of it into view.
     useEffect(() => {
@@ -167,13 +191,31 @@ export function DiagramCanvas() {
         addComponentNode(item.createData(), { x: position.x - 112, y: position.y - 36 });
     }
 
+    function fitCanvasSelection() {
+        const selectedNodeIds = storeApi.getState().selectedNodeIds;
+        if (selectedNodeIds.length === 0) return;
+        void fitView({
+            nodes: selectedNodeIds.map((id) => ({ id })),
+            padding: 0.3,
+            maxZoom: 1.25,
+            duration: 250,
+        });
+    }
+
     return (
         <ContextMenu>
             <ContextMenuTrigger
                 render={
                     <div
                         ref={canvasRef}
-                        className="relative h-full min-w-0 flex-1 bg-muted/15"
+                        className={cn(
+                            "relative h-full min-w-0 flex-1 bg-muted/15",
+                            isMiddlePanning && "arko-canvas-middle-panning",
+                            activeTool === "hand" && "arko-canvas-hand-tool",
+                        )}
+                        onPointerDownCapture={(event) => {
+                            if (event.button === 1) setIsMiddlePanning(true);
+                        }}
                         onDragOver={(event) => {
                             event.preventDefault();
                             event.dataTransfer.dropEffect = "copy";
@@ -207,12 +249,14 @@ export function DiagramCanvas() {
                     onSelectionEnd={handleSelectionEnd}
                     connectionMode={ConnectionMode.Loose}
                     selectionMode={SelectionMode.Partial}
-                    selectionOnDrag
-                    panOnDrag={[1]}
+                    selectionOnDrag={activeTool === "select"}
+                    panOnDrag={activeTool === "hand" ? [0, 1] : [1]}
                     panActivationKeyCode={null}
+                    nodesDraggable={activeTool === "select"}
+                    elementsSelectable={activeTool === "select"}
                     multiSelectionKeyCode="Shift"
                     deleteKeyCode={null}
-                    snapToGrid
+                    snapToGrid={canvasSettings.snapToGrid}
                     snapGrid={[16, 16]}
                     fitView
                     defaultViewport={viewport}
@@ -223,14 +267,29 @@ export function DiagramCanvas() {
                     proOptions={proOptions}
                     className="arko-canvas"
                 >
-                    <Background
-                        variant={BackgroundVariant.Dots}
-                        gap={20}
-                        size={1.8}
-                        color="color-mix(in oklch, var(--muted-foreground) 22%, transparent)"
-                    />
+                    {canvasSettings.gridVisible ? (
+                        <Background
+                            variant={BackgroundVariant.Dots}
+                            gap={20}
+                            size={1.8}
+                            color="color-mix(in oklch, var(--muted-foreground) 22%, transparent)"
+                        />
+                    ) : null}
                     {alignment ? <AlignmentGuides alignment={alignment} zoom={zoom} /> : null}
                 </ReactFlow>
+                <CanvasToolbar
+                    activeTool={activeTool}
+                    canFitSelection={canFitSelection}
+                    onToolChange={setActiveTool}
+                    onZoomIn={() => void zoomIn({ duration: 150 })}
+                    onZoomOut={() => void zoomOut({ duration: 150 })}
+                    onFitSelection={fitCanvasSelection}
+                    onFitView={() => void fitView({ padding: 0.25, maxZoom: 1, duration: 250 })}
+                    settings={canvasSettings}
+                    onSettingChange={(setting, enabled) =>
+                        setCanvasSettings((current) => ({ ...current, [setting]: enabled }))
+                    }
+                />
                 {nodes.length === 0 ? (
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
                         <div className="max-w-64 text-center">
