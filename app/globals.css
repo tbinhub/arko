@@ -413,6 +413,25 @@ body {
             url("/arko-cursor.svg") 4 4,
             auto !important;
     }
+
+    .arko-app-cursor .arko-canvas-middle-panning,
+    .arko-app-cursor .arko-canvas-middle-panning *,
+    .arko-app-cursor .arko-canvas-middle-panning .react-flow__pane::before,
+    .arko-app-cursor .arko-canvas-middle-panning .react-flow__pane.draggable::before,
+    .arko-app-cursor .arko-canvas-middle-panning .react-flow__pane.dragging::before,
+    .arko-app-cursor .arko-canvas-middle-panning .react-flow__pane.selection::before {
+        cursor:
+            url("/arko-hand-cursor.svg") 12 13,
+            grabbing !important;
+    }
+
+    .arko-app-cursor .arko-canvas-hand-tool .react-flow,
+    .arko-app-cursor .arko-canvas-hand-tool .react-flow *,
+    .arko-app-cursor .arko-canvas-hand-tool .react-flow__pane::before {
+        cursor:
+            url("/arko-hand-cursor.svg") 12 13,
+            grab !important;
+    }
 }
 
 /* React Flow ships a default border/background for the built-in "group" node type; our GroupNode draws its own. */
