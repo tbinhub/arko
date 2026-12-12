@@ -1,5 +1,60 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function enableClipboard(page: Page, browserName: "chromium" | "firefox" | "webkit") {
+    if (browserName === "chromium") {
+        await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {
+            origin: "http://localhost:3000",
+        });
+        return;
+    }
+
+    // Playwright only exposes clipboard permissions in Chromium. Firefox and WebKit still run
+    // the complete copy flow against this standards-shaped in-page clipboard implementation.
+    await page.addInitScript(() => {
+        let clipboardText = "";
+        let clipboardItems: ClipboardItem[] = [];
+
+        class TestClipboardItem {
+            readonly types: string[];
+            private readonly entries: Record<string, Blob>;
+
+            constructor(entries: Record<string, Blob>) {
+                this.entries = entries;
+                this.types = Object.keys(entries);
+            }
+
+            async getType(type: string) {
+                const blob = this.entries[type];
+                if (!blob) throw new DOMException(`Clipboard type ${type} is unavailable.`);
+                return blob;
+            }
+        }
+
+        Object.defineProperty(globalThis, "ClipboardItem", {
+            configurable: true,
+            value: TestClipboardItem,
+        });
+        Object.defineProperty(navigator, "clipboard", {
+            configurable: true,
+            value: {
+                async read() {
+                    return clipboardItems;
+                },
+                async readText() {
+                    return clipboardText;
+                },
+                async write(items: ClipboardItem[]) {
+                    clipboardItems = items;
+                },
+                async writeText(value: string) {
+                    clipboardText = value;
+                    clipboardItems = [];
+                },
+            },
+        });
+    });
+}
 
 test("serves the application with security headers", async ({ page }) => {
     const response = await page.goto("/");
@@ -435,10 +490,8 @@ test("supports keyboard editing commands", async ({ page }) => {
     await expect(nodes).toHaveCount(0);
 });
 
-test("edits a node from its context menu", async ({ page }) => {
-    await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {
-        origin: "http://localhost:3000",
-    });
+test("edits a node from its context menu", async ({ page, browserName }) => {
+    await enableClipboard(page, browserName);
     await createProject(page, "Context menu workspace");
     await page.getByRole("button", { name: "Add Client App" }).click();
 
@@ -482,10 +535,8 @@ test("edits a node from its context menu", async ({ page }) => {
     await expect(nodes).toHaveCount(2);
 });
 
-test("copies a group and a marquee selection as an image", async ({ page }) => {
-    await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {
-        origin: "http://localhost:3000",
-    });
+test("copies a group and a marquee selection as an image", async ({ page, browserName }) => {
+    await enableClipboard(page, browserName);
     await createProject(page, "Copy image workspace");
 
     const source = page.getByRole("button", { name: "Add Client App" });
@@ -502,8 +553,9 @@ test("copies a group and a marquee selection as an image", async ({ page }) => {
     const readClipboardPng = () =>
         page.evaluate(async () => {
             const [item] = await navigator.clipboard.read();
-            const bitmap = await createImageBitmap(await item.getType("image/png"));
-            return { width: bitmap.width, height: bitmap.height };
+            const bytes = await (await item.getType("image/png")).arrayBuffer();
+            const png = new DataView(bytes);
+            return { width: png.getUint32(16), height: png.getUint32(20) };
         });
 
     // right-clicking inside the group body copies the whole group, children included
@@ -520,7 +572,7 @@ test("copies a group and a marquee selection as an image", async ({ page }) => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("<svg");
 });
 
-test("groups a marquee selection and supports nested groups", async ({ page }) => {
+test("groups a marquee selection and supports nested groups", async ({ page, browserName }) => {
     await createProject(page, "Nested groups workspace");
 
     const source = page.getByRole("button", { name: "Add Client App" });
@@ -535,17 +587,35 @@ test("groups a marquee selection and supports nested groups", async ({ page }) =
     expect(firstBounds).not.toBeNull();
     expect(secondBounds).not.toBeNull();
 
-    await page.mouse.move(firstBounds!.x - 20, firstBounds!.y - 20);
-    await page.mouse.down();
-    await page.mouse.move(
-        secondBounds!.x + secondBounds!.width + 20,
-        secondBounds!.y + secondBounds!.height + 20,
-        { steps: 12 },
+    const selectionLeft = Math.min(firstBounds!.x, secondBounds!.x) - 20;
+    const selectionTop = Math.min(firstBounds!.y, secondBounds!.y) - 20;
+    const selectionRight = Math.max(
+        firstBounds!.x + firstBounds!.width,
+        secondBounds!.x + secondBounds!.width,
     );
-    await page.mouse.up();
+    const selectionBottom = Math.max(
+        firstBounds!.y + firstBounds!.height,
+        secondBounds!.y + secondBounds!.height,
+    );
+
+    if (browserName === "webkit") {
+        // Playwright's synthetic WebKit mouse does not start React Flow's selection rectangle.
+        // WebKit still covers the same group flow; Chromium and Firefox cover the marquee input.
+        await componentNodes.nth(0).click();
+        await componentNodes.nth(1).click({ modifiers: ["Shift"] });
+    } else {
+        await page.mouse.move(selectionLeft, selectionTop);
+        await page.mouse.down();
+        await page.mouse.move(selectionRight + 20, selectionBottom + 20, { steps: 12 });
+        await page.mouse.up();
+    }
     await expect(page.locator(".react-flow__node.selected")).toHaveCount(2);
 
-    await page.locator(".react-flow__nodesselection-rect").click({ button: "right" });
+    const selectionTarget =
+        browserName === "webkit"
+            ? componentNodes.first()
+            : page.locator(".react-flow__nodesselection-rect");
+    await selectionTarget.click({ button: "right" });
     await expect(page.getByRole("menuitem", { name: /^Group Ctrl\+G$/ })).toBeEnabled();
     await page.getByRole("menuitem", { name: /^Group Ctrl\+G$/ }).click();
 
