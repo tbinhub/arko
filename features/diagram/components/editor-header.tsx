@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Download, LayoutGrid, Redo2, Undo2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/brand-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -145,6 +146,7 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
                         {layoutsSelection ? "Auto layout selection" : "Auto layout"}
                     </TooltipContent>
                 </Tooltip>
+                <ThemeToggle />
                 <input
                     ref={fileInput}
                     type="file"
