@@ -34,7 +34,6 @@ import {
     IconPrompt,
     IconRelationManyToMany,
     IconRepeat,
-    IconRobot,
     IconRoute,
     IconRoute2,
     IconScanEye,
@@ -52,14 +51,15 @@ import {
     IconUsersGroup,
     IconVectorBezier2,
     IconVectorSpline,
+    IconWand,
     IconWorldCog,
 } from "@tabler/icons-react";
 import type { ComponentIcon } from "./component-icon-renderer";
 
 export const tablerIconRegistry = {
-    "tabler:ai-agent": IconRobot,
+    "tabler:ai-agent": IconBrain,
     "tabler:multi-agent": IconTopologyStar3,
-    "tabler:language-model": IconBrain,
+    "tabler:language-model": IconSparkles,
     "tabler:model-gateway": IconApiApp,
     "tabler:prompt-template": IconPrompt,
     "tabler:chat-agent": IconMessageChatbot,
@@ -77,7 +77,7 @@ export const tablerIconRegistry = {
     "tabler:agent-memory": IconDatabaseCog,
     "tabler:inference-endpoint": IconCpu2,
     "tabler:fine-tuning": IconAdjustmentsCog,
-    "tabler:ai-workflow": IconSparkles,
+    "tabler:ai-workflow": IconWand,
     "tabler:speech-model": IconMicrophone2,
     "tabler:vision-model": IconPhotoScan,
     "tabler:multimodal-model": IconLayersIntersect2,
