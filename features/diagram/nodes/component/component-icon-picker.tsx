@@ -1,28 +1,77 @@
 "use client";
 
-import { createElement, useState } from "react";
-import { ChevronsUpDown } from "lucide-react";
+import { createElement, useMemo, useState } from "react";
+import { ChevronsUpDown, Search } from "lucide-react";
+import {
+    Accordion,
+    AccordionContent,
+    AccordionItem,
+    AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import {
-    Command,
-    CommandEmpty,
-    CommandGroup,
-    CommandInput,
-    CommandItem,
-    CommandList,
-} from "@/components/ui/command";
+import { Input } from "@/components/ui/input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "cn";
 import {
-    componentIconNames,
+    componentIconGroups,
     getComponentIcon,
+    getComponentIconLabel,
+    isBrandedComponentIconName,
     type ComponentIconName,
 } from "./component-node-icons";
 
-function iconLabel(name: string) {
-    return name
-        .split("-")
-        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-        .join(" ");
+// Same sections, titles and order as the node library panel.
+const pickerSections = [
+    { id: "service", label: "System", sourceIds: ["lucide", "tabler"] },
+    { id: "aws", label: "AWS", sourceIds: ["aws"] },
+    { id: "gcp", label: "Google Cloud", sourceIds: ["gcp"] },
+    { id: "azure", label: "Azure", sourceIds: ["azure"] },
+    { id: "k8s", label: "Kubernetes", sourceIds: ["k8s"] },
+    { id: "devops", label: "DevOps", sourceIds: ["ops-tools", "dev"] },
+    { id: "agent", label: "Agent", sourceIds: ["ai-tools"] },
+    { id: "storage", label: "Storage", sourceIds: ["data-tools"] },
+].map(({ sourceIds, ...section }) => ({
+    ...section,
+    names: sourceIds.flatMap(
+        (sourceId) => componentIconGroups.find((group) => group.id === sourceId)?.names ?? [],
+    ),
+}));
+
+function IconCell({
+    name,
+    selected,
+    onSelect,
+}: {
+    name: ComponentIconName;
+    selected: boolean;
+    onSelect: (name: ComponentIconName) => void;
+}) {
+    const label = getComponentIconLabel(name);
+
+    return (
+        <Tooltip>
+            <TooltipTrigger
+                render={
+                    <button
+                        type="button"
+                        aria-label={label}
+                        aria-pressed={selected}
+                        onClick={() => onSelect(name)}
+                        className={cn(
+                            "flex aspect-square items-center justify-center rounded-lg border bg-background text-foreground shadow-xs transition-[border-color,box-shadow,background-color] duration-150 hover:border-foreground/20 hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none",
+                            selected && "border-primary bg-accent ring-2 ring-primary/30",
+                        )}
+                    />
+                }
+            >
+                {createElement(getComponentIcon(name), {
+                    className: isBrandedComponentIconName(name) ? "size-6" : "size-5",
+                })}
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
+    );
 }
 
 export function ComponentIconPicker({
@@ -33,10 +82,44 @@ export function ComponentIconPicker({
     onValueChange: (value: ComponentIconName) => void;
 }) {
     const [open, setOpen] = useState(false);
+    const [query, setQuery] = useState("");
+    const [openGroups, setOpenGroups] = useState<string[]>([]);
     const SelectedIcon = getComponentIcon(value);
 
+    const sections = useMemo(() => {
+        const normalized = query.trim().toLowerCase();
+
+        return pickerSections
+            .map((group) => ({
+                ...group,
+                names: group.names.filter(
+                    (name) =>
+                        !normalized ||
+                        `${name} ${getComponentIconLabel(name)}`.toLowerCase().includes(normalized),
+                ),
+            }))
+            .filter((group) => group.names.length > 0);
+    }, [query]);
+    const searching = query.trim().length > 0;
+    const selectedGroupId = pickerSections.find((group) => group.names.includes(value))?.id;
+    const visibleOpenGroups = searching ? sections.map((group) => group.id) : openGroups;
+
+    function selectIcon(name: ComponentIconName) {
+        onValueChange(name);
+        setOpen(false);
+    }
+
     return (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover
+            open={open}
+            onOpenChange={(next) => {
+                setOpen(next);
+                if (next) setOpenGroups(selectedGroupId ? [selectedGroupId] : []);
+                if (!next) {
+                    setQuery("");
+                }
+            }}
+        >
             <PopoverTrigger
                 render={
                     <Button
@@ -47,36 +130,65 @@ export function ComponentIconPicker({
                     />
                 }
             >
-                {createElement(SelectedIcon)}
-                <span className="flex-1 text-left">{iconLabel(value)}</span>
+                {createElement(SelectedIcon, {
+                    className: isBrandedComponentIconName(value) ? "size-4.5" : "size-4",
+                })}
+                <span className="flex-1 truncate text-left">{getComponentIconLabel(value)}</span>
                 <ChevronsUpDown className="text-muted-foreground" />
             </PopoverTrigger>
-            <PopoverContent side="left" sideOffset={12} align="start" className="w-80 p-0">
-                <Command>
-                    <CommandInput placeholder="Search icons…" />
-                    <CommandList>
-                        <CommandEmpty>No icons found.</CommandEmpty>
-                        <CommandGroup heading="Lucide icons">
-                            {componentIconNames.map((name) => {
-                                const Icon = getComponentIcon(name);
-                                return (
-                                    <CommandItem
-                                        key={name}
-                                        value={`${name} ${iconLabel(name)}`}
-                                        checked={name === value}
-                                        onSelect={() => {
-                                            onValueChange(name);
-                                            setOpen(false);
-                                        }}
-                                    >
-                                        <Icon />
-                                        {iconLabel(name)}
-                                    </CommandItem>
-                                );
-                            })}
-                        </CommandGroup>
-                    </CommandList>
-                </Command>
+            <PopoverContent
+                side="left"
+                sideOffset={12}
+                align="start"
+                className="flex h-[min(34rem,80vh)] w-[22rem] flex-col gap-3 p-4"
+            >
+                <div>
+                    <p className="text-sm font-semibold">Select an icon</p>
+                    <p className="text-xs text-muted-foreground">Choose an icon for this node</p>
+                </div>
+                <div className="relative">
+                    <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                        value={query}
+                        aria-label="Search icons"
+                        placeholder="Search…"
+                        className="pl-8 text-sm"
+                        onChange={(event) => setQuery(event.currentTarget.value)}
+                    />
+                </div>
+                <div className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
+                    {sections.length ? (
+                        <Accordion
+                            value={visibleOpenGroups}
+                            onValueChange={(next) => {
+                                if (!searching) setOpenGroups(next);
+                            }}
+                            multiple
+                        >
+                            {sections.map((group) => (
+                                <AccordionItem key={group.id} value={group.id} className="border-0">
+                                    <AccordionTrigger className="px-1 py-2.5 text-xs font-semibold tracking-wide uppercase hover:no-underline">
+                                        {group.label}
+                                    </AccordionTrigger>
+                                    <AccordionContent className="grid grid-cols-6 gap-1.5 px-0.5 pb-3">
+                                        {group.names.map((name) => (
+                                            <IconCell
+                                                key={name}
+                                                name={name}
+                                                selected={name === value}
+                                                onSelect={selectIcon}
+                                            />
+                                        ))}
+                                    </AccordionContent>
+                                </AccordionItem>
+                            ))}
+                        </Accordion>
+                    ) : (
+                        <p className="py-8 text-center text-sm text-muted-foreground">
+                            No icons found.
+                        </p>
+                    )}
+                </div>
             </PopoverContent>
         </Popover>
     );
