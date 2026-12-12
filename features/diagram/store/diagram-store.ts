@@ -13,7 +13,13 @@ import {
     createComponentNode,
     normalizeComponentNodeData,
 } from "@/features/diagram/nodes/component/component-node.factory";
-import { autoLayoutBest, getAutoLayoutScope } from "@/features/diagram/model/auto-layout";
+import {
+    autoLayoutBest,
+    countEdgeCrossings,
+    getAutoLayoutScope,
+    type AutoLayoutDirection,
+    type AutoLayoutSpacing,
+} from "@/features/diagram/model/auto-layout";
 import {
     getMinimumComponentNodeDimensions,
     getRecommendedComponentNodeDimensions,
@@ -76,7 +82,10 @@ type DiagramEditorState = {
     updateComponentNode: (nodeId: string, data: ComponentNodeData) => void;
     updateSelectedComponentAppearance: (patch: Partial<ComponentNodeAppearance>) => void;
     alignSelectedComponents: (alignment: ComponentNodeAlignment) => void;
-    autoLayout: () => void;
+    autoLayout: (options?: {
+        direction?: AutoLayoutDirection | "auto";
+        spacing?: AutoLayoutSpacing;
+    }) => { before: number; after: number } | null;
     setComponentNodeLayout: (nodeId: string, layout: ComponentNodeLayout) => void;
     fitComponentNode: (nodeId: string) => void;
     moveComponentNodeLayer: (nodeId: string, move: ComponentNodeLayerMove) => void;
@@ -569,22 +578,26 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             }));
         },
 
-        autoLayout: () => {
+        autoLayout: (options) => {
             const { document, selectedNodeIds } = get();
-            if (document.nodes.length < 2) return;
+            if (document.nodes.length < 2) return null;
 
             // With two or more items selected only that area is arranged; otherwise everything.
             const scope = getAutoLayoutScope(document.nodes, selectedNodeIds);
+            const result = autoLayoutBest(document.nodes, document.edges, scope, options);
+            const report = {
+                before: countEdgeCrossings(document.nodes, document.edges),
+                after: countEdgeCrossings(result.nodes, result.edges),
+            };
             get().beginTransaction();
             set((state) => ({
-                document: withGraph(
-                    state.document,
-                    autoLayoutBest(state.document.nodes, state.document.edges, scope),
-                ),
+                document: withGraph(state.document, result),
                 revision: state.revision + 1,
                 layoutRun: state.layoutRun + 1,
                 layoutScope: scope ? [...scope] : null,
             }));
+
+            return report;
         },
 
         setComponentNodeLayout: (nodeId, layout) => {

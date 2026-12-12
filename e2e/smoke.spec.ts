@@ -1384,3 +1384,33 @@ test("picks a node icon from the icon grid", async ({ page }) => {
         "Amazon EC2",
     );
 });
+
+test("chooses the auto layout direction from the options menu", async ({ page }) => {
+    await page.setViewportSize({ width: 1900, height: 1000 });
+    await createProject(page, "Directed workspace");
+    const source = page.getByRole("button", { name: "Add Client App" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 160, y: 220 } });
+    await source.dragTo(canvas, { targetPosition: { x: 520, y: 520 } });
+
+    const nodes = page.locator(".react-flow__node");
+    await page.locator(".react-flow__pane").click({ position: { x: 420, y: 760 } });
+    await nodes.nth(0).hover();
+    const from = (await nodes.nth(0).locator('[data-handleid="right"]').boundingBox())!;
+    const to = (await nodes.nth(1).locator('[data-handleid="left"]').boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+    await page.mouse.up();
+    await expect(page.locator(".react-flow__edge")).toHaveCount(1);
+
+    await page.getByRole("button", { name: "Layout options" }).click();
+    await page.getByRole("button", { name: "Vertical", exact: true }).click();
+    await page.getByRole("button", { name: "Auto layout", exact: true }).click();
+    await expect(page.getByText(/Layout applied/)).toBeVisible();
+    await page.waitForTimeout(600);
+    const a = (await nodes.nth(0).boundingBox())!;
+    const b = (await nodes.nth(1).boundingBox())!;
+    expect(Math.abs(a.x - b.x)).toBeLessThanOrEqual(1);
+    expect(b.y).toBeGreaterThan(a.y + a.height + 20);
+});
