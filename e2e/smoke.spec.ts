@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 test("serves the application with security headers", async ({ page }) => {
@@ -79,7 +80,7 @@ test("creates a project and opens the empty React Flow canvas", async ({ page })
     await expect(page.locator(".react-flow__minimap")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "React Flow attribution" })).toHaveCount(0);
 
-    const exportButton = page.getByRole("button", { name: "Export" });
+    const exportButton = page.getByRole("button", { name: "Export", exact: true });
     await expect(exportButton).toBeVisible();
     await exportButton.click();
     await expect(page.getByRole("menu")).toHaveCount(0);
@@ -1095,7 +1096,10 @@ test("exports a diagram to a .arko file and imports it back", async ({ page }) =
 
     const [download] = await Promise.all([
         page.waitForEvent("download"),
-        page.getByRole("button", { name: "Export" }).click(),
+        (async () => {
+            await page.getByRole("button", { name: "Export", exact: true }).click();
+            await page.getByRole("button", { name: /^Arko file/ }).click();
+        })(),
     ]);
     expect(download.suggestedFilename()).toBe("workflow_diagram.arko");
     const path = await download.path();
@@ -1413,4 +1417,31 @@ test("chooses the auto layout direction from the options menu", async ({ page })
     const b = (await nodes.nth(1).boundingBox())!;
     expect(Math.abs(a.x - b.x)).toBeLessThanOrEqual(1);
     expect(b.y).toBeGreaterThan(a.y + a.height + 20);
+});
+
+test("exports the diagram as PNG, SVG and PDF", async ({ page }) => {
+    await createProject(page, "Image export workspace");
+    const source = page.getByRole("button", { name: "Add Client App" });
+    const canvas = page.locator(".react-flow");
+    await source.dragTo(canvas, { targetPosition: { x: 160, y: 280 } });
+    await source.dragTo(canvas, { targetPosition: { x: 440, y: 280 } });
+    await expect(page.locator(".react-flow__node")).toHaveCount(2);
+
+    for (const [label, extension, signature] of [
+        ["PNG image", "png", "\x89PNG"],
+        ["SVG vector", "svg", "<svg"],
+        ["PDF document", "pdf", "%PDF-1.4"],
+    ] as const) {
+        const [download] = await Promise.all([
+            page.waitForEvent("download"),
+            (async () => {
+                await page.getByRole("button", { name: "Export", exact: true }).click();
+                await page.getByRole("button", { name: new RegExp(`^${label}`) }).click();
+            })(),
+        ]);
+        expect(download.suggestedFilename()).toBe(`workflow_diagram.${extension}`);
+        const content = (await readFile((await download.path())!)).toString("latin1");
+        expect(content.startsWith(signature)).toBe(true);
+        if (extension === "pdf") expect(content).toContain("/DCTDecode");
+    }
 });

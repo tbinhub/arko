@@ -4,7 +4,18 @@ import { useRef, useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Download, LayoutGrid, Redo2, Undo2, Upload } from "lucide-react";
+import {
+    BookOpen,
+    ChevronDown,
+    Download,
+    Image as ImageIcon,
+    LayoutGrid,
+    Package,
+    Redo2,
+    Spline,
+    Undo2,
+    Upload,
+} from "lucide-react";
 import { toast } from "sonner";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -27,6 +38,10 @@ import {
     type AutoLayoutDirection,
     type AutoLayoutSpacing,
 } from "@/features/diagram/model/auto-layout";
+import {
+    exportDiagramImage,
+    type DiagramImageFormat,
+} from "@/features/diagram/model/export-diagram-image";
 import { importDiagram } from "@/features/projects/lib/project-repository";
 import { DiagramSwitcher } from "@/features/projects/components/diagram-switcher";
 
@@ -40,6 +55,33 @@ const spacingOptions: { value: AutoLayoutSpacing; label: string }[] = [
     { value: "normal", label: "Normal" },
     { value: "spacious", label: "Spacious" },
 ];
+
+function ExportOption({
+    icon: Icon,
+    label,
+    hint,
+    disabled,
+    onClick,
+}: {
+    icon: typeof Download;
+    label: string;
+    hint: string;
+    disabled?: boolean;
+    onClick: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            disabled={disabled}
+            onClick={onClick}
+            className="flex h-9 items-center gap-2.5 rounded-md px-2 text-left text-sm transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+        >
+            <Icon className="size-4 text-muted-foreground" />
+            <span className="flex-1">{label}</span>
+            <span className="text-xs text-muted-foreground">{hint}</span>
+        </button>
+    );
+}
 
 function LayoutOptionRow<T extends string>({
     label,
@@ -115,6 +157,24 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
         }
     }
 
+    const [exporting, setExporting] = useState(false);
+    const [exportOpen, setExportOpen] = useState(false);
+    const hasNodes = useDiagramStore((state) => state.document.nodes.length > 0);
+
+    async function exportImage(format: DiagramImageFormat) {
+        const document = store.getState().document;
+        setExporting(true);
+        try {
+            await exportDiagramImage(document, format, toSnakeCase(document.title) || "diagram");
+            toast.success(`Exported as ${format.toUpperCase()}.`);
+            setExportOpen(false);
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "The export failed.");
+        } finally {
+            setExporting(false);
+        }
+    }
+
     function exportDiagram() {
         const document = store.getState().document;
         const name = toSnakeCase(document.title) || "diagram";
@@ -127,6 +187,7 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
         link.click();
         URL.revokeObjectURL(url);
         toast.success("Diagram exported.");
+        setExportOpen(false);
     }
 
     async function importFile(file: File) {
@@ -262,15 +323,49 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
                     <Upload className="size-4.5" />
                     Import
                 </Button>
-                <Button
-                    variant="outline"
-                    size="default"
-                    className="hidden sm:inline-flex"
-                    onClick={exportDiagram}
-                >
-                    <Download className="size-4.5" />
-                    Export
-                </Button>
+                <Popover open={exportOpen} onOpenChange={setExportOpen}>
+                    <PopoverTrigger
+                        render={
+                            <Button
+                                variant="outline"
+                                size="default"
+                                className="hidden sm:inline-flex"
+                            />
+                        }
+                    >
+                        <Download className="size-4.5" />
+                        Export
+                    </PopoverTrigger>
+                    <PopoverContent align="end" className="w-56 gap-0.5 p-1.5">
+                        <ExportOption
+                            icon={Package}
+                            label="Arko file"
+                            hint=".arko"
+                            onClick={exportDiagram}
+                        />
+                        <ExportOption
+                            icon={ImageIcon}
+                            label="PNG image"
+                            hint=".png"
+                            disabled={!hasNodes || exporting}
+                            onClick={() => void exportImage("png")}
+                        />
+                        <ExportOption
+                            icon={Spline}
+                            label="SVG vector"
+                            hint=".svg"
+                            disabled={!hasNodes || exporting}
+                            onClick={() => void exportImage("svg")}
+                        />
+                        <ExportOption
+                            icon={BookOpen}
+                            label="PDF document"
+                            hint=".pdf"
+                            disabled={!hasNodes || exporting}
+                            onClick={() => void exportImage("pdf")}
+                        />
+                    </PopoverContent>
+                </Popover>
                 <Link href="/projects" className={buttonVariants({ size: "default" })}>
                     Done
                 </Link>
