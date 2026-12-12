@@ -85,6 +85,94 @@ test("creates a project and opens the empty React Flow canvas", async ({ page })
     await expect(page.getByRole("menu")).toHaveCount(0);
 });
 
+test("adds AWS, Google Cloud, and Kubernetes services from the node library", async ({ page }) => {
+    await createProject(page, "Cloud architecture workspace");
+
+    const searchNodes = page.getByRole("textbox", { name: "Search nodes" });
+    await searchNodes.fill("EC2");
+    const addEc2 = page.getByRole("button", { name: "Add EC2" });
+    await expect(addEc2.locator("svg")).toHaveCSS("width", "24px");
+    await addEc2.click();
+
+    await searchNodes.fill("Cloud Run");
+    const addCloudRun = page.getByRole("button", { name: "Add Cloud Run" });
+    await expect(addCloudRun.locator("svg")).toHaveCSS("width", "24px");
+    await addCloudRun.click();
+
+    await searchNodes.fill("Deployment");
+    const addDeployment = page.getByRole("button", { name: "Add Deployment" });
+    await expect(addDeployment.locator("svg")).toHaveCSS("width", "24px");
+    await addDeployment.click();
+
+    const ec2Node = page.locator(".react-flow__node-component").filter({ hasText: "EC2" });
+    const cloudRunNode = page
+        .locator(".react-flow__node-component")
+        .filter({ hasText: "Cloud Run" });
+    const deploymentNode = page
+        .locator(".react-flow__node-component")
+        .filter({ hasText: "Deployment" });
+    await expect(ec2Node).toBeVisible();
+    await expect(cloudRunNode).toBeVisible();
+    await expect(deploymentNode).toBeVisible();
+    const ec2Icon = ec2Node.locator('[data-slot="component-node-icon"] svg');
+    const cloudRunIcon = cloudRunNode.locator('[data-slot="component-node-icon"] svg');
+    const deploymentIcon = deploymentNode.locator('[data-slot="component-node-icon"] svg');
+    await expect(ec2Icon).toHaveCSS("width", "40px");
+    await expect(cloudRunIcon).toHaveCSS("width", "40px");
+    await expect(deploymentIcon).toHaveCSS("width", "40px");
+
+    const ec2Fills = await ec2Icon
+        .locator("path, rect")
+        .evaluateAll((elements) => elements.map((element) => getComputedStyle(element).fill));
+    const cloudRunFills = await cloudRunIcon
+        .locator("path")
+        .evaluateAll((elements) => elements.map((element) => getComputedStyle(element).fill));
+    const deploymentFills = await deploymentIcon
+        .locator("path")
+        .evaluateAll((elements) => elements.map((element) => getComputedStyle(element).fill));
+    expect(ec2Fills).toContain("rgb(237, 113, 0)");
+    expect(cloudRunFills).toContain("rgb(66, 133, 244)");
+    expect(cloudRunFills).toContain("rgb(174, 203, 250)");
+    expect(deploymentFills).toContain("rgb(50, 108, 229)");
+
+    const iconSettings = page.getByRole("region", { name: "Icon" });
+    await ec2Node.dispatchEvent("click");
+    await expect(iconSettings.getByText("Color", { exact: true })).toHaveCount(0);
+    await expect(iconSettings.getByText("Background", { exact: true })).toHaveCount(0);
+    await expect(iconSettings.getByRole("switch", { name: "Use transparent" })).toHaveCount(0);
+
+    await cloudRunNode.dispatchEvent("click");
+    await expect(iconSettings.getByText("Color", { exact: true })).toHaveCount(0);
+    await expect(iconSettings.getByText("Background", { exact: true })).toHaveCount(0);
+    await expect(iconSettings.getByRole("switch", { name: "Use transparent" })).toHaveCount(0);
+
+    await deploymentNode.dispatchEvent("click");
+    await expect(iconSettings.getByText("Color", { exact: true })).toHaveCount(0);
+    await expect(iconSettings.getByText("Background", { exact: true })).toHaveCount(0);
+    await expect(iconSettings.getByRole("switch", { name: "Use transparent" })).toHaveCount(0);
+});
+
+test("adds configurable AI architecture nodes", async ({ page }) => {
+    await createProject(page, "AI architecture workspace");
+
+    await page.getByRole("textbox", { name: "Search nodes" }).fill("AI Agent");
+    const addAiAgent = page.getByRole("button", { name: "Add AI Agent" });
+    await expect(addAiAgent).toBeVisible();
+    await addAiAgent.click();
+
+    const aiAgentNode = page.locator(".react-flow__node-component").filter({ hasText: "AI Agent" });
+    await expect(aiAgentNode).toBeVisible();
+    await expect(aiAgentNode.locator('[data-slot="component-node-icon"] svg')).toHaveCSS(
+        "width",
+        "20px",
+    );
+
+    const iconSettings = page.getByRole("region", { name: "Icon" });
+    await expect(iconSettings.getByText("Color", { exact: true })).toBeVisible();
+    await expect(iconSettings.getByText("Background", { exact: true })).toBeVisible();
+    await expect(iconSettings.getByRole("switch", { name: "Use transparent" })).toBeVisible();
+});
+
 test("controls the editor side panels", async ({ page }) => {
     await createProject(page, "Panel controls");
 
@@ -106,9 +194,11 @@ test("controls the editor side panels", async ({ page }) => {
     await expect(page.getByText("Arko Library", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Hide configuration panel" }).click();
-    await expect(page.getByText("Configuration", { exact: true })).toBeHidden();
+    await expect(page.locator("span.text-foreground", { hasText: /^Configuration$/ })).toBeHidden();
     await page.getByRole("button", { name: "Show configuration panel" }).click();
-    await expect(page.getByText("Configuration", { exact: true })).toBeVisible();
+    await expect(
+        page.locator("span.text-foreground", { hasText: /^Configuration$/ }),
+    ).toBeVisible();
 
     await systemComponent.click();
     await expect(page.locator("#component-title")).toBeVisible();
@@ -1261,4 +1351,36 @@ test("keeps the editor usable on a mobile viewport", async ({ page }) => {
     await expect(page.locator(".react-flow")).toBeVisible();
     await expect(page.locator(".react-flow__node")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Add Client App" })).toHaveCount(0);
+});
+
+test("toggles between light and dark themes", async ({ page }) => {
+    await createProject(page, "Theme toggle");
+
+    const html = page.locator("html");
+    await page.getByRole("button", { name: "Toggle theme" }).click();
+    const first = await html.evaluate((element) => element.classList.contains("dark"));
+    await page.getByRole("button", { name: "Toggle theme" }).click();
+    const second = await html.evaluate((element) => element.classList.contains("dark"));
+
+    expect(second).toBe(!first);
+});
+
+test("picks a node icon from the icon grid", async ({ page }) => {
+    await createProject(page, "Icon grid");
+    await page.getByRole("button", { name: "Add Client App" }).click();
+
+    await page.getByRole("button", { name: "Choose component icon" }).click();
+    await expect(page.getByText("Select an icon", { exact: true })).toBeVisible();
+
+    await page.getByRole("textbox", { name: "Search icons" }).fill("openai");
+    await expect(page.getByRole("button", { name: "OpenAI", exact: true })).toBeVisible();
+    await page.getByRole("textbox", { name: "Search icons" }).fill("");
+
+    await page.getByRole("textbox", { name: "Search icons" }).fill("ec2");
+    await page.getByRole("button", { name: "Amazon EC2", exact: true }).click();
+
+    await expect(page.getByText("Select an icon", { exact: true })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Choose component icon" })).toContainText(
+        "Amazon EC2",
+    );
 });
