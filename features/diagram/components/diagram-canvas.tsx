@@ -8,6 +8,7 @@ import {
     ReactFlow,
     SelectionMode,
     useReactFlow,
+    useNodesInitialized,
     useViewport,
     type EdgeTypes,
     type OnNodeDrag,
@@ -83,6 +84,19 @@ export function DiagramCanvas() {
         };
     }, [isMiddlePanning]);
 
+    // Opening a diagram frames it. Waiting for measured nodes avoids fitting to a half-rendered
+    // canvas, which left larger diagrams (such as a template) partly off screen.
+    const nodesInitialized = useNodesInitialized();
+    const didInitialFit = useRef(false);
+    useEffect(() => {
+        if (!nodesInitialized || didInitialFit.current) return;
+        const frame = requestAnimationFrame(() => {
+            didInitialFit.current = true;
+            void fitView({ padding: "10%", maxZoom: 1 });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [nodesInitialized, fitView]);
+
     // After an auto layout the result may extend past the screen: bring all of it into view.
     useEffect(() => {
         if (layoutRun === lastLayoutRun.current) return;
@@ -90,7 +104,7 @@ export function DiagramCanvas() {
         const scope = storeApi.getState().layoutScope;
         const frame = requestAnimationFrame(() =>
             fitView({
-                padding: 0.2,
+                padding: "10%",
                 maxZoom: 1,
                 duration: 300,
                 nodes: scope ? scope.map((id) => ({ id })) : undefined,
@@ -196,7 +210,7 @@ export function DiagramCanvas() {
         if (selectedNodeIds.length === 0) return;
         void fitView({
             nodes: selectedNodeIds.map((id) => ({ id })),
-            padding: 0.3,
+            padding: "10%",
             maxZoom: 1.25,
             duration: 250,
         });
@@ -261,8 +275,8 @@ export function DiagramCanvas() {
                     fitView
                     defaultViewport={viewport}
                     onMoveEnd={(_, nextViewport) => setViewport(nextViewport)}
-                    fitViewOptions={{ padding: 0.25, maxZoom: 1 }}
-                    minZoom={0.2}
+                    fitViewOptions={{ padding: "10%", maxZoom: 1 }}
+                    minZoom={0.05}
                     maxZoom={2}
                     proOptions={proOptions}
                     className="arko-canvas"
@@ -284,7 +298,7 @@ export function DiagramCanvas() {
                     onZoomIn={() => void zoomIn({ duration: 150 })}
                     onZoomOut={() => void zoomOut({ duration: 150 })}
                     onFitSelection={fitCanvasSelection}
-                    onFitView={() => void fitView({ padding: 0.25, maxZoom: 1, duration: 250 })}
+                    onFitView={() => void fitView({ padding: "10%", maxZoom: 1, duration: 250 })}
                     settings={canvasSettings}
                     onSettingChange={(setting, enabled) =>
                         setCanvasSettings((current) => ({ ...current, [setting]: enabled }))
