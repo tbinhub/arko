@@ -68,6 +68,8 @@ export function DiagramCanvas() {
     const { screenToFlowPosition, fitView, zoomIn, zoomOut } = useReactFlow();
     const layoutRun = useDiagramStore((state) => state.layoutRun);
     const lastLayoutRun = useRef(layoutRun);
+    // While an auto layout settles, nodes glide to their new place instead of jumping.
+    const [layoutAnimating, setLayoutAnimating] = useState(false);
 
     useEffect(() => {
         if (!isMiddlePanning) return;
@@ -101,6 +103,8 @@ export function DiagramCanvas() {
     useEffect(() => {
         if (layoutRun === lastLayoutRun.current) return;
         lastLayoutRun.current = layoutRun;
+        setLayoutAnimating(true);
+        window.setTimeout(() => setLayoutAnimating(false), 380);
         const scope = storeApi.getState().layoutScope;
         const frame = requestAnimationFrame(() =>
             fitView({
@@ -279,7 +283,7 @@ export function DiagramCanvas() {
                     minZoom={0.05}
                     maxZoom={2}
                     proOptions={proOptions}
-                    className="arko-canvas"
+                    className={cn("arko-canvas", layoutAnimating && "arko-layout-animating")}
                 >
                     {canvasSettings.gridVisible ? (
                         <Background
