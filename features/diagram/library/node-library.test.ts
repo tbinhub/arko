@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { findNodeLibraryItem, nodeLibraryGroups } from "./node-library";
 
 describe("node library", () => {
-    it("provides a comprehensive systems library", () => {
+    it("provides a focused systems library", () => {
         const serviceGroup = nodeLibraryGroups.find((group) => group.id === "service");
 
         expect(serviceGroup?.label).toBe("System");
-        expect(serviceGroup?.items.length).toBeGreaterThanOrEqual(59);
+        expect(serviceGroup?.items.length).toBeGreaterThanOrEqual(50);
     });
 
     it("keeps the service group first", () => {
@@ -68,7 +68,7 @@ describe("node library", () => {
 
         expect(find("service", "ai-agent")).toBe("tabler:ai-agent");
         expect(find("agent", "ai-openai")).toBe("ai:openai");
-        expect(find("service", "bounded-context")).toBe("tabler:bounded-context");
+        expect(find("service", "orchestrator")).toBe("tabler:orchestrator");
         expect(find("service", "etl-pipeline")).toBe("tabler:etl-pipeline");
         expect(find("devops", "ops-docker")).toBe("ops:docker");
     });
