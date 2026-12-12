@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { cn } from "cn";
+import { isBrandedComponentIconName } from "./component-node-icons";
 import type { ComponentNodeData } from "./component-node.types";
 
 const presetClasses = {
@@ -58,6 +59,12 @@ const iconGlyphSizeClasses = {
     lg: "size-6",
 } as const;
 
+const brandedIconGlyphSizeClasses = {
+    sm: "size-8",
+    md: "size-10",
+    lg: "size-12",
+} as const;
+
 const textWeightClasses = {
     normal: "font-normal",
     medium: "font-medium",
@@ -69,6 +76,7 @@ export function getComponentNodeAppearance(data: ComponentNodeData) {
     const { appearance } = data;
     const preset = presetClasses[appearance.preset];
     const frameless = data.shape === "none";
+    const brandedIcon = isBrandedComponentIconName(data.icon);
 
     const surfaceClassName = cn(
         !frameless && preset.surface,
@@ -90,12 +98,15 @@ export function getComponentNodeAppearance(data: ComponentNodeData) {
           };
 
     const iconClassName = cn(preset.icon, iconContainerSizeClasses[appearance.iconSize]);
-    const iconGlyphClassName = iconGlyphSizeClasses[appearance.iconSize];
+    const iconGlyphClassName = brandedIcon
+        ? brandedIconGlyphSizeClasses[appearance.iconSize]
+        : iconGlyphSizeClasses[appearance.iconSize];
     const iconStyle: CSSProperties = {
-        color: appearance.iconColor ?? undefined,
-        backgroundColor: appearance.iconBackgroundTransparent
-            ? "transparent"
-            : (appearance.iconBackgroundColor ?? undefined),
+        color: brandedIcon ? undefined : (appearance.iconColor ?? undefined),
+        backgroundColor:
+            brandedIcon || appearance.iconBackgroundTransparent
+                ? "transparent"
+                : (appearance.iconBackgroundColor ?? undefined),
     };
 
     const textClassName = cn(

@@ -59,6 +59,14 @@ describe("component node factory", () => {
         expect(createComponentNodeData({ icon: "unknown-icon" }).icon).toBe(DEFAULT_COMPONENT_ICON);
     });
 
+    it("accepts cloud provider icons without changing legacy Lucide icons", () => {
+        expect(createComponentNodeData({ icon: "aws:ec2" }).icon).toBe("aws:ec2");
+        expect(createComponentNodeData({ icon: "gcp:cloud-run" }).icon).toBe("gcp:cloud-run");
+        expect(createComponentNodeData({ icon: "k8s:deployment" }).icon).toBe("k8s:deployment");
+        expect(createComponentNodeData({ icon: "tabler:ai-agent" }).icon).toBe("tabler:ai-agent");
+        expect(createComponentNodeData({ icon: "network" }).icon).toBe("network");
+    });
+
     it("migrates legacy shadow levels to a boolean", () => {
         const data = createComponentNodeData();
 
