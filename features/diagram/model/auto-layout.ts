@@ -207,10 +207,30 @@ function layoutLevel(
         const layers: string[][] = Array.from({ length: layerCount }, () => []);
         for (const id of allIds) if (memberSet.has(id)) layers[layerFor.get(id)!].push(id);
 
-        // Reduce crossings: order each layer by the average slot of its neighbours.
+        // Reduce crossings: order each layer by the average slot of its neighbours, then swap
+        // neighbours while that removes crossings, and keep the best ordering seen.
         const slot = new Map<string, number>();
         const reindex = () => layers.forEach((layer) => layer.forEach((id, i) => slot.set(id, i)));
         reindex();
+        const pairCrossings = (index: number) => {
+            // Crossings between layer `index` and the one below it.
+            const lines: [number, number][] = [];
+            for (const id of layers[index]) {
+                for (const next of down.get(id)!) lines.push([slot.get(id)!, slot.get(next)!]);
+            }
+            let count = 0;
+            for (let i = 0; i < lines.length; i += 1) {
+                for (let j = i + 1; j < lines.length; j += 1) {
+                    if ((lines[i][0] - lines[j][0]) * (lines[i][1] - lines[j][1]) < 0) count += 1;
+                }
+            }
+            return count;
+        };
+        const totalCrossings = () => {
+            let total = 0;
+            for (let i = 0; i < layerCount - 1; i += 1) total += pairCrossings(i);
+            return total;
+        };
         const sweep = (index: number, neighbours: Map<string, string[]>) => {
             const score = (id: string) => {
                 const around = neighbours.get(id)!;
@@ -223,10 +243,48 @@ function layoutLevel(
             );
             reindex();
         };
-        for (let round = 0; round < 4; round += 1) {
+        const transpose = () => {
+            let improved = true;
+            for (let pass = 0; improved && pass < 8; pass += 1) {
+                improved = false;
+                for (let index = 0; index < layerCount; index += 1) {
+                    for (let i = 0; i < layers[index].length - 1; i += 1) {
+                        const around = [index - 1, index, index + 1].filter(
+                            (layer) => layer >= 0 && layer < layerCount - 1,
+                        );
+                        const measure = () => around.reduce((sum, l) => sum + pairCrossings(l), 0);
+                        const before = measure();
+                        [layers[index][i], layers[index][i + 1]] = [
+                            layers[index][i + 1],
+                            layers[index][i],
+                        ];
+                        reindex();
+                        if (measure() < before) improved = true;
+                        else {
+                            [layers[index][i], layers[index][i + 1]] = [
+                                layers[index][i + 1],
+                                layers[index][i],
+                            ];
+                            reindex();
+                        }
+                    }
+                }
+            }
+        };
+        let bestOrder = layers.map((layer) => [...layer]);
+        let bestCrossings = totalCrossings();
+        for (let round = 0; round < 8 && bestCrossings > 0; round += 1) {
             for (let i = 1; i < layerCount; i += 1) sweep(i, up);
             for (let i = layerCount - 2; i >= 0; i -= 1) sweep(i, down);
+            transpose();
+            const crossings = totalCrossings();
+            if (crossings < bestCrossings) {
+                bestCrossings = crossings;
+                bestOrder = layers.map((layer) => [...layer]);
+            }
         }
+        bestOrder.forEach((layer, index) => (layers[index] = layer));
+        reindex();
 
         // Start from tidy centred stacks, then pull every node towards its neighbours' middle.
         const centre = new Map<string, number>();
@@ -458,6 +516,55 @@ function routeEdges(
 }
 
 /**
+ * Counts how many pairs of edges cross when each edge is drawn as a straight line between node
+ * centres. Edges that share a node never count. Used to report how much a layout helped.
+ */
+export function countEdgeCrossings(
+    nodes: readonly DiagramNode[],
+    edges: readonly DiagramEdge[],
+): number {
+    const lookup = new Map(nodes.map((node) => [node.id, node]));
+    const centre = (id: string) => {
+        const node = lookup.get(id);
+        if (!node) return null;
+        const { x, y } = getAbsolutePosition(node, lookup);
+        const { width, height } = sizeOf(node);
+        return { x: x + width / 2, y: y + height / 2 };
+    };
+    const lines = edges.flatMap((edge) => {
+        const from = centre(edge.source);
+        const to = centre(edge.target);
+        return from && to && edge.source !== edge.target ? [{ edge, from, to }] : [];
+    });
+    const side = (
+        a: { x: number; y: number },
+        b: { x: number; y: number },
+        c: { x: number; y: number },
+    ) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+    let count = 0;
+    for (let i = 0; i < lines.length; i += 1) {
+        for (let j = i + 1; j < lines.length; j += 1) {
+            const a = lines[i];
+            const b = lines[j];
+            if (
+                a.edge.source === b.edge.source ||
+                a.edge.source === b.edge.target ||
+                a.edge.target === b.edge.source ||
+                a.edge.target === b.edge.target
+            )
+                continue;
+            if (
+                side(a.from, a.to, b.from) * side(a.from, a.to, b.to) < 0 &&
+                side(b.from, b.to, a.from) * side(b.from, b.to, a.to) < 0
+            )
+                count += 1;
+        }
+    }
+
+    return count;
+}
+
+/**
  * One-click layout: tries both directions and keeps the one whose overall shape is closest to
  * a wide landscape screen, so a long chain runs left to right and a wide fan-out runs top to bottom.
  */
@@ -465,9 +572,12 @@ export function autoLayoutBest(
     nodes: readonly DiagramNode[],
     edges: readonly DiagramEdge[],
     scope: ReadonlySet<string> | null = null,
+    options: { direction?: AutoLayoutDirection | "auto"; spacing?: AutoLayoutSpacing } = {},
 ) {
+    const { direction: chosen = "auto", spacing = "normal" } = options;
+    if (chosen !== "auto") return autoLayoutDiagram(nodes, edges, chosen, spacing, scope);
     const candidates = (["horizontal", "vertical"] as const).map((direction) =>
-        autoLayoutDiagram(nodes, edges, direction, "normal", scope),
+        autoLayoutDiagram(nodes, edges, direction, spacing, scope),
     );
     const score = (result: { nodes: DiagramNode[] }) => {
         const lookup = new Map(result.nodes.map((node) => [node.id, node]));

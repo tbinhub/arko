@@ -3,7 +3,12 @@ import { createConnectionEdge } from "@/features/diagram/edges/connection/connec
 import { createComponentNode } from "@/features/diagram/nodes/component/component-node.factory";
 import { createGroupNode } from "@/features/diagram/nodes/group/group-node.factory";
 import { getAbsolutePosition } from "@/features/diagram/nodes/group/group-selection";
-import { autoLayoutBest, autoLayoutDiagram, getAutoLayoutScope } from "./auto-layout";
+import {
+    autoLayoutBest,
+    autoLayoutDiagram,
+    countEdgeCrossings,
+    getAutoLayoutScope,
+} from "./auto-layout";
 import type { DiagramNode } from "./types";
 
 function node(id: string, x = 0, y = 0): DiagramNode {
@@ -212,5 +217,44 @@ describe("auto layout", () => {
             expect(Math.abs(g.position.x - 300)).toBeLessThanOrEqual(1);
             expect(Math.abs(g.position.y - 200)).toBeLessThanOrEqual(1);
         });
+    });
+});
+
+describe("auto layout options", () => {
+    const nodes = [node("a"), node("b"), node("c"), node("d")];
+    const edges = [link("a", "c"), link("a", "d"), link("b", "c"), link("b", "d")];
+
+    it("honours a chosen direction and spacing", () => {
+        const vertical = autoLayoutBest(nodes, edges, null, { direction: "vertical" });
+        const at = (id: string) => vertical.nodes.find((n) => n.id === id)!.position;
+        expect(at("a").y).toBeLessThan(at("c").y);
+
+        const compact = autoLayoutBest(nodes, edges, null, {
+            direction: "horizontal",
+            spacing: "compact",
+        });
+        const spacious = autoLayoutBest(nodes, edges, null, {
+            direction: "horizontal",
+            spacing: "spacious",
+        });
+        const gap = (result: typeof compact) => {
+            const find = (id: string) => result.nodes.find((n) => n.id === id)!.position.x;
+            return find("c") - find("a");
+        };
+        expect(gap(spacious)).toBeGreaterThan(gap(compact));
+    });
+
+    it("counts crossings and removes them when a layout can", () => {
+        const tangled = [
+            node("a", 0, 0),
+            node("b", 0, 200),
+            node("c", 400, 0),
+            node("d", 400, 200),
+        ];
+        const crossing = [link("a", "d"), link("b", "c")];
+        expect(countEdgeCrossings(tangled, crossing)).toBe(1);
+
+        const result = autoLayoutBest(tangled, crossing);
+        expect(countEdgeCrossings(result.nodes, result.edges)).toBe(0);
     });
 });
