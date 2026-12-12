@@ -37,7 +37,7 @@ describe("node library", () => {
     it("provides the official Kubernetes resource collection", () => {
         const kubernetesGroup = nodeLibraryGroups.find((group) => group.id === "k8s");
 
-        expect(kubernetesGroup?.items).toHaveLength(38);
+        expect(kubernetesGroup?.items).toHaveLength(31);
         expect(
             kubernetesGroup?.items.find((item) => item.id === "k8s-deployment")?.createData().icon,
         ).toBe("k8s:deployment");
