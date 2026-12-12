@@ -1,6 +1,7 @@
-import { toBlob, toSvg } from "html-to-image";
+import { toBlob, toJpeg, toSvg } from "html-to-image";
 
 export type SelectionImageFormat = "png" | "svg";
+export type RenderedImage = { width: number; height: number; blob: Blob };
 
 const padding = 16;
 const excludedSelector = [
@@ -49,27 +50,25 @@ function unionRects(elements: Element[], viewportRect: DOMRect, scale: number) {
 }
 
 /**
- * Renders the given nodes (and the edges between them) to an image on the clipboard.
- * Works on the live React Flow viewport, so groups, their children and edges come out as drawn.
+ * Renders the given nodes (and the edges between them) from the live React Flow viewport, so
+ * groups, their children and edges come out as drawn. Raster formats get the canvas background.
  */
-export async function copySelectionImage(
+export async function renderDiagramImage(
     nodeIds: readonly string[],
     edgeIds: readonly string[],
-    format: SelectionImageFormat,
-): Promise<void> {
-    if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
-        throw new Error("Image clipboard access is not supported by this browser.");
-    }
-
+    format: SelectionImageFormat | "jpeg",
+    options: { background?: boolean; pixelRatio?: number; embedFonts?: boolean } = {},
+): Promise<RenderedImage> {
     const viewport = document.querySelector<HTMLElement>(".arko-canvas .react-flow__viewport");
     if (!viewport) throw new Error("The canvas is not available.");
 
+    const { embedFonts = false } = options;
     const nodeIdSet = new Set(nodeIds);
     const edgeIdSet = new Set(edgeIds);
     const nodeElements = [...viewport.querySelectorAll<HTMLElement>(".react-flow__node")].filter(
         (element) => nodeIdSet.has(element.dataset.id ?? ""),
     );
-    if (nodeElements.length === 0) throw new Error("Nothing to copy.");
+    if (nodeElements.length === 0) throw new Error("Nothing to export.");
     const edgeElements = [...viewport.querySelectorAll<Element>(".react-flow__edge")].filter(
         (element) => edgeIdSet.has(element.getAttribute("data-id") ?? ""),
     );
@@ -82,13 +81,20 @@ export async function copySelectionImage(
     );
     const width = Math.ceil(bounds.maxX - bounds.minX + padding * 2);
     const height = Math.ceil(bounds.maxY - bounds.minY + padding * 2);
+    // Exports get a solid page: white in the light theme, black in the dark theme.
+    const backgroundColor = options.background
+        ? document.documentElement.classList.contains("dark")
+            ? "#000000"
+            : "#ffffff"
+        : undefined;
 
-    const options = {
+    const renderOptions = {
         cacheBust: true,
-        pixelRatio: 2,
-        skipFonts: true,
+        pixelRatio: options.pixelRatio ?? 2,
+        skipFonts: !embedFonts,
         width,
         height,
+        ...(backgroundColor ? { backgroundColor } : {}),
         style: {
             width: `${width}px`,
             height: `${height}px`,
@@ -108,13 +114,33 @@ export async function copySelectionImage(
     };
 
     if (format === "png") {
-        const blob = await toBlob(viewport, options);
+        const blob = await toBlob(viewport, renderOptions);
         if (!blob) throw new Error("The image could not be generated.");
+        return { width, height, blob };
+    }
+    if (format === "jpeg") {
+        const dataUrl = await toJpeg(viewport, { ...renderOptions, quality: 0.95 });
+        return { width, height, blob: await fetch(dataUrl).then((response) => response.blob()) };
+    }
+
+    const dataUrl = await toSvg(viewport, renderOptions);
+    return { width, height, blob: await fetch(dataUrl).then((response) => response.blob()) };
+}
+
+/** Renders the given nodes (and the edges between them) to an image on the clipboard. */
+export async function copySelectionImage(
+    nodeIds: readonly string[],
+    edgeIds: readonly string[],
+    format: SelectionImageFormat,
+): Promise<void> {
+    if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
+        throw new Error("Image clipboard access is not supported by this browser.");
+    }
+
+    const { blob } = await renderDiagramImage(nodeIds, edgeIds, format);
+    if (format === "png") {
         await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
         return;
     }
-
-    const dataUrl = await toSvg(viewport, options);
-    const svg = await fetch(dataUrl).then((response) => response.text());
-    await navigator.clipboard.writeText(svg);
+    await navigator.clipboard.writeText(await blob.text());
 }
