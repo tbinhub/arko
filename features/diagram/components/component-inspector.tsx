@@ -41,6 +41,7 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ComponentIconPicker } from "@/features/diagram/nodes/component/component-icon-picker";
+import { isBrandedComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
 import {
     componentPresetColorValues,
     componentPresetSwatches,
@@ -154,6 +155,7 @@ function AppearanceSections({
     onIconChange?: (icon: ComponentNodeData["icon"]) => void;
 }) {
     const presetColors = componentPresetColorValues[data.appearance.preset];
+    const brandedIcon = isBrandedComponentIconName(data.icon);
 
     return (
         <>
@@ -294,41 +296,45 @@ function AppearanceSections({
                         })
                     }
                 />
-                <div className="grid grid-cols-2 gap-2">
-                    <ColorControl
-                        label="Color"
-                        value={data.appearance.iconColor}
-                        suggestedValue={presetColors.iconColor}
-                        onChange={(iconColor) => onAppearanceChange({ iconColor })}
-                    />
-                    <ColorControl
-                        label="Background"
-                        value={data.appearance.iconBackgroundColor}
-                        suggestedValue={presetColors.iconBackgroundColor}
-                        onChange={(iconBackgroundColor) =>
-                            onAppearanceChange({ iconBackgroundColor })
-                        }
-                    />
-                </div>
-                <Field
-                    orientation="horizontal"
-                    className="rounded-lg border border-border bg-background px-3 py-2.5 shadow-xs"
-                >
-                    <FieldLabel
-                        htmlFor={`${idPrefix}-icon-transparent-background`}
-                        className="text-xs text-foreground"
-                    >
-                        Use transparent
-                    </FieldLabel>
-                    <Switch
-                        id={`${idPrefix}-icon-transparent-background`}
-                        className={inspectorSwitchClassName}
-                        checked={data.appearance.iconBackgroundTransparent}
-                        onCheckedChange={(iconBackgroundTransparent) =>
-                            onAppearanceChange({ iconBackgroundTransparent })
-                        }
-                    />
-                </Field>
+                {!brandedIcon ? (
+                    <>
+                        <div className="grid grid-cols-2 gap-2">
+                            <ColorControl
+                                label="Color"
+                                value={data.appearance.iconColor}
+                                suggestedValue={presetColors.iconColor}
+                                onChange={(iconColor) => onAppearanceChange({ iconColor })}
+                            />
+                            <ColorControl
+                                label="Background"
+                                value={data.appearance.iconBackgroundColor}
+                                suggestedValue={presetColors.iconBackgroundColor}
+                                onChange={(iconBackgroundColor) =>
+                                    onAppearanceChange({ iconBackgroundColor })
+                                }
+                            />
+                        </div>
+                        <Field
+                            orientation="horizontal"
+                            className="rounded-lg border border-border bg-background px-3 py-2.5 shadow-xs"
+                        >
+                            <FieldLabel
+                                htmlFor={`${idPrefix}-icon-transparent-background`}
+                                className="text-xs text-foreground"
+                            >
+                                Use transparent
+                            </FieldLabel>
+                            <Switch
+                                id={`${idPrefix}-icon-transparent-background`}
+                                className={inspectorSwitchClassName}
+                                checked={data.appearance.iconBackgroundTransparent}
+                                onCheckedChange={(iconBackgroundTransparent) =>
+                                    onAppearanceChange({ iconBackgroundTransparent })
+                                }
+                            />
+                        </Field>
+                    </>
+                ) : null}
             </InspectorSection>
             <InspectorSection value="typography" title="Typography" icon={Type}>
                 <ColorControl
