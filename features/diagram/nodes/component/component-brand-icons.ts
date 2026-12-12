@@ -12,9 +12,7 @@ import { variants as nvidiaVariants } from "@thesvg/icons/nvidia";
 import { svg as pytorchSvg } from "@thesvg/icons/pytorch";
 import { variants as tensorflowVariants } from "@thesvg/icons/tensorflow";
 import { svg as deepseekSvg } from "@thesvg/icons/deepseek";
-import { svg as pineconeSvg } from "@thesvg/icons/pinecone";
 import { variants as qdrantVariants } from "@thesvg/icons/qdrant";
-import { svg as weaviateSvg } from "@thesvg/icons/weaviate";
 import { variants as n8nVariants } from "@thesvg/icons/n8n";
 import { svg as postgresqlSvg } from "@thesvg/icons/postgresql";
 import { variants as mysqlVariants } from "@thesvg/icons/mysql";
@@ -131,9 +129,7 @@ export const aiIconRegistry = {
         "ai-tensorflow",
     ),
     "ai:deepseek": createRawSvgIcon(deepseekSvg, "ai-deepseek"),
-    "ai:pinecone": createRawSvgIcon(pineconeSvg, "ai-pinecone", { invertOnDark: true }),
     "ai:qdrant": createThemedSvgIcon(qdrantVariants.light, qdrantVariants.dark, "ai-qdrant"),
-    "ai:weaviate": createRawSvgIcon(weaviateSvg, "ai-weaviate"),
     "ai:n8n": createThemedSvgIcon(n8nVariants.light, n8nVariants.dark, "ai-n8n"),
 } satisfies Record<string, ComponentIcon>;
 
@@ -290,9 +286,7 @@ export const brandIconLabels: Record<
     "ai:pytorch": "PyTorch",
     "ai:tensorflow": "TensorFlow",
     "ai:deepseek": "DeepSeek",
-    "ai:pinecone": "Pinecone",
     "ai:qdrant": "Qdrant",
-    "ai:weaviate": "Weaviate",
     "ai:n8n": "n8n",
     "data:postgresql": "PostgreSQL",
     "data:mysql": "MySQL",
