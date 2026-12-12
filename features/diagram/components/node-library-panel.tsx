@@ -3,6 +3,7 @@
 import { useDeferredValue, useState } from "react";
 import { ChevronsDown, ChevronsUp, PanelLeftClose, Search } from "lucide-react";
 import { useReactFlow } from "@xyflow/react";
+import { cn } from "cn";
 import {
     Accordion,
     AccordionContent,
@@ -19,6 +20,7 @@ import {
     nodeLibraryGroups,
     type NodeLibraryItem,
 } from "@/features/diagram/library/node-library";
+import { isBrandedComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { EditorPanelHeader } from "./editor-panel-header";
 
@@ -61,7 +63,10 @@ function LibraryItem({ item }: { item: NodeLibraryItem }) {
                 }
             >
                 <Icon
-                    className="pointer-events-none size-5 text-muted-foreground transition-colors group-hover:text-foreground"
+                    className={cn(
+                        "pointer-events-none text-muted-foreground transition-colors group-hover:text-foreground",
+                        isBrandedComponentIconName(item.iconName) ? "size-6" : "size-5",
+                    )}
                     strokeWidth={1.8}
                 />
                 <span className="pointer-events-none block w-full truncate text-xs leading-tight font-medium">
@@ -75,9 +80,7 @@ function LibraryItem({ item }: { item: NodeLibraryItem }) {
 
 export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
     const [query, setQuery] = useState("");
-    const [openGroups, setOpenGroups] = useState<string[]>(() =>
-        nodeLibraryGroups.map((group) => group.id),
-    );
+    const [openGroups, setOpenGroups] = useState<string[]>(["service"]);
     const deferredQuery = useDeferredValue(query.trim().toLowerCase());
     const groups = nodeLibraryGroups
         .map((group) => ({
@@ -85,6 +88,7 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
             items: group.items.filter((item) => item.label.toLowerCase().includes(deferredQuery)),
         }))
         .filter((group) => group.items.length > 0);
+    const visibleOpenGroups = deferredQuery ? groups.map((group) => group.id) : openGroups;
 
     return (
         <aside className="m-3 flex h-[calc(100%-1.5rem)] min-w-0 flex-col overflow-hidden rounded-xl border bg-sidebar text-sidebar-foreground shadow-md">
@@ -150,7 +154,7 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
                     }
                 />
             </div>
-            <div className="p-3 pb-0">
+            <div className="p-3">
                 <div className="relative">
                     <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
                     <Input
@@ -165,7 +169,13 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
             <ScrollArea className="min-h-0 flex-1">
                 <div className="p-3">
                     {groups.length ? (
-                        <Accordion value={openGroups} onValueChange={setOpenGroups} multiple>
+                        <Accordion
+                            value={visibleOpenGroups}
+                            onValueChange={(value) => {
+                                if (!deferredQuery) setOpenGroups(value);
+                            }}
+                            multiple
+                        >
                             {groups.map((group) => (
                                 <AccordionItem key={group.id} value={group.id} className="border-0">
                                     <AccordionTrigger className="px-1 py-2.5 text-xs font-semibold tracking-wide uppercase hover:no-underline">

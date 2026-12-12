@@ -1,16 +1,76 @@
+import { isBrandedComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
 import { describe, expect, it } from "vitest";
 import { findNodeLibraryItem, nodeLibraryGroups } from "./node-library";
 
 describe("node library", () => {
-    it("provides 24 service architecture components", () => {
+    it("provides a comprehensive systems library", () => {
         const serviceGroup = nodeLibraryGroups.find((group) => group.id === "service");
 
-        expect(serviceGroup?.label).toBe("Service");
-        expect(serviceGroup?.items).toHaveLength(24);
+        expect(serviceGroup?.label).toBe("System");
+        expect(serviceGroup?.items.length).toBeGreaterThanOrEqual(59);
     });
 
     it("keeps the service group first", () => {
         expect(nodeLibraryGroups[0]?.id).toBe("service");
+    });
+
+    it("provides curated AWS and Google Cloud service groups", () => {
+        const awsGroup = nodeLibraryGroups.find((group) => group.id === "aws");
+        const gcpGroup = nodeLibraryGroups.find((group) => group.id === "gcp");
+
+        expect(awsGroup?.items).toHaveLength(63);
+        expect(gcpGroup?.items).toHaveLength(62);
+        expect(awsGroup?.items.find((item) => item.id === "aws-ec2")?.createData().icon).toBe(
+            "aws:ec2",
+        );
+        expect(gcpGroup?.items.find((item) => item.id === "gcp-cloud-run")?.createData().icon).toBe(
+            "gcp:cloud-run",
+        );
+        expect(awsGroup?.items.find((item) => item.id === "aws-bedrock")?.createData().icon).toBe(
+            "aws:bedrock",
+        );
+        expect(gcpGroup?.items.find((item) => item.id === "gcp-bigquery")?.createData().icon).toBe(
+            "gcp:bigquery",
+        );
+    });
+
+    it("provides the official Kubernetes resource collection", () => {
+        const kubernetesGroup = nodeLibraryGroups.find((group) => group.id === "k8s");
+
+        expect(kubernetesGroup?.items).toHaveLength(38);
+        expect(
+            kubernetesGroup?.items.find((item) => item.id === "k8s-deployment")?.createData().icon,
+        ).toBe("k8s:deployment");
+        expect(
+            kubernetesGroup?.items.find((item) => item.id === "k8s-service")?.createData().icon,
+        ).toBe("k8s:service");
+    });
+
+    it("groups the library into a few focused sections", () => {
+        expect(nodeLibraryGroups.map((group) => group.label)).toEqual([
+            "System",
+            "AWS",
+            "Google Cloud",
+            "Azure",
+            "Kubernetes",
+            "DevOps",
+            "Agent",
+            "Storage",
+        ]);
+    });
+
+    it("keeps architecture, AI and data patterns in the merged groups", () => {
+        const find = (groupId: string, itemId: string) =>
+            nodeLibraryGroups
+                .find((group) => group.id === groupId)
+                ?.items.find((item) => item.id === itemId)
+                ?.createData().icon;
+
+        expect(find("service", "ai-agent")).toBe("tabler:ai-agent");
+        expect(find("agent", "ai-openai")).toBe("ai:openai");
+        expect(find("service", "bounded-context")).toBe("tabler:bounded-context");
+        expect(find("service", "etl-pipeline")).toBe("tabler:etl-pipeline");
+        expect(find("devops", "ops-docker")).toBe("ops:docker");
     });
 
     it("creates nodes with independent empty metadata", () => {
@@ -30,6 +90,14 @@ describe("node library", () => {
         expect(new Set(ids).size).toBe(ids.length);
         for (const item of items) {
             expect(findNodeLibraryItem(item.id)).toBe(item);
+        }
+    });
+
+    it("uses transparent icon surfaces only for branded icons", () => {
+        for (const item of nodeLibraryGroups.flatMap((group) => group.items)) {
+            expect(item.createData().appearance.iconBackgroundTransparent).toBe(
+                isBrandedComponentIconName(item.iconName),
+            );
         }
     });
 });
