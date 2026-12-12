@@ -7,7 +7,9 @@ export default defineConfig({
     fullyParallel: true,
     forbidOnly: Boolean(process.env.CI),
     retries: process.env.CI ? 2 : 0,
-    workers: process.env.CI ? 1 : undefined,
+    // React Flow canvases are rendering-intensive. Keeping local concurrency bounded avoids
+    // starving Firefox and WebKit while still running the browser matrix in parallel.
+    workers: process.env.CI ? 1 : 4,
     reporter: process.env.CI ? "github" : "html",
     use: {
         baseURL,
