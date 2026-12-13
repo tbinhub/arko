@@ -229,6 +229,41 @@ test("adds configurable AI architecture nodes", async ({ page }) => {
     await expect(iconSettings.getByRole("switch", { name: "Use transparent" })).toBeVisible();
 });
 
+test("imports and reuses a custom SVG icon", async ({ page }) => {
+    await createProject(page, "Custom icon workspace");
+
+    await page.getByRole("button", { name: "Import custom icon" }).click();
+    await page.getByRole("tab", { name: "Upload file" }).click();
+    await page.getByLabel("Import icon file").setInputFiles({
+        name: "payment_service.svg",
+        mimeType: "image/svg+xml",
+        buffer: Buffer.from(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2563eb"/><path d="M7 12h10" stroke="white" stroke-width="2"/></svg>',
+        ),
+    });
+    await page.getByRole("button", { name: "Add icon" }).click();
+
+    await expect(page.getByText("Added “icon” to User.")).toBeVisible();
+    const customItem = page.getByRole("button", { name: "Add icon" });
+    await expect(customItem).toBeVisible();
+    await expect(customItem.locator("img")).toHaveAttribute("src", /^data:image\/svg\+xml;base64,/);
+    await customItem.click();
+
+    const node = page.locator(".react-flow__node-component").filter({ hasText: "icon" });
+    await expect(node).toBeVisible();
+    await expect(node.locator('[data-slot="component-node-icon"] img')).toHaveAttribute(
+        "src",
+        /^data:image\/svg\+xml;base64,/,
+    );
+
+    await page.waitForTimeout(750);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Add icon" })).toBeVisible();
+    await expect(
+        page.locator(".react-flow__node-component").filter({ hasText: "icon" }),
+    ).toBeVisible();
+});
+
 test("controls the editor side panels", async ({ page }) => {
     await createProject(page, "Panel controls");
 
