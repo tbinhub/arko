@@ -369,6 +369,7 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                     )}
                     {data.dbTable && !collapsed && (
                         <TableColumns
+                            nodeId={id}
                             table={data.dbTable}
                             borderWidth={borderWidth}
                             editable={selected && !data.locked}

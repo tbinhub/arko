@@ -1,19 +1,37 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
+    MEMBER_INPUT_MAX_LENGTH,
     classSections,
+    formatMemberInput,
     getRows,
+    parseMemberInput,
     setRows,
     moveRow,
+    type MemberKind,
     type SectionKey,
     type Member,
     type UmlClass,
 } from "./class-model";
-import { MemberEditor, addLabels } from "./member-editor";
+import { InlineRowInput, type InlineRowEnd } from "./inline-row-input";
+import { addLabels } from "./member-editor";
 import { MemberGrip, type Drag } from "./member-grip";
 import { MemberRow } from "./member-row";
+
+/** What each new row shows before anything is typed: the syntax it reads. */
+const examples: Record<MemberKind, string> = {
+    value: "PENDING",
+    field: "- name: string",
+    method: "+ save(): void",
+};
+/** Fields are private and operations public unless a symbol says otherwise. */
+const defaultVisibility: Record<MemberKind, Member["visibility"]> = {
+    value: "+",
+    field: "-",
+    method: "+",
+};
 
 export function ClassMembers({
     members,
@@ -24,10 +42,13 @@ export function ClassMembers({
     editable: boolean;
     onChange: (members: UmlClass) => void;
 }) {
+    // A row being edited inline; index "new" while a member is typed in at the end of a section.
     const [editing, setEditing] = useState<{
         section: SectionKey;
-        index: number;
+        index: number | "new";
     } | null>(null);
+    // Remounts the new-member field after each added member, so it starts empty again.
+    const [newRow, setNewRow] = useState(0);
     const [drag, setDrag] = useState<Drag | null>(null);
     const sections = classSections(members);
     const active = sections
@@ -45,115 +66,132 @@ export function ClassMembers({
         const Chevron = collapsed ? ChevronRight : ChevronDown;
         return (
             <section key={key} className="grow border-t border-current/15 px-3 py-1 select-none">
-                <div className="flex h-8 items-center justify-between">
-                    <span className="text-[11px] font-semibold tracking-wider uppercase opacity-65">
-                        {collapsed ? `${label} (${rows.length})` : label}
-                    </span>
-                    {editable && (
-                        <div className="nodrag nopan flex items-center gap-1.5">
-                            {!collapsed && (
-                                <MemberEditor
-                                    kind={kind}
-                                    trigger={
-                                        <Button
-                                            data-node-export-exclude
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon-xs"
-                                            aria-label={addLabels[kind]}
-                                            className="text-primary"
+                {!collapsed && edit?.index === "new" ? (
+                    // The new row is typed where the section heading sits, so the frame keeps its size
+                    // until the row is added.
+                    <div className="flex h-8 items-center">
+                        <InlineRowInput
+                            key={newRow}
+                            label={"New " + kind}
+                            placeholder={examples[kind]}
+                            maxLength={MEMBER_INPUT_MAX_LENGTH}
+                            onEnd={(end: InlineRowEnd, value) => {
+                                const next =
+                                    end === "escape"
+                                        ? null
+                                        : parseMemberInput(value, kind, defaultVisibility[kind]);
+                                if (next) update([...rows, next]);
+                                // Enter or Tab on a typed member opens the next one, so a class
+                                // can be filled in without reaching for the mouse.
+                                if (next && (end === "enter" || end === "tab"))
+                                    setNewRow((n) => n + 1);
+                                else setEditing(null);
+                            }}
+                        />
+                    </div>
+                ) : (
+                    <div className="flex h-8 items-center justify-between">
+                        <span className="text-[11px] font-semibold tracking-wider uppercase opacity-65">
+                            {collapsed ? `${label} (${rows.length})` : label}
+                        </span>
+                        {editable && (
+                            <div className="nodrag nopan flex items-center gap-1.5">
+                                {!collapsed && (
+                                    <Tooltip>
+                                        <TooltipTrigger
+                                            render={
+                                                <Button
+                                                    data-node-export-exclude
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon-xs"
+                                                    aria-label={addLabels[kind]}
+                                                    className="text-primary"
+                                                    onClick={() =>
+                                                        setEditing({ section: key, index: "new" })
+                                                    }
+                                                />
+                                            }
                                         >
                                             <Plus />
-                                        </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent side="bottom">
+                                            {addLabels[kind]}, e.g.{" "}
+                                            <span className="font-mono">{examples[kind]}</span>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )}
+                                <Button
+                                    data-node-export-exclude
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    aria-label={(collapsed ? "Expand " : "Collapse ") + label}
+                                    aria-expanded={!collapsed}
+                                    className="aria-expanded:bg-transparent! aria-expanded:hover:bg-muted!"
+                                    onClick={() =>
+                                        onChange({
+                                            ...members,
+                                            collapsedSections: {
+                                                ...members.collapsedSections,
+                                                [key]: !collapsed,
+                                            },
+                                        })
                                     }
-                                    onSave={(next) => update([...rows, next])}
-                                />
-                            )}
-                            <Button
-                                data-node-export-exclude
-                                type="button"
-                                variant="ghost"
-                                size="icon-xs"
-                                aria-label={(collapsed ? "Expand " : "Collapse ") + label}
-                                aria-expanded={!collapsed}
-                                className="aria-expanded:bg-transparent! aria-expanded:hover:bg-muted!"
-                                onClick={() =>
-                                    onChange({
-                                        ...members,
-                                        collapsedSections: {
-                                            ...members.collapsedSections,
-                                            [key]: !collapsed,
-                                        },
-                                    })
-                                }
-                            >
-                                <Chevron />
-                            </Button>
-                        </div>
-                    )}
-                </div>
+                                >
+                                    <Chevron />
+                                </Button>
+                            </div>
+                        )}
+                    </div>
+                )}
                 {!collapsed &&
                     rows.map((member, index) => {
                         if (edit?.index === index) {
-                            const commit = (value: string) => {
-                                const signature = value.trim();
-                                if (signature && signature !== member.signature) {
-                                    const next = rows.slice();
-                                    next[index] = { ...member, signature };
-                                    update(next);
-                                }
-                            };
                             return (
-                                <Input
+                                <InlineRowInput
                                     key={key + "-input-" + index}
-                                    autoFocus
-                                    aria-label={"Inline " + kind}
-                                    defaultValue={member.signature}
-                                    className="nodrag nopan h-7 font-mono text-xs"
-                                    maxLength={160}
-                                    onFocus={(event) => event.currentTarget.select()}
-                                    onBlur={(event) => {
-                                        if (event.currentTarget.dataset.handled) return;
-                                        commit(event.currentTarget.value);
-                                        setEditing(null);
-                                    }}
-                                    onKeyDown={(event) => {
+                                    label={"Inline " + kind}
+                                    defaultValue={formatMemberInput(member, kind)}
+                                    placeholder={examples[kind]}
+                                    maxLength={MEMBER_INPUT_MAX_LENGTH}
+                                    onEnd={(end, value) => {
+                                        const next =
+                                            end === "escape"
+                                                ? null
+                                                : parseMemberInput(value, kind, member.visibility);
                                         if (
-                                            event.nativeEvent.isComposing ||
-                                            !["Enter", "Escape", "Tab"].includes(event.key)
-                                        )
-                                            return;
-                                        event.preventDefault();
-                                        event.stopPropagation();
-                                        if (event.key === "Enter" && event.shiftKey) return;
-                                        const input = event.currentTarget;
-                                        input.dataset.handled = "true";
-                                        if (event.key === "Escape") {
+                                            next &&
+                                            formatMemberInput(next, kind) !==
+                                                formatMemberInput(member, kind)
+                                        ) {
+                                            update(
+                                                rows.map((row, i) => (i === index ? next : row)),
+                                            );
+                                        }
+                                        if (end !== "tab" && end !== "back-tab") {
                                             setEditing(null);
                                             return;
                                         }
-                                        commit(input.value);
-                                        if (event.key === "Tab") {
-                                            const next = index + (event.shiftKey ? -1 : 1);
-                                            if (next >= 0 && next < rows.length)
-                                                setEditing({ section: key, index: next });
-                                            else {
-                                                const adjacent = event.shiftKey
-                                                    ? active[active.indexOf(key) - 1]
-                                                    : active[active.indexOf(key) + 1];
-                                                setEditing(
-                                                    adjacent
-                                                        ? {
-                                                              section: adjacent,
-                                                              index: event.shiftKey
-                                                                  ? (members[adjacent]?.length ??
-                                                                        1) - 1
-                                                                  : 0,
-                                                          }
-                                                        : null,
-                                                );
-                                            }
-                                        } else setEditing(null);
+                                        const back = end === "back-tab";
+                                        const target = index + (back ? -1 : 1);
+                                        if (target >= 0 && target < rows.length) {
+                                            setEditing({ section: key, index: target });
+                                            return;
+                                        }
+                                        // Past the first or last row, Tab moves on to the next section.
+                                        const adjacent =
+                                            active[active.indexOf(key) + (back ? -1 : 1)];
+                                        setEditing(
+                                            adjacent
+                                                ? {
+                                                      section: adjacent,
+                                                      index: back
+                                                          ? (members[adjacent]?.length ?? 1) - 1
+                                                          : 0,
+                                                  }
+                                                : null,
+                                        );
                                     }}
                                 />
                             );

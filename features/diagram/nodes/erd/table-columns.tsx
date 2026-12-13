@@ -1,21 +1,54 @@
 import { useState, type ReactNode } from "react";
 import { Handle, Position } from "@xyflow/react";
-import { KeyRound, Link2, Pencil, Plus, Trash2 } from "lucide-react";
+import { KeyRound, Link2, MessageSquareText, Pencil, Plus, Trash2 } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { moveRow } from "../uml/class-model";
+import { InlineRowInput, type InlineRowEnd } from "../uml/inline-row-input";
 import { MemberGrip, type Drag } from "../uml/member-grip";
 import { ColumnEditor } from "./column-editor";
 import {
     TABLE_COLUMN_NAME_MAX_LENGTH,
+    TABLE_COLUMN_TYPE_MAX_LENGTH,
     columnHandleId,
     columnTags,
     createColumnId,
+    formatColumnInput,
+    parseColumnHandle,
+    parseColumnInput,
     type DbTable,
     type TableColumn,
 } from "./table-model";
+
+/** Longest line the inline editor takes: a name, a type and the four flags. */
+const COLUMN_INPUT_MAX_LENGTH = TABLE_COLUMN_NAME_MAX_LENGTH + TABLE_COLUMN_TYPE_MAX_LENGTH + 16;
+const COLUMN_INPUT_PLACEHOLDER = "name type pk fk nn uq";
+
+/**
+ * Columns of this table at either end of a selected connection, so selecting a relationship
+ * lights up the two columns it joins. Returned as one string to keep the selection stable.
+ */
+function useSelectedColumnIds(nodeId: string) {
+    const ids = useDiagramStore((state) => {
+        if (!state.selectedEdgeIds.length) return "";
+        const selected = new Set(state.selectedEdgeIds);
+        const columns: string[] = [];
+        for (const edge of state.document.edges) {
+            if (!selected.has(edge.id)) continue;
+            for (const [end, handle] of [
+                [edge.source, edge.sourceHandle],
+                [edge.target, edge.targetHandle],
+            ] as const) {
+                const column = end === nodeId ? parseColumnHandle(handle) : null;
+                if (column) columns.push(column.columnId);
+            }
+        }
+        return columns.join(" ");
+    });
+    return new Set(ids.split(" "));
+}
 
 /** Horizontal padding of the columns section: a row's handles sit this far out, on the frame. */
 const SECTION_PADDING = 12;
@@ -85,6 +118,9 @@ function ColumnContent({ column }: { column: TableColumn }) {
             <span className={cn("truncate", column.primaryKey && "font-semibold")}>
                 {column.name}
             </span>
+            {column.note && (
+                <MessageSquareText aria-label="Has note" className="size-3 shrink-0 opacity-55" />
+            )}
             <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-2">
                 <span className="truncate opacity-65">{column.type}</span>
                 {tags.map((tag) => (
@@ -102,6 +138,17 @@ function ColumnContent({ column }: { column: TableColumn }) {
 
 function columnLabel(column: TableColumn) {
     return [column.name, column.type].filter(Boolean).join(" ");
+}
+
+/** Everything a row cannot fit: the full name and type, its default and its note. */
+function columnDetails(column: TableColumn) {
+    return [
+        columnLabel(column),
+        column.defaultValue && `default: ${column.defaultValue}`,
+        column.note,
+    ]
+        .filter(Boolean)
+        .join("\n");
 }
 
 function ColumnRow({
@@ -124,7 +171,7 @@ function ColumnRow({
     const rowClass = "flex h-7 w-full min-w-0 items-center gap-2 font-mono text-xs";
     if (!editable) {
         return (
-            <div title={columnLabel(column)} className={rowClass}>
+            <div title={columnDetails(column)} className={rowClass}>
                 <ColumnContent column={column} />
             </div>
         );
@@ -160,8 +207,8 @@ function ColumnRow({
                         </Button>
                     }
                 />
-                <TooltipContent className="font-mono wrap-anywhere">
-                    {columnLabel(column)}
+                <TooltipContent className="max-w-72 font-mono whitespace-pre-line wrap-anywhere">
+                    {columnDetails(column)}
                 </TooltipContent>
             </Tooltip>
             <ColumnEditor
@@ -199,70 +246,66 @@ function ColumnRow({
 }
 
 export function TableColumns({
+    nodeId,
     table,
     editable,
     borderWidth,
     onChange,
 }: {
+    nodeId: string;
     table: DbTable;
     editable: boolean;
     /** Width of the table frame, so column handles sit on it like the node's own handles. */
     borderWidth: number;
     onChange: (table: DbTable) => void;
 }) {
-    const [editing, setEditing] = useState<number | null>(null);
+    // A row index being edited inline, or "new" while a column is typed in at the end.
+    const [editing, setEditing] = useState<number | "new" | null>(null);
+    // Remounts the new-column field after each added column, so it starts empty again.
+    const [newRow, setNewRow] = useState(0);
     const [drag, setDrag] = useState<Drag | null>(null);
+    const highlighted = useSelectedColumnIds(nodeId);
     const columns = table.columns;
     const update = (next: TableColumn[]) => onChange({ ...table, columns: next });
     const move = (from: number, to: number) => {
         const next = moveRow(columns, from, to);
         if (next !== columns) update(next);
     };
+    const active = editable ? editing : null;
+
+    function endNewRow(end: InlineRowEnd, value: string) {
+        const draft = end === "escape" ? null : parseColumnInput(value);
+        if (draft) update([...columns, { ...draft, id: createColumnId() }]);
+        // Enter or Tab on a typed column opens the next one, like adding rows in a spreadsheet.
+        if (draft && (end === "enter" || end === "tab")) setNewRow((key) => key + 1);
+        else setEditing(null);
+    }
+
+    function endRowEdit(index: number, end: InlineRowEnd, value: string) {
+        const column = columns[index];
+        const draft = end === "escape" ? null : parseColumnInput(value);
+        if (draft && value.trim() !== formatColumnInput(column)) {
+            // The line holds the name, type and flags; the default and the note stay.
+            const { defaultValue, note } = column;
+            const next: TableColumn = { ...draft, id: column.id };
+            if (defaultValue) next.defaultValue = defaultValue;
+            if (note) next.note = note;
+            update(columns.map((item, i) => (i === index ? next : item)));
+        }
+        const step = end === "tab" ? 1 : end === "back-tab" ? -1 : 0;
+        const target = index + step;
+        setEditing(step && target >= 0 && target < columns.length ? target : null);
+    }
 
     function renderRow(column: TableColumn, index: number) {
-        if (editable && editing === index) {
-            const commit = (value: string) => {
-                const name = value.trim();
-                if (name && name !== column.name) {
-                    update(columns.map((item, i) => (i === index ? { ...item, name } : item)));
-                }
-            };
+        if (active === index) {
             return (
-                <Input
-                    autoFocus
-                    aria-label="Inline column name"
-                    defaultValue={column.name}
-                    className="nodrag nopan h-7 font-mono text-xs"
-                    maxLength={TABLE_COLUMN_NAME_MAX_LENGTH}
-                    onFocus={(event) => event.currentTarget.select()}
-                    onBlur={(event) => {
-                        if (event.currentTarget.dataset.handled) return;
-                        commit(event.currentTarget.value);
-                        setEditing(null);
-                    }}
-                    onKeyDown={(event) => {
-                        if (
-                            event.nativeEvent.isComposing ||
-                            !["Enter", "Escape", "Tab"].includes(event.key)
-                        ) {
-                            return;
-                        }
-                        event.preventDefault();
-                        event.stopPropagation();
-                        const input = event.currentTarget;
-                        input.dataset.handled = "true";
-                        if (event.key === "Escape") {
-                            setEditing(null);
-                            return;
-                        }
-                        commit(input.value);
-                        if (event.key === "Tab") {
-                            const next = index + (event.shiftKey ? -1 : 1);
-                            setEditing(next >= 0 && next < columns.length ? next : null);
-                        } else {
-                            setEditing(null);
-                        }
-                    }}
+                <InlineRowInput
+                    label="Inline column"
+                    defaultValue={formatColumnInput(column)}
+                    placeholder={COLUMN_INPUT_PLACEHOLDER}
+                    maxLength={COLUMN_INPUT_MAX_LENGTH}
+                    onEnd={(end, value) => endRowEdit(index, end, value)}
                 />
             );
         }
@@ -295,30 +338,57 @@ export function TableColumns({
             className="grow border-t border-current/15 py-1 select-none"
             style={{ paddingInline: SECTION_PADDING }}
         >
-            <div className="flex h-8 items-center justify-between">
-                <span className="text-[11px] font-semibold tracking-wider uppercase opacity-65">
-                    Columns
-                </span>
-                {editable && (
-                    <ColumnEditor
-                        trigger={
-                            <Button
-                                data-node-export-exclude
-                                type="button"
-                                variant="ghost"
-                                size="icon-xs"
-                                aria-label="Add column"
-                                className="nodrag nopan text-primary"
+            {active === "new" ? (
+                // The new row is typed where the section heading sits, so the frame keeps its size
+                // until the row is added.
+                <div className="flex h-8 items-center">
+                    <InlineRowInput
+                        key={newRow}
+                        label="New column"
+                        placeholder={COLUMN_INPUT_PLACEHOLDER}
+                        maxLength={COLUMN_INPUT_MAX_LENGTH}
+                        onEnd={endNewRow}
+                    />
+                </div>
+            ) : (
+                <div className="flex h-8 items-center justify-between">
+                    <span className="text-[11px] font-semibold tracking-wider uppercase opacity-65">
+                        Columns
+                    </span>
+                    {editable && (
+                        <Tooltip>
+                            <TooltipTrigger
+                                render={
+                                    <Button
+                                        data-node-export-exclude
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        aria-label="Add column"
+                                        className="nodrag nopan text-primary"
+                                        onClick={() => setEditing("new")}
+                                    />
+                                }
                             >
                                 <Plus />
-                            </Button>
-                        }
-                        onSave={(draft) => update([...columns, { ...draft, id: createColumnId() }])}
-                    />
-                )}
-            </div>
+                            </TooltipTrigger>
+                            <TooltipContent side="bottom">
+                                Add column, e.g. <span className="font-mono">email text nn uq</span>
+                            </TooltipContent>
+                        </Tooltip>
+                    )}
+                </div>
+            )}
             {columns.map((column, index) => (
-                <div key={column.id} data-column-id={column.id} className="group/column relative">
+                <div
+                    key={column.id}
+                    data-column-id={column.id}
+                    data-highlighted={highlighted.has(column.id) || undefined}
+                    className={cn(
+                        "group/column relative rounded-md transition-colors",
+                        highlighted.has(column.id) && "bg-primary/12 ring-1 ring-primary/35",
+                    )}
+                >
                     <ColumnHandles
                         columnId={column.id}
                         frameOffset={SECTION_PADDING + borderWidth}
