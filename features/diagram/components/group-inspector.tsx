@@ -190,7 +190,7 @@ export function GroupInspector({ node, onHide }: { node: GroupNode; onHide: () =
                                         value={color}
                                         aria-label={`${color} group color`}
                                         tooltip={capitalize(color)}
-                                        className="size-9 rounded-lg p-0 data-pressed:border-foreground/20 data-pressed:bg-background data-pressed:shadow-xs"
+                                        className="size-9 rounded-lg p-0 data-pressed:border-foreground/20 data-pressed:bg-accent"
                                     >
                                         <span
                                             className={cn(

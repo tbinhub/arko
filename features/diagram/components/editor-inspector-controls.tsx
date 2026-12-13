@@ -20,6 +20,11 @@ export const inspectorPanelClassName =
 export const inspectorSwitchClassName =
     "border-border/80 data-unchecked:bg-muted-foreground/30 [&_[data-slot=switch-thumb]]:shadow-sm [&_[data-slot=switch-thumb]]:ring-1 [&_[data-slot=switch-thumb]]:ring-black/10";
 
+// One pressed look for every toggle in the inspectors.
+export const inspectorPressedClassName = "data-pressed:border-foreground/20 data-pressed:bg-accent";
+// Square icon toggles that sit beside a color or select, like Bold next to the text color.
+export const inspectorIconToggleClassName = `size-9 shrink-0 shadow-xs ${inspectorPressedClassName}`;
+
 export function InspectorSection({
     value,
     title,

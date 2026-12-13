@@ -29,6 +29,7 @@ import {
     Trash2,
     Type,
     type LucideIcon,
+    Grid2x2,
 } from "lucide-react";
 import { cn } from "cn";
 import { Accordion } from "@/components/ui/accordion";
@@ -38,7 +39,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
+import { IconShadow } from "@tabler/icons-react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ComponentIconPicker } from "@/features/diagram/nodes/component/component-icon-picker";
@@ -69,13 +70,13 @@ import {
     InspectorSection,
     InspectorSelect,
     inspectorPanelClassName,
-    inspectorSwitchClassName,
+    inspectorIconToggleClassName,
 } from "./editor-inspector-controls";
 import { EditorPanelHeader } from "./editor-panel-header";
 import { ConnectionInspector } from "./connection-inspector";
 import { GroupInspector } from "./group-inspector";
 import { ShapeInspector } from "./shape-inspector";
-import { TooltipToggleGroupItem, capitalize } from "./tooltip-toggle";
+import { TooltipToggle, TooltipToggleGroupItem, capitalize } from "./tooltip-toggle";
 
 const openSections = ["content", "layout", "background", "border", "icon", "typography"];
 const multiSelectionOpenSections = ["arrange", "background", "border", "icon", "typography"];
@@ -146,13 +147,11 @@ function ContentFields({
 
 function AppearanceSections({
     data,
-    idPrefix,
     allowLargeText = data.shape !== "circle",
     onAppearanceChange,
     onIconChange,
 }: {
     data: ComponentNodeData;
-    idPrefix: string;
     allowLargeText?: boolean;
     onAppearanceChange: (patch: Partial<ComponentNodeAppearance>) => void;
     onIconChange?: (icon: ComponentNodeData["icon"]) => void;
@@ -189,7 +188,7 @@ function AppearanceSections({
                                 value={preset}
                                 aria-label={`${preset} color preset`}
                                 tooltip={capitalize(preset)}
-                                className="size-9 rounded-lg p-0 data-pressed:border-foreground/20 data-pressed:bg-background data-pressed:shadow-xs"
+                                className="size-9 rounded-lg p-0 data-pressed:border-foreground/20 data-pressed:bg-accent"
                             >
                                 <span
                                     className={cn(
@@ -206,26 +205,22 @@ function AppearanceSections({
                     value={data.appearance.backgroundColor}
                     suggestedValue={presetColors.backgroundColor}
                     onChange={(backgroundColor) => onAppearanceChange({ backgroundColor })}
+                    trailing={
+                        <TooltipToggle
+                            tooltip="Use transparent"
+                            variant="outline"
+                            size="lg"
+                            aria-label="Use transparent"
+                            pressed={data.appearance.backgroundTransparent}
+                            onPressedChange={(backgroundTransparent) =>
+                                onAppearanceChange({ backgroundTransparent })
+                            }
+                            className={inspectorIconToggleClassName}
+                        >
+                            <Grid2x2 />
+                        </TooltipToggle>
+                    }
                 />
-                <Field
-                    orientation="horizontal"
-                    className="rounded-lg border border-border bg-background px-3 py-2.5 shadow-xs"
-                >
-                    <FieldLabel
-                        htmlFor={`${idPrefix}-background-transparent`}
-                        className="text-xs text-foreground"
-                    >
-                        Use transparent
-                    </FieldLabel>
-                    <Switch
-                        id={`${idPrefix}-background-transparent`}
-                        className={inspectorSwitchClassName}
-                        checked={data.appearance.backgroundTransparent}
-                        onCheckedChange={(backgroundTransparent) =>
-                            onAppearanceChange({ backgroundTransparent })
-                        }
-                    />
-                </Field>
             </InspectorSection>
             <InspectorSection value="border" title="Border" icon={Frame}>
                 <ColorControl
@@ -234,9 +229,10 @@ function AppearanceSections({
                     suggestedValue={presetColors.borderColor}
                     onChange={(borderColor) => onAppearanceChange({ borderColor })}
                 />
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
                     <InspectorSelect
                         label="Style"
+                        ariaLabel="Border style"
                         value={data.appearance.borderStyle}
                         options={componentBorderStyles.map((value) => ({
                             value,
@@ -250,6 +246,7 @@ function AppearanceSections({
                     />
                     <InspectorSelect
                         label="Width"
+                        ariaLabel="Border width"
                         value={String(data.appearance.borderWidth)}
                         options={componentBorderWidths.map((value) => ({
                             value: String(value),
@@ -263,24 +260,18 @@ function AppearanceSections({
                             })
                         }
                     />
-                </div>
-                <Field
-                    orientation="horizontal"
-                    className="rounded-lg border border-border bg-background px-3 py-2.5 shadow-xs"
-                >
-                    <FieldLabel
-                        htmlFor={`${idPrefix}-drop-shadow`}
-                        className="text-xs text-foreground"
+                    <TooltipToggle
+                        tooltip="Use shadow"
+                        variant="outline"
+                        size="lg"
+                        aria-label="Use shadow"
+                        pressed={data.appearance.shadow}
+                        onPressedChange={(shadow) => onAppearanceChange({ shadow })}
+                        className={inspectorIconToggleClassName}
                     >
-                        Use shadow
-                    </FieldLabel>
-                    <Switch
-                        id={`${idPrefix}-drop-shadow`}
-                        className={inspectorSwitchClassName}
-                        checked={data.appearance.shadow}
-                        onCheckedChange={(shadow) => onAppearanceChange({ shadow })}
-                    />
-                </Field>
+                        <IconShadow />
+                    </TooltipToggle>
+                </div>
             </InspectorSection>
             <InspectorSection value="icon" title="Icon" icon={Shapes}>
                 {data.customIcon ? (
@@ -319,41 +310,35 @@ function AppearanceSections({
                 />
                 {!brandedIcon ? (
                     <>
-                        <div className="grid grid-cols-2 gap-2">
-                            <ColorControl
-                                label="Color"
-                                value={data.appearance.iconColor}
-                                suggestedValue={presetColors.iconColor}
-                                onChange={(iconColor) => onAppearanceChange({ iconColor })}
-                            />
-                            <ColorControl
-                                label="Background"
-                                value={data.appearance.iconBackgroundColor}
-                                suggestedValue={presetColors.iconBackgroundColor}
-                                onChange={(iconBackgroundColor) =>
-                                    onAppearanceChange({ iconBackgroundColor })
-                                }
-                            />
-                        </div>
-                        <Field
-                            orientation="horizontal"
-                            className="rounded-lg border border-border bg-background px-3 py-2.5 shadow-xs"
-                        >
-                            <FieldLabel
-                                htmlFor={`${idPrefix}-icon-transparent-background`}
-                                className="text-xs text-foreground"
-                            >
-                                Use transparent
-                            </FieldLabel>
-                            <Switch
-                                id={`${idPrefix}-icon-transparent-background`}
-                                className={inspectorSwitchClassName}
-                                checked={data.appearance.iconBackgroundTransparent}
-                                onCheckedChange={(iconBackgroundTransparent) =>
-                                    onAppearanceChange({ iconBackgroundTransparent })
-                                }
-                            />
-                        </Field>
+                        <ColorControl
+                            label="Color"
+                            value={data.appearance.iconColor}
+                            suggestedValue={presetColors.iconColor}
+                            onChange={(iconColor) => onAppearanceChange({ iconColor })}
+                        />
+                        <ColorControl
+                            label="Background"
+                            value={data.appearance.iconBackgroundColor}
+                            suggestedValue={presetColors.iconBackgroundColor}
+                            onChange={(iconBackgroundColor) =>
+                                onAppearanceChange({ iconBackgroundColor })
+                            }
+                            trailing={
+                                <TooltipToggle
+                                    tooltip="Use transparent"
+                                    variant="outline"
+                                    size="lg"
+                                    aria-label="Use transparent"
+                                    pressed={data.appearance.iconBackgroundTransparent}
+                                    onPressedChange={(iconBackgroundTransparent) =>
+                                        onAppearanceChange({ iconBackgroundTransparent })
+                                    }
+                                    className={inspectorIconToggleClassName}
+                                >
+                                    <Grid2x2 />
+                                </TooltipToggle>
+                            }
+                        />
                     </>
                 ) : null}
             </InspectorSection>
@@ -570,7 +555,7 @@ function InspectorEditor({
                                             value={option.value}
                                             aria-label={option.label}
                                             tooltip={option.label}
-                                            className="h-14 flex-col gap-1 rounded-lg p-0 text-muted-foreground data-pressed:border-primary/30 data-pressed:bg-primary/8 data-pressed:text-primary"
+                                            className="h-14 flex-col gap-1 rounded-lg p-0 text-muted-foreground data-pressed:border-foreground/20 data-pressed:bg-accent data-pressed:text-foreground"
                                             onPressedChange={(pressed) => {
                                                 if (pressed) changeLayout(option.value);
                                             }}
@@ -646,7 +631,6 @@ function InspectorEditor({
                     </InspectorSection>
                     <AppearanceSections
                         data={data}
-                        idPrefix="component"
                         onAppearanceChange={updateAppearance}
                         onIconChange={(icon) =>
                             update(nodeId, { ...data, icon, customIcon: undefined })
@@ -903,7 +887,6 @@ function MultiSelectionInspector({
                     </InspectorSection>
                     <AppearanceSections
                         data={representative}
-                        idPrefix="multi-component"
                         allowLargeText={allowLargeText}
                         onAppearanceChange={updateAppearance}
                     />

@@ -320,7 +320,7 @@ export function ConnectionInspector({
                                         value={value}
                                         aria-label={`${value} connection color preset`}
                                         tooltip={capitalize(value)}
-                                        className="size-9 rounded-lg p-0 data-pressed:border-foreground/20 data-pressed:bg-background data-pressed:shadow-xs"
+                                        className="size-9 rounded-lg p-0 data-pressed:border-foreground/20 data-pressed:bg-accent"
                                     >
                                         <span
                                             className={cn(
@@ -361,7 +361,7 @@ export function ConnectionInspector({
                                             value={shape}
                                             aria-label={`${titleCase(shape)} connection shape`}
                                             tooltip={titleCase(shape)}
-                                            className="h-12 rounded-lg data-pressed:border-primary/40 data-pressed:bg-primary/5"
+                                            className="h-12 rounded-lg data-pressed:border-foreground/20 data-pressed:bg-accent"
                                         >
                                             <ShapeIcon className="size-4" />
                                         </TooltipToggleGroupItem>
@@ -497,7 +497,7 @@ export function ConnectionInspector({
                                         key={mode}
                                         value={mode}
                                         aria-label={`${titleCase(mode)} animation content`}
-                                        className="h-10 rounded-lg data-pressed:border-primary/40 data-pressed:bg-primary/5"
+                                        className="h-10 rounded-lg data-pressed:border-foreground/20 data-pressed:bg-accent"
                                     >
                                         {mode === "icon" ? <Box /> : <Type />}
                                         {titleCase(mode)}

@@ -51,15 +51,13 @@ import {
     ColorControl,
     InspectorSection,
     InspectorSelect,
+    inspectorIconToggleClassName,
     inspectorPanelClassName,
 } from "./editor-inspector-controls";
 import { EditorPanelHeader } from "./editor-panel-header";
 import { HeaderButton } from "./group-inspector";
 import { TooltipToggle, TooltipToggleGroupItem, capitalize } from "./tooltip-toggle";
 
-// Square icon toggles that sit beside a color or select, like Bold next to the text color.
-const iconToggleClassName =
-    "size-9 shrink-0 shadow-xs data-pressed:border-foreground/25 data-pressed:bg-accent";
 const openSections = ["content", "style", "border", "color"];
 const fontSizeLabels: Record<ShapeFontSize, string> = { sm: "S", md: "M", lg: "L", xl: "XL" };
 const fontSizeNames: Record<ShapeFontSize, string> = {
@@ -203,7 +201,10 @@ export function ShapeInspector({ node, onHide }: { node: ShapeNode; onHide: () =
                                     aria-label="Bold"
                                     pressed={data.bold}
                                     onPressedChange={(bold) => updateShape(node.id, { bold })}
-                                    className={cn(iconToggleClassName, "text-sm font-bold")}
+                                    className={cn(
+                                        inspectorIconToggleClassName,
+                                        "text-sm font-bold",
+                                    )}
                                 >
                                     B
                                 </TooltipToggle>
@@ -215,7 +216,7 @@ export function ShapeInspector({ node, onHide }: { node: ShapeNode; onHide: () =
                             <ToggleGroup
                                 value={[data.kind]}
                                 variant="outline"
-                                className="grid w-full grid-cols-3 gap-2"
+                                className="grid w-full grid-cols-4 gap-2"
                                 onValueChange={(values) => {
                                     const kind = values[0] as ShapeKind | undefined;
                                     if (kind) updateShape(node.id, { kind });
@@ -229,7 +230,7 @@ export function ShapeInspector({ node, onHide }: { node: ShapeNode; onHide: () =
                                             value={kind}
                                             aria-label={`${shapeKindDefinitions[kind].label} shape`}
                                             tooltip={shapeKindDefinitions[kind].label}
-                                            className="h-10 rounded-lg p-0 data-pressed:border-foreground/20 data-pressed:bg-background data-pressed:shadow-xs"
+                                            className="h-10 rounded-lg p-0 data-pressed:border-foreground/20 data-pressed:bg-accent"
                                         >
                                             <ShapeGlyph kind={kind} className="size-5" />
                                         </TooltipToggleGroupItem>
@@ -264,7 +265,7 @@ export function ShapeInspector({ node, onHide }: { node: ShapeNode; onHide: () =
                                         value={preset}
                                         aria-label={`${preset} color preset`}
                                         tooltip={capitalize(preset)}
-                                        className="size-9 rounded-lg p-0 data-pressed:border-foreground/20 data-pressed:bg-background data-pressed:shadow-xs"
+                                        className="size-9 rounded-lg p-0 data-pressed:border-foreground/20 data-pressed:bg-accent"
                                     >
                                         <span
                                             className={cn(
@@ -294,7 +295,7 @@ export function ShapeInspector({ node, onHide }: { node: ShapeNode; onHide: () =
                                         onPressedChange={(backgroundTransparent) =>
                                             updateShape(node.id, { backgroundTransparent })
                                         }
-                                        className={iconToggleClassName}
+                                        className={inspectorIconToggleClassName}
                                     >
                                         <Grid2x2 />
                                     </TooltipToggle>
@@ -346,7 +347,7 @@ export function ShapeInspector({ node, onHide }: { node: ShapeNode; onHide: () =
                                     aria-label="Use shadow"
                                     pressed={data.shadow}
                                     onPressedChange={(shadow) => updateShape(node.id, { shadow })}
-                                    className={iconToggleClassName}
+                                    className={inspectorIconToggleClassName}
                                 >
                                     <IconShadow />
                                 </TooltipToggle>

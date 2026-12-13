@@ -95,7 +95,7 @@ export function CanvasToolbar({
                     onClick={() => onToolChange("hand")}
                 />
                 <ToolButton
-                    label="Text"
+                    label="Content"
                     icon={Type}
                     active={activeTool === "text"}
                     onClick={() => onToolChange(activeTool === "text" ? "select" : "text")}
