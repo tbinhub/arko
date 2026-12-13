@@ -5,6 +5,7 @@ import {
     EdgeLabelRenderer,
     getBezierPath,
     getStraightPath,
+    Position,
     useReactFlow,
     useViewport,
     type EdgeProps,
@@ -22,6 +23,7 @@ import { useReducedMotion } from "motion/react";
 import { getComponentIcon } from "@/features/diagram/nodes/component/component-node-icons";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { connectionPresetColorValues } from "./connection-edge-appearance";
+import { CROW_FOOT_HEIGHT, CROW_FOOT_WIDTH, CrowFootShape, isCrowFootMarker } from "./crow-foot";
 import {
     LABEL_FONT_SIZE,
     LABEL_FONT_WEIGHT,
@@ -60,15 +62,47 @@ const animationDuration: Record<ConnectionAnimationSpeed, number> = {
     fast: 2.5,
 };
 
+const handleDirection = {
+    [Position.Left]: { x: -1, y: 0 },
+    [Position.Right]: { x: 1, y: 0 },
+    [Position.Top]: { x: 0, y: -1 },
+    [Position.Bottom]: { x: 0, y: 1 },
+} as const;
+
 function getConnectionPath(
     shape: ConnectionShape,
     props: Pick<
         EdgeProps<ConnectionEdge>,
         "sourceX" | "sourceY" | "sourcePosition" | "targetX" | "targetY" | "targetPosition"
     >,
-) {
-    if (shape === "straight") return getStraightPath(props);
-    return getBezierPath({ ...props, curvature: 0.25 });
+    straightEnds: { start: boolean; end: boolean },
+): [string, number, number] {
+    if (shape === "straight") {
+        const [path, labelX, labelY] = getStraightPath(props);
+        return [path, labelX, labelY];
+    }
+    // A crow's foot is straight, so the curve stops short of the table and a straight stub as
+    // long as the symbol carries the line in. Otherwise the bars would sit across the bend.
+    const stub = (x: number, y: number, position: Position, straight: boolean) => {
+        const direction = handleDirection[position];
+        return straight
+            ? { x: x + direction.x * CROW_FOOT_WIDTH, y: y + direction.y * CROW_FOOT_WIDTH }
+            : { x, y };
+    };
+    const start = stub(props.sourceX, props.sourceY, props.sourcePosition, straightEnds.start);
+    const end = stub(props.targetX, props.targetY, props.targetPosition, straightEnds.end);
+    const [curve, labelX, labelY] = getBezierPath({
+        ...props,
+        sourceX: start.x,
+        sourceY: start.y,
+        targetX: end.x,
+        targetY: end.y,
+        curvature: 0.25,
+    });
+    const path =
+        (straightEnds.start ? `M${props.sourceX},${props.sourceY} L${curve.slice(1)}` : curve) +
+        (straightEnds.end ? ` L${props.targetX},${props.targetY}` : "");
+    return [path, labelX, labelY];
 }
 
 function EdgeMarkerDefinition({
@@ -81,6 +115,23 @@ function EdgeMarkerDefinition({
     color: string;
 }) {
     if (marker === "none") return null;
+    if (isCrowFootMarker(marker)) {
+        // The prongs touch the table edge, where the line ends.
+        return (
+            <marker
+                id={id}
+                viewBox={`0 0 ${CROW_FOOT_WIDTH} ${CROW_FOOT_HEIGHT}`}
+                markerWidth={CROW_FOOT_WIDTH}
+                markerHeight={CROW_FOOT_HEIGHT}
+                refX={CROW_FOOT_WIDTH}
+                refY={CROW_FOOT_HEIGHT / 2}
+                orient="auto-start-reverse"
+                markerUnits="userSpaceOnUse"
+            >
+                <CrowFootShape marker={marker} color={color} />
+            </marker>
+        );
+    }
     const refX =
         marker === "arrow" ? 9 : marker === "arrow-closed" ? 9.5 : marker === "circle" ? 9.5 : 10;
 
@@ -185,7 +236,10 @@ export function ConnectionEdgeComponent({
     const [path, labelX, labelY] =
         data.line.shape === "smooth-step"
             ? [smoothStepRoute.path, smoothStepRoute.labelX, smoothStepRoute.labelY]
-            : getConnectionPath(data.line.shape, endpoints);
+            : getConnectionPath(data.line.shape, endpoints, {
+                  start: isCrowFootMarker(data.line.startMarker),
+                  end: isCrowFootMarker(data.line.endMarker),
+              });
     const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "-");
     const startMarkerId = `connection-${safeId}-start`;
     const endMarkerId = `connection-${safeId}-end`;

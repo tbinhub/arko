@@ -37,11 +37,13 @@ import type {
     ConnectionEdge,
     ConnectionEdgeData,
 } from "@/features/diagram/edges/connection/connection-edge.types";
+import { CrowFootShape, isCrowFootMarker } from "@/features/diagram/edges/connection/crow-foot";
 import {
     connectionAnimationSpeeds,
     connectionColorPresets,
     connectionLineStyles,
     connectionLineWidths,
+    connectionMarkerLabels,
     connectionMarkers,
     multiplicities,
     connectionShapes,
@@ -105,7 +107,14 @@ function MarkerPreview({
     return (
         <svg viewBox="0 0 20 16" className="size-4 text-muted-foreground" aria-hidden="true">
             <g transform={transform}>
-                <path d="M2 8H15" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                {isCrowFootMarker(marker) ? (
+                    <g transform="translate(0 1.33) scale(0.8333)">
+                        <path d="M0 8H14" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                        <CrowFootShape marker={marker} color="currentColor" />
+                    </g>
+                ) : (
+                    <path d="M2 8H15" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                )}
                 {marker === "triangle-open" && (
                     <path
                         d="M9 3L18 8L9 13Z"
@@ -439,7 +448,7 @@ export function ConnectionInspector({
                                 iconOnly
                                 options={connectionMarkers.map((value) => ({
                                     value,
-                                    label: titleCase(value),
+                                    label: connectionMarkerLabels[value],
                                     icon: <MarkerPreview marker={value} direction="start" />,
                                 }))}
                                 onValueChange={(startMarker) =>
@@ -456,7 +465,7 @@ export function ConnectionInspector({
                                 iconOnly
                                 options={connectionMarkers.map((value) => ({
                                     value,
-                                    label: titleCase(value),
+                                    label: connectionMarkerLabels[value],
                                     icon: <MarkerPreview marker={value} direction="end" />,
                                 }))}
                                 onValueChange={(endMarker) =>

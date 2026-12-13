@@ -28,7 +28,24 @@ export const connectionMarkers = [
     "diamond",
     "triangle-open",
     "diamond-open",
+    "crow-one",
+    "crow-zero-one",
+    "crow-many",
+    "crow-zero-many",
 ] as const;
+export const connectionMarkerLabels: Record<(typeof connectionMarkers)[number], string> = {
+    none: "None",
+    arrow: "Arrow",
+    "arrow-closed": "Arrow closed",
+    circle: "Circle",
+    diamond: "Diamond",
+    "triangle-open": "Triangle open",
+    "diamond-open": "Diamond open",
+    "crow-one": "One and only one",
+    "crow-zero-one": "Zero or one",
+    "crow-many": "One or many",
+    "crow-zero-many": "Zero or many",
+};
 export const multiplicities = ["1", "0..1", "*", "0..*", "1..*"] as const;
 export const connectionAnimationModes = ["icon", "text", "dash"] as const;
 export const connectionAnimationSpeeds = ["slow", "normal", "fast"] as const;
