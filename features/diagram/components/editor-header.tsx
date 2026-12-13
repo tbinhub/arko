@@ -144,17 +144,7 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
     const fileInput = useRef<HTMLInputElement>(null);
 
     function runAutoLayout() {
-        const report = autoLayout({ direction: layoutDirection, spacing: layoutSpacing });
-        if (!report) return;
-        if (report.before > report.after) {
-            toast.success(`Edge crossings reduced ${report.before} → ${report.after}`);
-        } else if (report.after === 0) {
-            toast.success("Layout applied · no edge crossings");
-        } else {
-            toast.success(
-                `Layout applied · ${report.after} edge ${report.after === 1 ? "crossing" : "crossings"}`,
-            );
-        }
+        autoLayout({ direction: layoutDirection, spacing: layoutSpacing });
     }
 
     const [exporting, setExporting] = useState(false);

@@ -1773,7 +1773,6 @@ test("chooses the auto layout direction from the options menu", async ({ page })
     await page.getByRole("button", { name: "Layout options" }).click();
     await page.getByRole("button", { name: "Vertical", exact: true }).click();
     await page.getByRole("button", { name: "Auto layout", exact: true }).click();
-    await expect(page.getByText(/Layout applied/)).toBeVisible();
     await page.waitForTimeout(600);
     const a = (await nodes.nth(0).boundingBox())!;
     const b = (await nodes.nth(1).boundingBox())!;
