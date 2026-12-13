@@ -22,6 +22,21 @@ import { svg as nemotronSvg } from "@thesvg/icons/nvidia-nemotron";
 import { svg as crewaiSvg } from "@thesvg/icons/crewai";
 import { variants as firecrawlVariants } from "@thesvg/icons/firecrawl";
 import { svg as tavilySvg } from "@thesvg/icons/tavily";
+import { svg as braintrustSvg } from "@thesvg/icons/braintrust";
+import { svg as modalSvg } from "@thesvg/icons/modal";
+import { svg as basetenSvg } from "@thesvg/icons/baseten";
+import { svg as raySvg } from "@thesvg/icons/ray";
+import { svg as bentomlSvg } from "@thesvg/icons/bentoml";
+import { svg as difySvg } from "@thesvg/icons/dify";
+import { svg as langflowSvg } from "@thesvg/icons/langflow";
+import { svg as gradioSvg } from "@thesvg/icons/gradio";
+import { svg as streamlitSvg } from "@thesvg/icons/streamlit";
+import { svg as milvusSvg } from "@thesvg/icons/milvus";
+import { svg as duckdbSvg } from "@thesvg/icons/duckdb";
+import { svg as dagsterSvg } from "@thesvg/icons/dagster";
+import { svg as prefectSvg } from "@thesvg/icons/prefect";
+import { svg as temporalSvg } from "@thesvg/icons/temporal";
+import { variants as replicateVariants } from "@thesvg/icons/replicate";
 import { svg as tailwindSvg } from "@thesvg/icons/tailwindcss";
 import { svg as viteSvg } from "@thesvg/icons/vite";
 import { svg as pytorchSvg } from "@thesvg/icons/pytorch";
@@ -167,6 +182,20 @@ export const aiIconRegistry = {
         "ai-firecrawl",
     ),
     "ai:tavily": createRawSvgIcon(tavilySvg, "ai-tavily"),
+    "ai:braintrust": createRawSvgIcon(braintrustSvg, "ai-braintrust", { invertOnDark: true }),
+    "ai:modal": createRawSvgIcon(modalSvg, "ai-modal"),
+    "ai:baseten": createRawSvgIcon(basetenSvg, "ai-baseten"),
+    "ai:ray": createRawSvgIcon(raySvg, "ai-ray"),
+    "ai:bentoml": createRawSvgIcon(bentomlSvg, "ai-bentoml", { invertOnDark: true }),
+    "ai:dify": createRawSvgIcon(difySvg, "ai-dify"),
+    "ai:langflow": createRawSvgIcon(langflowSvg, "ai-langflow", { invertOnDark: true }),
+    "ai:gradio": createRawSvgIcon(gradioSvg, "ai-gradio"),
+    "ai:streamlit": createRawSvgIcon(streamlitSvg, "ai-streamlit"),
+    "ai:replicate": createThemedSvgIcon(
+        replicateVariants.light,
+        replicateVariants.dark,
+        "ai-replicate",
+    ),
 } satisfies Record<string, ComponentIcon>;
 
 export const dataIconRegistry = {
@@ -193,6 +222,11 @@ export const dataIconRegistry = {
     "data:airflow": createRawSvgIcon(airflowSvg, "data-airflow"),
     "data:minio": createRawSvgIcon(minioSvg, "data-minio"),
     "data:apache-spark": createRawSvgIcon(apacheSparkSvg, "data-apache-spark"),
+    "data:milvus": createRawSvgIcon(milvusSvg, "data-milvus"),
+    "data:duckdb": createRawSvgIcon(duckdbSvg, "data-duckdb"),
+    "data:dagster": createRawSvgIcon(dagsterSvg, "data-dagster", { invertOnDark: true }),
+    "data:prefect": createRawSvgIcon(prefectSvg, "data-prefect", { invertOnDark: true }),
+    "data:temporal": createRawSvgIcon(temporalSvg, "data-temporal", { invertOnDark: true }),
 } satisfies Record<string, ComponentIcon>;
 
 export const opsIconRegistry = {
@@ -339,6 +373,16 @@ export const brandIconLabels: Record<
     "ai:promptfoo": "Promptfoo",
     "ai:firecrawl": "Firecrawl",
     "ai:tavily": "Tavily",
+    "ai:braintrust": "Braintrust",
+    "ai:modal": "Modal",
+    "ai:baseten": "Baseten",
+    "ai:ray": "Ray",
+    "ai:bentoml": "BentoML",
+    "ai:dify": "Dify",
+    "ai:langflow": "Langflow",
+    "ai:gradio": "Gradio",
+    "ai:streamlit": "Streamlit",
+    "ai:replicate": "Replicate",
     "data:postgresql": "PostgreSQL",
     "data:mysql": "MySQL",
     "data:mongodb": "MongoDB",
@@ -358,6 +402,11 @@ export const brandIconLabels: Record<
     "data:airflow": "Apache Airflow",
     "data:minio": "MinIO",
     "data:apache-spark": "Apache Spark",
+    "data:milvus": "Milvus",
+    "data:duckdb": "DuckDB",
+    "data:dagster": "Dagster",
+    "data:prefect": "Prefect",
+    "data:temporal": "Temporal",
     "ops:docker": "Docker",
     "ops:terraform": "Terraform",
     "ops:ansible": "Ansible",
