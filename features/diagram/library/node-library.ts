@@ -7,6 +7,7 @@ import {
     type ComponentIconName,
 } from "@/features/diagram/nodes/component/component-node-icons";
 import type { ComponentNodeData } from "@/features/diagram/nodes/component/component-node.types";
+import { createColumnId } from "@/features/diagram/nodes/erd/table-model";
 import type { CustomIconRecord } from "./custom-icon.types";
 
 export const ARKO_NODE_DRAG_TYPE = "application/x-arko-node";
@@ -743,6 +744,34 @@ export const nodeLibraryGroups: readonly NodeLibraryGroup[] = [
                         icon: "braces",
                         layout: "vertical",
                         umlClass: { fields: [], methods: [] },
+                    }),
+            },
+            {
+                id: "db-table",
+                label: "Table",
+                icon: getComponentIcon("database"),
+                iconName: "database",
+                createData: () =>
+                    createComponentNodeData({
+                        title: "Table",
+                        icon: "database",
+                        layout: "vertical",
+                        dbTable: {
+                            columns: [
+                                {
+                                    id: createColumnId(),
+                                    name: "id",
+                                    type: "uuid",
+                                    primaryKey: true,
+                                },
+                                {
+                                    id: createColumnId(),
+                                    name: "created_at",
+                                    type: "timestamp",
+                                    notNull: true,
+                                },
+                            ],
+                        },
                     }),
             },
         ],
