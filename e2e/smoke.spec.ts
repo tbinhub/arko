@@ -1409,7 +1409,9 @@ test("configures and persists a connection edge", async ({ page }) => {
     const edge = page.locator(".react-flow__edge");
     await expect(edge).toHaveCount(1);
     await edge.locator(".react-flow__edge-interaction").click({ force: true });
-    await expect(page.getByText("Connection", { exact: true })).toBeVisible();
+    await expect(
+        page.locator("span.text-foreground", { hasText: /^Configuration$/ }),
+    ).toBeVisible();
 
     await page.getByRole("button", { name: "Smooth Step connection shape" }).click();
     const segmentHandle = page.locator("[data-edge-segment-handle]").first();
@@ -1466,7 +1468,7 @@ test("drags a canvas node from its title", async ({ page }) => {
     await page.getByRole("button", { name: "Add Client App" }).click();
 
     const node = page.locator(".react-flow__node").filter({ hasText: "Client App" });
-    const title = node.getByTitle("Double-click to rename");
+    const title = node.locator("p", { hasText: "Client App" });
     const nodeBefore = await node.boundingBox();
     const titleBox = await title.boundingBox();
 
@@ -1623,4 +1625,79 @@ test("exports the diagram as PNG, SVG and PDF", async ({ page }) => {
         expect(content.startsWith(signature)).toBe(true);
         if (extension === "pdf") expect(content).toContain("/DCTDecode");
     }
+});
+
+test("adds text and shapes, edits them, and keeps them after a reload", async ({ page }) => {
+    await page.setViewportSize({ width: 1800, height: 900 });
+    await createProject(page, "Annotated diagram");
+    const canvas = page.locator(".react-flow");
+    const box = (await canvas.boundingBox())!;
+
+    // The Text tool places a text box where the canvas is clicked and opens it for typing.
+    await page.getByRole("button", { name: "Text", exact: true }).click();
+    await canvas.click({ position: { x: 100, y: 120 } });
+    await page.getByLabel("Text text").fill("Edge layer");
+    await page.getByLabel("Text text").blur();
+    await expect(page.getByLabel("Text: Edge layer")).toBeVisible();
+
+    for (const [index, kind] of ["Rounded", "Rectangle", "Diamond"].entries()) {
+        await page.getByRole("button", { name: `Add ${kind}`, exact: true }).dragTo(canvas, {
+            targetPosition: { x: 140 + index * 240, y: box.height / 2 },
+        });
+    }
+    await expect(page.locator(".react-flow__node-shape")).toHaveCount(4);
+
+    // Double-clicking a shape edits its text in place.
+    const rectangle = page.getByLabel("Rectangle", { exact: true });
+    await rectangle.dblclick();
+    await page.getByLabel("Rectangle text").fill("Retry queue");
+    await page.getByLabel("Rectangle text").blur();
+    await expect(page.getByLabel("Rectangle: Retry queue")).toBeVisible();
+
+    // The inspector restyles the selected shape.
+    await page.getByRole("button", { name: "Add Ellipse" }).click();
+    await page.getByRole("button", { name: "Ellipse shape" }).click();
+    await expect(page.getByLabel("Ellipse shape")).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Hexagon shape" }).click();
+    await expect(page.getByLabel("Hexagon", { exact: true })).toBeVisible();
+
+    // Every inspector toggle uses the shared tooltip, never the browser's plain title bubble.
+    const rounded = page.getByRole("button", { name: "Rounded shape" });
+    await rounded.hover();
+    await expect(page.locator('[data-slot="tooltip-content"][data-open]')).toHaveText("Rounded");
+    await expect(rounded).not.toHaveAttribute("title", /.+/);
+    await expect(
+        page.locator("span.text-foreground", { hasText: /^Configuration$/ }),
+    ).toBeVisible();
+
+    // Bold is a single "B" toggle next to the text color.
+    const bold = page.getByRole("button", { name: "Bold", exact: true });
+    await expect(bold).toHaveAttribute("aria-pressed", "false");
+    await bold.click();
+    await expect(bold).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("switch", { name: "Bold" })).toHaveCount(0);
+
+    // Shapes can switch between each other but never into text, and have border options.
+    await expect(page.getByRole("button", { name: "Text shape" })).toHaveCount(0);
+    await page.getByRole("button", { name: "red color preset" }).click();
+    await page.getByRole("combobox", { name: "Border style" }).click();
+    await page.getByRole("option", { name: "Dashed" }).click();
+    await page.getByRole("combobox", { name: "Border width" }).click();
+    await page.getByRole("option", { name: "3px" }).click();
+    // Shadow and transparent are icon toggles beside the border selects and the fill color.
+    const useShadow = page.getByRole("button", { name: "Use shadow" });
+    await useShadow.click();
+    await expect(useShadow).toHaveAttribute("aria-pressed", "true");
+    const useTransparent = page.getByRole("button", { name: "Use transparent" });
+    await useTransparent.click();
+    await expect(useTransparent).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("switch", { name: "Use shadow" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Choose fill" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Choose color" })).toBeVisible();
+
+    // Shapes persist across a reload.
+    await page.waitForTimeout(800);
+    await page.reload();
+    await expect(page.locator(".react-flow__node-shape")).toHaveCount(5);
+    await expect(page.getByLabel("Rectangle: Retry queue")).toBeVisible();
 });
