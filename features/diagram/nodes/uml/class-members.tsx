@@ -50,7 +50,7 @@ export function ClassMembers({
                         {collapsed ? `${label} (${rows.length})` : label}
                     </span>
                     {editable && (
-                        <div className="nodrag nopan flex items-center">
+                        <div className="nodrag nopan flex items-center gap-1.5">
                             {!collapsed && (
                                 <MemberEditor
                                     kind={kind}
@@ -76,6 +76,7 @@ export function ClassMembers({
                                 size="icon-xs"
                                 aria-label={(collapsed ? "Expand " : "Collapse ") + label}
                                 aria-expanded={!collapsed}
+                                className="aria-expanded:bg-transparent! aria-expanded:hover:bg-muted!"
                                 onClick={() =>
                                     onChange({
                                         ...members,
