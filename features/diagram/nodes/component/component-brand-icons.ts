@@ -9,6 +9,21 @@ import { svg as langgraphSvg } from "@thesvg/icons/langgraph";
 import { svg as llamaindexSvg } from "@thesvg/icons/llamaindex";
 import { variants as ollamaVariants } from "@thesvg/icons/ollama";
 import { variants as nvidiaVariants } from "@thesvg/icons/nvidia";
+import { variants as grokVariants } from "@thesvg/icons/grok";
+import { variants as qwenVariants } from "@thesvg/icons/qwen";
+import { svg as vllmSvg } from "@thesvg/icons/vllm";
+import { svg as mcpSvg } from "@thesvg/icons/mcp-model-context-protocol";
+import { variants as langsmithVariants } from "@thesvg/icons/langsmith-langchain";
+import { svg as langfuseSvg } from "@thesvg/icons/langfuse";
+import { svg as phoenixSvg } from "@thesvg/icons/phoenix";
+import { svg as promptfooSvg } from "@thesvg/icons/promptfoo";
+import { svg as litellmSvg } from "@thesvg/icons/litellm-proxy";
+import { svg as nemotronSvg } from "@thesvg/icons/nvidia-nemotron";
+import { svg as crewaiSvg } from "@thesvg/icons/crewai";
+import { variants as firecrawlVariants } from "@thesvg/icons/firecrawl";
+import { svg as tavilySvg } from "@thesvg/icons/tavily";
+import { svg as tailwindSvg } from "@thesvg/icons/tailwindcss";
+import { svg as viteSvg } from "@thesvg/icons/vite";
 import { svg as pytorchSvg } from "@thesvg/icons/pytorch";
 import { variants as tensorflowVariants } from "@thesvg/icons/tensorflow";
 import { svg as deepseekSvg } from "@thesvg/icons/deepseek";
@@ -131,6 +146,27 @@ export const aiIconRegistry = {
     "ai:deepseek": createRawSvgIcon(deepseekSvg, "ai-deepseek"),
     "ai:qdrant": createThemedSvgIcon(qdrantVariants.light, qdrantVariants.dark, "ai-qdrant"),
     "ai:n8n": createThemedSvgIcon(n8nVariants.light, n8nVariants.dark, "ai-n8n"),
+    "ai:grok": createThemedSvgIcon(grokVariants.light, grokVariants.dark, "ai-grok"),
+    "ai:qwen": createThemedSvgIcon(qwenVariants.light, qwenVariants.dark, "ai-qwen"),
+    "ai:vllm": createRawSvgIcon(vllmSvg, "ai-vllm"),
+    "ai:nemotron": createRawSvgIcon(nemotronSvg, "ai-nemotron"),
+    "ai:crewai": createRawSvgIcon(crewaiSvg, "ai-crewai"),
+    "ai:mcp": createRawSvgIcon(mcpSvg, "ai-mcp"),
+    "ai:litellm": createRawSvgIcon(litellmSvg, "ai-litellm"),
+    "ai:langsmith": createThemedSvgIcon(
+        langsmithVariants.color,
+        langsmithVariants.mono,
+        "ai-langsmith",
+    ),
+    "ai:langfuse": createRawSvgIcon(langfuseSvg, "ai-langfuse"),
+    "ai:phoenix": createRawSvgIcon(phoenixSvg, "ai-phoenix"),
+    "ai:promptfoo": createRawSvgIcon(promptfooSvg, "ai-promptfoo", { invertOnDark: true }),
+    "ai:firecrawl": createThemedSvgIcon(
+        firecrawlVariants.light,
+        firecrawlVariants.dark,
+        "ai-firecrawl",
+    ),
+    "ai:tavily": createRawSvgIcon(tavilySvg, "ai-tavily"),
 } satisfies Record<string, ComponentIcon>;
 
 export const dataIconRegistry = {
@@ -202,6 +238,8 @@ export const devIconRegistry = {
     "dev:graphql": createRawSvgIcon(graphqlSvg, "dev-graphql"),
     "dev:grpc": createRawSvgIcon(grpcSvg, "dev-grpc"),
     "dev:react": createThemedSvgIcon(reactVariants.light, reactVariants.dark, "dev-react"),
+    "dev:tailwindcss": createRawSvgIcon(tailwindSvg, "dev-tailwindcss"),
+    "dev:vite": createRawSvgIcon(viteSvg, "dev-vite"),
     "dev:typescript": createRawSvgIcon(typescriptSvg, "dev-typescript"),
     "dev:javascript": createRawSvgIcon(javascriptSvg, "dev-javascript"),
     "dev:dotnet": createRawSvgIcon(dotnetSvg, "dev-dotnet"),
@@ -288,6 +326,19 @@ export const brandIconLabels: Record<
     "ai:deepseek": "DeepSeek",
     "ai:qdrant": "Qdrant",
     "ai:n8n": "n8n",
+    "ai:grok": "Grok",
+    "ai:qwen": "Qwen",
+    "ai:vllm": "vLLM",
+    "ai:nemotron": "NVIDIA Nemotron",
+    "ai:crewai": "CrewAI",
+    "ai:mcp": "MCP",
+    "ai:litellm": "LiteLLM",
+    "ai:langsmith": "LangSmith",
+    "ai:langfuse": "Langfuse",
+    "ai:phoenix": "Arize Phoenix",
+    "ai:promptfoo": "Promptfoo",
+    "ai:firecrawl": "Firecrawl",
+    "ai:tavily": "Tavily",
     "data:postgresql": "PostgreSQL",
     "data:mysql": "MySQL",
     "data:mongodb": "MongoDB",
@@ -344,6 +395,8 @@ export const brandIconLabels: Record<
     "dev:graphql": "GraphQL",
     "dev:grpc": "gRPC",
     "dev:react": "React",
+    "dev:tailwindcss": "Tailwind CSS",
+    "dev:vite": "Vite",
     "dev:typescript": "TypeScript",
     "dev:javascript": "JavaScript",
     "dev:dotnet": ".NET",
