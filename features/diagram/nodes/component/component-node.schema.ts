@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+    CUSTOM_ICON_MAX_DATA_URL_LENGTH,
+    customIconMimeTypes,
+} from "@/features/diagram/library/custom-icon.types";
 import { isComponentIconName, type ComponentIconName } from "./component-node-icons";
 import {
     componentBorderStyles,
@@ -30,6 +34,17 @@ const componentShadowSchema = z
     .union([z.boolean(), z.enum(["none", "sm", "md"])])
     .transform((value) => (typeof value === "boolean" ? value : value !== "none"));
 
+const customIconSchema = z
+    .object({
+        name: z.string().trim().min(1).max(80),
+        mimeType: z.enum(customIconMimeTypes),
+        dataUrl: z.string().max(CUSTOM_ICON_MAX_DATA_URL_LENGTH),
+    })
+    .refine(({ dataUrl, mimeType }) => dataUrl.startsWith(`data:${mimeType};base64,`), {
+        message: "Invalid custom icon data",
+        path: ["dataUrl"],
+    });
+
 export const componentNodeAppearanceSchema = z.object({
     preset: z.enum(componentColorPresets),
     backgroundColor: hexColorSchema,
@@ -55,6 +70,7 @@ const componentNodeBaseSchema = z.object({
     title: z.string().trim().min(1).max(COMPONENT_TITLE_MAX_LENGTH),
     description: z.string().trim().max(COMPONENT_DESCRIPTION_MAX_LENGTH),
     icon: componentIconNameSchema,
+    customIcon: customIconSchema.optional(),
     locked: z.boolean().default(false),
     appearance: componentNodeAppearanceSchema,
 });

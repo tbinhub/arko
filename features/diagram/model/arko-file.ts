@@ -4,7 +4,7 @@ import { normalizeDiagramNode } from "./normalize-diagram-node";
 import type { DiagramDocument, DiagramEdge, DiagramNode } from "./types";
 
 export const ARKO_FILE_FORMAT = "arko-diagram";
-export const ARKO_FILE_VERSION = 1;
+export const ARKO_FILE_VERSION = 2;
 export const ARKO_FILE_EXTENSION = ".arko";
 export const ARKO_FILE_MAX_BYTES = 10 * 1024 * 1024;
 

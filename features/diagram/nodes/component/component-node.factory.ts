@@ -33,6 +33,7 @@ export function createComponentNodeData(
         title: input.title?.trim() || "Component",
         description: input.description?.trim() ?? "",
         icon: input.icon && isComponentIconName(input.icon) ? input.icon : DEFAULT_COMPONENT_ICON,
+        customIcon: input.customIcon,
         locked: input.locked ?? false,
         layout,
         shape,

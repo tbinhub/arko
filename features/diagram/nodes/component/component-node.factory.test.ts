@@ -67,6 +67,19 @@ describe("component node factory", () => {
         expect(createComponentNodeData({ icon: "network" }).icon).toBe("network");
     });
 
+    it("preserves an embedded custom icon", () => {
+        const customIcon = {
+            name: "Payments",
+            mimeType: "image/svg+xml" as const,
+            dataUrl: "data:image/svg+xml;base64,PHN2Zy8+",
+        };
+
+        expect(createComponentNodeData({ customIcon }).customIcon).toEqual(customIcon);
+        expect(
+            normalizeComponentNodeData({ ...createComponentNodeData(), customIcon }).customIcon,
+        ).toEqual(customIcon);
+    });
+
     it("migrates legacy shadow levels to a boolean", () => {
         const data = createComponentNodeData();
 

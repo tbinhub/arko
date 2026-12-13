@@ -1,5 +1,6 @@
 import type { Node } from "@xyflow/react";
 import type { ComponentIconName } from "./component-node-icons";
+import type { CustomIconAsset } from "@/features/diagram/library/custom-icon.types";
 
 export const componentColorPresets = [
     "default",
@@ -54,6 +55,7 @@ export type ComponentNodeData = {
     title: string;
     description: string;
     icon: ComponentIconName;
+    customIcon?: CustomIconAsset;
     locked: boolean;
     appearance: ComponentNodeAppearance;
 } & ComponentNodePresentation;
@@ -64,6 +66,7 @@ export type CreateComponentNodeDataInput = {
     title?: string;
     description?: string;
     icon?: string;
+    customIcon?: CustomIconAsset;
     locked?: boolean;
     layout?: ComponentNodeLayout;
     shape?: ComponentNodeShape;

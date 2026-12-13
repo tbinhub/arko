@@ -16,6 +16,28 @@ describe("arko file", () => {
         expect(parsed.nodes[0].position).toEqual({ x: 10, y: 20 });
     });
 
+    it("embeds custom icons in exported diagrams", () => {
+        const document = createDiagramDocument("d1");
+        document.nodes = [
+            createComponentNode(
+                { x: 10, y: 20 },
+                {
+                    customIcon: {
+                        name: "Payments",
+                        mimeType: "image/svg+xml",
+                        dataUrl: "data:image/svg+xml;base64,PHN2Zy8+",
+                    },
+                },
+            ),
+        ];
+
+        const parsed = parseArkoFile(serializeArkoFile(document));
+
+        expect(parsed.nodes[0].data).toMatchObject({
+            customIcon: { name: "Payments", mimeType: "image/svg+xml" },
+        });
+    });
+
     it("rejects files that are not Arko diagrams", () => {
         expect(() => parseArkoFile("nope")).toThrow(/not a valid Arko file/);
         expect(() => parseArkoFile(JSON.stringify({ format: "other" }))).toThrow(
