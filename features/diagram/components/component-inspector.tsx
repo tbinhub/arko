@@ -102,7 +102,7 @@ function ContentFields({
         <>
             <Field className="gap-1.5">
                 <FieldLabel htmlFor="component-title" className="text-xs text-muted-foreground">
-                    Label Text
+                    {data.umlClass ? "Class name" : "Label Text"}
                 </FieldLabel>
                 <Input
                     key={data.title}
@@ -273,75 +273,77 @@ function AppearanceSections({
                     </TooltipToggle>
                 </div>
             </InspectorSection>
-            <InspectorSection value="icon" title="Icon" icon={Shapes}>
-                {data.customIcon ? (
-                    <div className="flex items-center gap-2.5 rounded-lg border bg-background p-2 shadow-xs">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted/50">
-                            <Image
-                                unoptimized
-                                src={data.customIcon.dataUrl}
-                                alt=""
-                                width={28}
-                                height={28}
-                                className="size-7 object-contain"
+            {!data.umlClass && (
+                <InspectorSection value="icon" title="Icon" icon={Shapes}>
+                    {data.customIcon ? (
+                        <div className="flex items-center gap-2.5 rounded-lg border bg-background p-2 shadow-xs">
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted/50">
+                                <Image
+                                    unoptimized
+                                    src={data.customIcon.dataUrl}
+                                    alt=""
+                                    width={28}
+                                    height={28}
+                                    className="size-7 object-contain"
+                                />
+                            </span>
+                            <span className="min-w-0 truncate text-xs font-medium">
+                                {data.customIcon.name}
+                            </span>
+                        </div>
+                    ) : null}
+                    {onIconChange ? (
+                        <ComponentIconPicker value={data.icon} onValueChange={onIconChange} />
+                    ) : null}
+                    <InspectorSelect
+                        label="Size"
+                        ariaLabel="Icon size"
+                        value={data.appearance.iconSize}
+                        options={componentIconSizes.map((value) => ({
+                            value,
+                            label: value === "sm" ? "Small" : value === "md" ? "Medium" : "Large",
+                        }))}
+                        onValueChange={(iconSize) =>
+                            onAppearanceChange({
+                                iconSize: iconSize as ComponentNodeAppearance["iconSize"],
+                            })
+                        }
+                    />
+                    {!brandedIcon ? (
+                        <>
+                            <ColorControl
+                                label="Color"
+                                value={data.appearance.iconColor}
+                                suggestedValue={presetColors.iconColor}
+                                onChange={(iconColor) => onAppearanceChange({ iconColor })}
                             />
-                        </span>
-                        <span className="min-w-0 truncate text-xs font-medium">
-                            {data.customIcon.name}
-                        </span>
-                    </div>
-                ) : null}
-                {onIconChange ? (
-                    <ComponentIconPicker value={data.icon} onValueChange={onIconChange} />
-                ) : null}
-                <InspectorSelect
-                    label="Size"
-                    ariaLabel="Icon size"
-                    value={data.appearance.iconSize}
-                    options={componentIconSizes.map((value) => ({
-                        value,
-                        label: value === "sm" ? "Small" : value === "md" ? "Medium" : "Large",
-                    }))}
-                    onValueChange={(iconSize) =>
-                        onAppearanceChange({
-                            iconSize: iconSize as ComponentNodeAppearance["iconSize"],
-                        })
-                    }
-                />
-                {!brandedIcon ? (
-                    <>
-                        <ColorControl
-                            label="Color"
-                            value={data.appearance.iconColor}
-                            suggestedValue={presetColors.iconColor}
-                            onChange={(iconColor) => onAppearanceChange({ iconColor })}
-                        />
-                        <ColorControl
-                            label="Background"
-                            value={data.appearance.iconBackgroundColor}
-                            suggestedValue={presetColors.iconBackgroundColor}
-                            onChange={(iconBackgroundColor) =>
-                                onAppearanceChange({ iconBackgroundColor })
-                            }
-                            trailing={
-                                <TooltipToggle
-                                    tooltip="Use transparent"
-                                    variant="outline"
-                                    size="lg"
-                                    aria-label="Use transparent"
-                                    pressed={data.appearance.iconBackgroundTransparent}
-                                    onPressedChange={(iconBackgroundTransparent) =>
-                                        onAppearanceChange({ iconBackgroundTransparent })
-                                    }
-                                    className={inspectorIconToggleClassName}
-                                >
-                                    <Grid2x2 />
-                                </TooltipToggle>
-                            }
-                        />
-                    </>
-                ) : null}
-            </InspectorSection>
+                            <ColorControl
+                                label="Background"
+                                value={data.appearance.iconBackgroundColor}
+                                suggestedValue={presetColors.iconBackgroundColor}
+                                onChange={(iconBackgroundColor) =>
+                                    onAppearanceChange({ iconBackgroundColor })
+                                }
+                                trailing={
+                                    <TooltipToggle
+                                        tooltip="Use transparent"
+                                        variant="outline"
+                                        size="lg"
+                                        aria-label="Use transparent"
+                                        pressed={data.appearance.iconBackgroundTransparent}
+                                        onPressedChange={(iconBackgroundTransparent) =>
+                                            onAppearanceChange({ iconBackgroundTransparent })
+                                        }
+                                        className={inspectorIconToggleClassName}
+                                    >
+                                        <Grid2x2 />
+                                    </TooltipToggle>
+                                }
+                            />
+                        </>
+                    ) : null}
+                </InspectorSection>
+            )}
             <InspectorSection value="typography" title="Typography" icon={Type}>
                 <ColorControl
                     label="Text color"
@@ -534,101 +536,119 @@ function InspectorEditor({
                 <Accordion value={expandedSections} onValueChange={setExpandedSections} multiple>
                     <InspectorSection value="content" title="Content" icon={TextCursorInput}>
                         <ContentFields data={data} onChange={(next) => update(nodeId, next)} />
-                    </InspectorSection>
-                    <InspectorSection value="layout" title="Layout" icon={LayoutGrid}>
-                        <Field className="gap-1.5">
-                            <FieldLabel className="text-xs text-muted-foreground">
-                                Arrangement
-                            </FieldLabel>
-                            <ToggleGroup
-                                value={[data.layout]}
-                                variant="outline"
-                                multiple={false}
-                                className="grid w-full grid-cols-4 gap-2"
-                            >
-                                {layoutOptions.map((option) => {
-                                    const LayoutIcon = option.icon;
-
-                                    return (
-                                        <TooltipToggleGroupItem
-                                            key={option.value}
-                                            value={option.value}
-                                            aria-label={option.label}
-                                            tooltip={option.label}
-                                            className="h-14 flex-col gap-1 rounded-lg p-0 text-muted-foreground data-pressed:border-foreground/20 data-pressed:bg-accent data-pressed:text-foreground"
-                                            onPressedChange={(pressed) => {
-                                                if (pressed) changeLayout(option.value);
-                                            }}
-                                        >
-                                            <LayoutIcon className="size-4" strokeWidth={1.8} />
-                                            <span className="text-[11px] leading-none font-medium">
-                                                {option.shortLabel}
-                                            </span>
-                                        </TooltipToggleGroupItem>
-                                    );
-                                })}
-                            </ToggleGroup>
+                        {data.umlClass && (
                             <Button
-                                type="button"
                                 variant="outline"
                                 size="sm"
-                                className="mt-1 w-full bg-background"
+                                className="w-full bg-background"
                                 onClick={() => fitNode(nodeId)}
                             >
-                                <Scan />
-                                Make it fit
+                                <Scan /> Make it fit
                             </Button>
-                        </Field>
-                        <Field className="gap-1.5">
-                            <FieldLabel className="text-xs text-muted-foreground">Shape</FieldLabel>
-                            <ToggleGroup
-                                value={[data.shape]}
-                                variant="outline"
-                                className={cn(
-                                    "grid w-full gap-2",
-                                    data.layout === "horizontal" ? "grid-cols-2" : "grid-cols-3",
-                                )}
-                                onValueChange={(values) => {
-                                    const shape = values[0] as
-                                        ComponentNodeData["shape"] | undefined;
-                                    if (shape)
-                                        update(
-                                            nodeId,
-                                            createComponentNodeData({
-                                                ...data,
-                                                shape,
-                                                appearance: data.appearance,
-                                            }),
-                                        );
-                                }}
-                            >
-                                {shapeOptions.map((shape) => {
-                                    const ShapeIcon =
-                                        shape === "rectangle"
-                                            ? RectangleHorizontal
-                                            : shape === "circle"
-                                              ? Circle
-                                              : Box;
-                                    return (
-                                        <ToggleGroupItem
-                                            key={shape}
-                                            value={shape}
-                                            aria-label={`${shape} frame`}
-                                            className="h-14 flex-col gap-1.5 rounded-lg px-2 capitalize data-pressed:border-foreground/20 data-pressed:bg-accent"
-                                        >
-                                            <ShapeIcon
-                                                className={cn(
-                                                    "size-4",
-                                                    shape === "none" && "opacity-35",
-                                                )}
-                                            />
-                                            <span className="text-[11px] font-normal">{shape}</span>
-                                        </ToggleGroupItem>
-                                    );
-                                })}
-                            </ToggleGroup>
-                        </Field>
+                        )}
                     </InspectorSection>
+                    {!data.umlClass && (
+                        <InspectorSection value="layout" title="Layout" icon={LayoutGrid}>
+                            <Field className="gap-1.5">
+                                <FieldLabel className="text-xs text-muted-foreground">
+                                    Arrangement
+                                </FieldLabel>
+                                <ToggleGroup
+                                    value={[data.layout]}
+                                    variant="outline"
+                                    multiple={false}
+                                    className="grid w-full grid-cols-4 gap-2"
+                                >
+                                    {layoutOptions.map((option) => {
+                                        const LayoutIcon = option.icon;
+
+                                        return (
+                                            <TooltipToggleGroupItem
+                                                key={option.value}
+                                                value={option.value}
+                                                aria-label={option.label}
+                                                tooltip={option.label}
+                                                className="h-14 flex-col gap-1 rounded-lg p-0 text-muted-foreground data-pressed:border-foreground/20 data-pressed:bg-accent data-pressed:text-foreground"
+                                                onPressedChange={(pressed) => {
+                                                    if (pressed) changeLayout(option.value);
+                                                }}
+                                            >
+                                                <LayoutIcon className="size-4" strokeWidth={1.8} />
+                                                <span className="text-[11px] leading-none font-medium">
+                                                    {option.shortLabel}
+                                                </span>
+                                            </TooltipToggleGroupItem>
+                                        );
+                                    })}
+                                </ToggleGroup>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="mt-1 w-full bg-background"
+                                    onClick={() => fitNode(nodeId)}
+                                >
+                                    <Scan />
+                                    Make it fit
+                                </Button>
+                            </Field>
+                            <Field className="gap-1.5">
+                                <FieldLabel className="text-xs text-muted-foreground">
+                                    Shape
+                                </FieldLabel>
+                                <ToggleGroup
+                                    value={[data.shape]}
+                                    variant="outline"
+                                    className={cn(
+                                        "grid w-full gap-2",
+                                        data.layout === "horizontal"
+                                            ? "grid-cols-2"
+                                            : "grid-cols-3",
+                                    )}
+                                    onValueChange={(values) => {
+                                        const shape = values[0] as
+                                            ComponentNodeData["shape"] | undefined;
+                                        if (shape)
+                                            update(
+                                                nodeId,
+                                                createComponentNodeData({
+                                                    ...data,
+                                                    shape,
+                                                    appearance: data.appearance,
+                                                }),
+                                            );
+                                    }}
+                                >
+                                    {shapeOptions.map((shape) => {
+                                        const ShapeIcon =
+                                            shape === "rectangle"
+                                                ? RectangleHorizontal
+                                                : shape === "circle"
+                                                  ? Circle
+                                                  : Box;
+                                        return (
+                                            <ToggleGroupItem
+                                                key={shape}
+                                                value={shape}
+                                                aria-label={`${shape} frame`}
+                                                className="h-14 flex-col gap-1.5 rounded-lg px-2 capitalize data-pressed:border-foreground/20 data-pressed:bg-accent"
+                                            >
+                                                <ShapeIcon
+                                                    className={cn(
+                                                        "size-4",
+                                                        shape === "none" && "opacity-35",
+                                                    )}
+                                                />
+                                                <span className="text-[11px] font-normal">
+                                                    {shape}
+                                                </span>
+                                            </ToggleGroupItem>
+                                        );
+                                    })}
+                                </ToggleGroup>
+                            </Field>
+                        </InspectorSection>
+                    )}
                     <AppearanceSections
                         data={data}
                         onAppearanceChange={updateAppearance}
