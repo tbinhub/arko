@@ -11,6 +11,7 @@ import {
 } from "@xyflow/react";
 import {
     createElement,
+    type CSSProperties,
     useEffect,
     useRef,
     useState,
@@ -157,7 +158,19 @@ export function ConnectionEdgeComponent({
     const stopDraggingRef = useRef<(() => void) | null>(null);
     const preset = connectionPresetColorValues[data.preset];
     const lineColor = data.line.color ?? preset.lineColor;
-    const labelColor = data.labelColor ?? preset.labelColor;
+    // Preset label colors are dark shades for a light canvas; in dark mode they switch to a light
+    // text color (or the brighter line shade). A color the user picked is used as it is.
+    const labelColorClassName = data.labelColor
+        ? undefined
+        : "fill-(--label-light) dark:fill-(--label-dark)";
+    const labelColorStyle = (
+        data.labelColor
+            ? { fill: data.labelColor }
+            : {
+                  "--label-light": preset.labelColor,
+                  "--label-dark": data.preset === "default" ? "#fafafa" : preset.lineColor,
+              }
+    ) as CSSProperties;
     const carrierColor = data.animation.color ?? preset.animationColor;
     const carrierBackground = data.animation.backgroundColor ?? preset.animationBackgroundColor;
     const endpoints = {
@@ -384,7 +397,8 @@ export function ConnectionEdgeComponent({
                         dominantBaseline="central"
                         fontSize={12}
                         fontWeight={600}
-                        fill={labelColor}
+                        className={labelColorClassName}
+                        style={labelColorStyle}
                         stroke="var(--background)"
                         strokeWidth={3}
                         paintOrder="stroke"
@@ -452,7 +466,7 @@ export function ConnectionEdgeComponent({
                     y={labelCenter.y}
                     textAnchor="middle"
                     dominantBaseline="central"
-                    fill={labelColor}
+                    style={labelColorStyle}
                     fontSize={LABEL_FONT_SIZE}
                     fontWeight={LABEL_FONT_WEIGHT}
                     transform={`rotate(${labelPlacement.angle} ${labelCenter.x} ${labelCenter.y})`}
@@ -461,7 +475,7 @@ export function ConnectionEdgeComponent({
                     strokeWidth={4}
                     strokeLinejoin="round"
                     paintOrder="stroke"
-                    className="cursor-text select-none"
+                    className={`cursor-text select-none ${labelColorClassName ?? ""}`}
                     onDoubleClick={startEditingLabel}
                 >
                     {data.label}
