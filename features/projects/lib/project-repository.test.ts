@@ -4,6 +4,7 @@ import { arkoDatabase } from "./arko-database";
 import {
     createDiagram,
     createProject,
+    createProjectFromTemplate,
     deleteProject,
     duplicateProject,
     getProjectDiagrams,
@@ -35,6 +36,16 @@ describe("project repository", () => {
             name: "Checkout platform",
             lastOpenedDiagramId: document.id,
         });
+    });
+
+    it("creates an editable project from a template", async () => {
+        const { project, document } = await createProjectFromTemplate("microservices");
+
+        expect(project.name).toBe("Microservices Architecture");
+        expect(document.title).toBe("Microservices Architecture");
+        expect(document.nodes.length).toBeGreaterThanOrEqual(10);
+        expect(document.edges.some((edge) => edge.data.animation.enabled)).toBe(true);
+        expect(await getProjectDiagrams(project.id)).toHaveLength(1);
     });
 
     it("manages diagrams and project lifecycle", async () => {

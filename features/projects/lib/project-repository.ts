@@ -4,6 +4,7 @@ import { diagramSchemaVersion } from "@/features/diagram/model/types";
 import { normalizeConnectionEdge } from "@/features/diagram/edges/connection/connection-edge.factory";
 import { normalizeDiagramNode } from "@/features/diagram/model/normalize-diagram-node";
 import type { ArkoFileContent } from "@/features/diagram/model/arko-file";
+import { getDiagramTemplate } from "@/features/templates/data/template-catalog";
 import { arkoDatabase } from "./arko-database";
 import {
     projectSchemaVersion,
@@ -57,6 +58,36 @@ export async function createProject(name = "Untitled project") {
         ...createDiagramDocument(diagramId),
         title: "Workflow diagram",
     };
+
+    await arkoDatabase.transaction("rw", arkoDatabase.projects, arkoDatabase.diagrams, async () => {
+        await arkoDatabase.projects.add(project);
+        await arkoDatabase.diagrams.add(diagramRecord(projectId, document));
+    });
+
+    return { project, document };
+}
+
+export async function createProjectFromTemplate(templateId: string) {
+    const template = getDiagramTemplate(templateId);
+    if (!template) throw new Error("Template not found.");
+
+    const projectId = crypto.randomUUID();
+    const diagramId = crypto.randomUUID();
+    const timestamp = now();
+    const project: Project = {
+        schemaVersion: projectSchemaVersion,
+        id: projectId,
+        name: template.title,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        lastOpenedDiagramId: diagramId,
+    };
+    const document = normalizeDiagramDocument({
+        ...template.createDocument(diagramId),
+        id: diagramId,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+    });
 
     await arkoDatabase.transaction("rw", arkoDatabase.projects, arkoDatabase.diagrams, async () => {
         await arkoDatabase.projects.add(project);

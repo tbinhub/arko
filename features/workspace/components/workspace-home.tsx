@@ -1,21 +1,16 @@
+import type { Route } from "next";
 import Link from "next/link";
 import { LayoutTemplate } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Reveal } from "@/components/motion/reveal";
-import {
-    Empty,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 import { CreateDiagramButton } from "@/features/workspace/components/create-diagram-button";
 import { DiagramPreview } from "@/features/workspace/components/diagram-preview";
 import { HeroDiagramNotes } from "@/features/workspace/components/hero-diagram-notes";
 import { WorkflowTemplatePreview } from "@/features/workspace/components/workflow-template-preview";
+import { MicroservicesTemplatePreview } from "@/features/templates/components/microservices-template-preview";
 
 export function WorkspaceHome() {
     return (
@@ -158,23 +153,28 @@ export function WorkspaceHome() {
                         </p>
                     </Reveal>
 
-                    <Reveal delay={0.08}>
-                        <Empty className="mt-8 min-h-64 border bg-background shadow-none">
-                            <EmptyHeader>
-                                <EmptyMedia variant="icon" className="bg-primary/10 text-primary">
-                                    <LayoutTemplate />
-                                </EmptyMedia>
-                                <EmptyTitle>Template library is coming next</EmptyTitle>
-                                <EmptyDescription>
-                                    Start with a blank canvas. Curated Arko workflows will appear
-                                    here as they are ready.
-                                </EmptyDescription>
-                            </EmptyHeader>
-                            <CreateDiagramButton variant="outline" className="h-10">
-                                Create canvas
-                            </CreateDiagramButton>
-                        </Empty>
-                    </Reveal>
+                    <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                        <Reveal delay={0.08}>
+                            <Link
+                                href={"/templates/microservices" as Route}
+                                className="group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                            >
+                                <Card className="gap-0 overflow-hidden py-0 shadow-none transition-[transform,border-color,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:border-primary/35 group-hover:shadow-lg">
+                                    <div className="h-64 border-b bg-muted/20">
+                                        <MicroservicesTemplatePreview />
+                                    </div>
+                                    <CardContent className="p-5 sm:p-6">
+                                        <h3 className="font-heading text-xl font-semibold tracking-tight">
+                                            Microservices Architecture
+                                        </h3>
+                                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                                            API gateway with storage and notification.
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                            </Link>
+                        </Reveal>
+                    </div>
                 </div>
             </section>
         </main>

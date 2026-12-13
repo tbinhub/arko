@@ -90,6 +90,35 @@ test("exposes application metadata", async ({ page, request }) => {
     expect(imageResponse.headers()["content-type"]).toContain("image/png");
 });
 
+test("previews and uses the microservices template", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: /Microservices Architecture/ }).click();
+
+    await expect(page).toHaveURL("/templates/microservices");
+    await expect(
+        page.locator("header").filter({ hasText: "Microservices Architecture" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Microservices architecture template preview")).toBeVisible();
+    await expect(page.locator(".react-flow__edge-connection animateMotion")).not.toHaveCount(0);
+    const previewNodes = page
+        .getByLabel("Microservices architecture template preview")
+        .locator(".react-flow__node-component");
+    await expect(previewNodes).toHaveCount(12);
+    for (let index = 0; index < 12; index += 1) {
+        await expect(previewNodes.nth(index)).toBeInViewport();
+    }
+
+    await page.getByRole("button", { name: "Use template" }).click();
+    await expect(page).toHaveURL(/\/projects\/[^/]+\/diagrams\/[^/]+/);
+    await expect(page.locator(".react-flow__node-component")).toHaveCount(12);
+    await expect(
+        page.locator(".react-flow__node-component").filter({ hasText: "API Gateway" }),
+    ).toBeVisible();
+    await expect(
+        page.locator(".react-flow__node-component").filter({ hasText: "Event Bus" }),
+    ).toBeVisible();
+});
+
 test("opens the local projects workspace", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "Get Started" }).click();
@@ -243,13 +272,13 @@ test("imports and reuses a custom SVG icon", async ({ page }) => {
     });
     await page.getByRole("button", { name: "Add icon" }).click();
 
-    await expect(page.getByText("Added “icon” to User.")).toBeVisible();
-    const customItem = page.getByRole("button", { name: "Add icon" });
+    await expect(page.getByText("Added “Payment service” to User.")).toBeVisible();
+    const customItem = page.getByRole("button", { name: "Add Payment service" });
     await expect(customItem).toBeVisible();
     await expect(customItem.locator("img")).toHaveAttribute("src", /^data:image\/svg\+xml;base64,/);
     await customItem.click();
 
-    const node = page.locator(".react-flow__node-component").filter({ hasText: "icon" });
+    const node = page.locator(".react-flow__node-component").filter({ hasText: "Payment service" });
     await expect(node).toBeVisible();
     await expect(node.locator('[data-slot="component-node-icon"] img')).toHaveAttribute(
         "src",
@@ -258,9 +287,9 @@ test("imports and reuses a custom SVG icon", async ({ page }) => {
 
     await page.waitForTimeout(750);
     await page.reload();
-    await expect(page.getByRole("button", { name: "Add icon" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add Payment service" })).toBeVisible();
     await expect(
-        page.locator(".react-flow__node-component").filter({ hasText: "icon" }),
+        page.locator(".react-flow__node-component").filter({ hasText: "Payment service" }),
     ).toBeVisible();
 });
 
