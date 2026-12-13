@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Handle, NodeResizeControl, ResizeControlVariant, type NodeProps } from "@xyflow/react";
 import { cn } from "cn";
@@ -25,6 +25,9 @@ const fontSizeClassNames: Record<ShapeFontSize, string> = {
     lg: "text-lg leading-6",
     xl: "text-2xl leading-8",
 };
+
+// Matches the leading of each font size, so the clamp knows how many lines fit.
+const fontLineHeights: Record<ShapeFontSize, number> = { sm: 16, md: 20, lg: 24, xl: 32 };
 
 const alignClassNames = { left: "text-left", center: "text-center", right: "text-right" } as const;
 
@@ -133,12 +136,25 @@ export const ShapeNodeComponent = memo(function ShapeNodeComponent({
     const requestShapeEdit = useDiagramStore((state) => state.requestShapeEdit);
     // A text box placed with the Text tool opens straight away so the user can start typing.
     const editing = editingByUser || editRequested;
+    const textAreaRef = useRef<HTMLDivElement>(null);
+    const [textAreaHeight, setTextAreaHeight] = useState(0);
+    useEffect(() => {
+        const element = textAreaRef.current;
+        if (!element) return;
+        const observer = new ResizeObserver(([entry]) =>
+            setTextAreaHeight(entry.contentRect.height),
+        );
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, []);
+    // Text that does not fit is cut with an ellipsis instead of spilling out of the shape.
+    const maxLines = Math.max(1, Math.floor(textAreaHeight / fontLineHeights[data.fontSize]));
     const styles = shapePresetStyles[data.preset];
     const connectionHandles =
         data.kind === "text" ? [] : getComponentConnectionHandles("rectangle");
     const label = shapeKindDefinitions[data.kind].label;
     const textClassName = cn(
-        "w-full wrap-break-word whitespace-pre-wrap",
+        "w-full min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap",
         fontSizeClassNames[data.fontSize],
         alignClassNames[data.align],
         data.bold && "font-semibold",
@@ -169,7 +185,10 @@ export const ShapeNodeComponent = memo(function ShapeNodeComponent({
                 }
             >
                 <ShapeBody data={data} />
-                <div className={cn("absolute inset-0 flex items-center", textInsets[data.kind])}>
+                <div
+                    ref={textAreaRef}
+                    className={cn("absolute inset-0 flex items-center", textInsets[data.kind])}
+                >
                     {editing ? (
                         <textarea
                             autoFocus
@@ -198,7 +217,15 @@ export const ShapeNodeComponent = memo(function ShapeNodeComponent({
                             }}
                         />
                     ) : data.text ? (
-                        <p className={textClassName} style={textStyle}>
+                        <p
+                            className={cn(textClassName, "overflow-hidden")}
+                            style={{
+                                ...textStyle,
+                                display: "-webkit-box",
+                                WebkitBoxOrient: "vertical",
+                                WebkitLineClamp: maxLines,
+                            }}
+                        >
                             {data.text}
                         </p>
                     ) : data.kind === "text" ? (

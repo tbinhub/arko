@@ -128,7 +128,7 @@ export function ShapeInspector({ node, onHide }: { node: ShapeNode; onHide: () =
                                 maxLength={SHAPE_TEXT_MAX_LENGTH}
                                 rows={4}
                                 placeholder="Write something..."
-                                className="resize-none bg-background"
+                                className="field-sizing-fixed w-full min-w-0 resize-none bg-background"
                                 onBlur={(event) =>
                                     updateShape(node.id, { text: event.currentTarget.value })
                                 }
