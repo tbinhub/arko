@@ -62,14 +62,69 @@ export function moveRow<T>(rows: T[], from: number, to: number) {
     return next;
 }
 
-export function formatMember(member: Member) {
-    return [member.static && "static", member.abstract && "abstract", member.signature]
+/**
+ * The UML keyword shown above a class name, in guillemets. A plain class has none; an abstract
+ * class is told apart by its italic name, so it needs none either.
+ */
+export function classStereotype(kind: UmlClass["kind"]) {
+    return kind === "interface" ? "«interface»" : kind === "enumeration" ? "«enumeration»" : null;
+}
+
+const visibilities = ["+", "-", "#", "~"] as const;
+const MEMBER_SIGNATURE_MAX_LENGTH = 160;
+/** Longest line the inline editor takes: a visibility, both keywords and the signature. */
+export const MEMBER_INPUT_MAX_LENGTH = MEMBER_SIGNATURE_MAX_LENGTH + 20;
+
+/**
+ * Reads a member typed in one line, as in PlantUML or Mermaid: an optional visibility symbol,
+ * then the static / abstract keywords, then the signature. "- static count: int" is a private
+ * static field. Without a symbol the member keeps the given visibility. Returns null when no
+ * signature is left.
+ */
+export function parseMemberInput(
+    text: string,
+    kind: MemberKind,
+    fallbackVisibility: Member["visibility"],
+): Member | null {
+    let rest = text.trim();
+    if (kind === "value") {
+        const signature = rest.slice(0, MEMBER_SIGNATURE_MAX_LENGTH);
+        return signature ? { visibility: "+", signature } : null;
+    }
+    let visibility = fallbackVisibility;
+    const symbol = visibilities.find((item) => rest.startsWith(item));
+    if (symbol) {
+        visibility = symbol;
+        rest = rest.slice(1).trim();
+    }
+    const member: Member = { visibility, signature: "" };
+    for (let match; (match = /^(static|abstract)\s+/i.exec(rest));) {
+        const keyword = match[1].toLowerCase();
+        if (keyword === "static") member.static = true;
+        // Only operations can be abstract; a field keeps the word as written.
+        else if (kind === "method") member.abstract = true;
+        else break;
+        rest = rest.slice(match[0].length);
+    }
+    member.signature = rest.trim().slice(0, MEMBER_SIGNATURE_MAX_LENGTH);
+    return member.signature ? member : null;
+}
+
+/** The one-line form of a member, read back by `parseMemberInput`. */
+export function formatMemberInput(member: Member, kind: MemberKind) {
+    if (kind === "value") return member.signature;
+    return [
+        member.visibility,
+        member.static && "static",
+        member.abstract && "abstract",
+        member.signature,
+    ]
         .filter(Boolean)
         .join(" ");
 }
 
 export function classHeight(data: UmlClass) {
-    const extra = data.kind && data.kind !== "class" ? 20 : 0;
+    const extra = classStereotype(data.kind) ? 20 : 0;
     if (data.collapsedFromHeight !== undefined) return 54 + extra;
     return classSections(data).reduce(
         (height, { key }) =>
@@ -83,7 +138,7 @@ export function classWidth(data: UmlClass, title = "") {
     for (const { key } of classSections(data)) {
         if (data.collapsedSections?.[key]) continue;
         for (const row of getRows(data, key)) {
-            width = Math.max(width, (key === "values" ? 100 : 124) + formatMember(row).length * 8);
+            width = Math.max(width, (key === "values" ? 100 : 124) + row.signature.length * 8);
         }
     }
     return Math.min(width, 640);

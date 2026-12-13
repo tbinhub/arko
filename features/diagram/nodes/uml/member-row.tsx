@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatMember, type Member, type MemberKind } from "./class-model";
+import { cn } from "cn";
+import { formatMemberInput, type Member, type MemberKind } from "./class-model";
 import { MemberEditor } from "./member-editor";
 export function MemberRow({
     member,
@@ -23,13 +24,25 @@ export function MemberRow({
     onSave: (member: Member) => void;
     onRemove: () => void;
 }) {
-    const signature = formatMember(member);
+    // The full line, keywords written out, for tooltips and screen readers.
+    const signature = formatMemberInput(member, kind);
+    // UML underlines static members and sets abstract operations in italics.
     const content = (
         <>
             {kind !== "value" && (
                 <span className="w-4 shrink-0 text-center opacity-65">{member.visibility}</span>
             )}
-            <span className="truncate">{signature}</span>
+            <span
+                data-member-static={member.static || undefined}
+                data-member-abstract={member.abstract || undefined}
+                className={cn(
+                    "truncate",
+                    member.static && "underline underline-offset-2",
+                    member.abstract && "italic",
+                )}
+            >
+                {member.signature}
+            </span>
         </>
     );
     const rowClass = "flex h-7 w-full items-center gap-2 pr-16 font-mono text-xs";

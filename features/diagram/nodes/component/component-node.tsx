@@ -28,7 +28,7 @@ import { getMinimumComponentNodeDimensions } from "./component-node-sizing";
 import type { ComponentNode } from "./component-node.types";
 import { CollapsedColumnHandles, TableColumns } from "../erd/table-columns";
 import { ClassMembers } from "../uml/class-members";
-import { classKindLabels } from "../uml/class-model";
+import { classStereotype } from "../uml/class-model";
 import { ClassTypePicker } from "../uml/class-type-picker";
 
 const resizePositions = [
@@ -75,7 +75,7 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
     const structure = data.umlClass ?? data.dbTable;
     const collapsed = structure?.collapsedFromHeight !== undefined;
     const kind = data.umlClass?.kind;
-    const stereotype = kind && kind !== "class" ? classKindLabels[kind].toLowerCase() : undefined;
+    const stereotype = classStereotype(kind);
     const connectionHandles = getComponentConnectionHandles(data.shape);
     const updateNodeInternals = useUpdateNodeInternals();
     const borderWidth = Number(appearance.surfaceStyle.borderWidth) || 0;
@@ -310,7 +310,7 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                 />
                             )}
                             {stereotype && (
-                                <span className="text-xs font-medium opacity-75">{`<<${stereotype}>>`}</span>
+                                <span className="text-xs font-medium opacity-75">{stereotype}</span>
                             )}
                             {editingTitle ? (
                                 <Input
@@ -342,6 +342,8 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                                 className={cn(
                                                     "line-clamp-2 leading-snug wrap-break-word select-none",
                                                     appearance.textClassName,
+                                                    // UML sets the name of an abstract class in italics.
+                                                    kind === "abstract" && "italic",
                                                 )}
                                                 style={appearance.textStyle}
                                                 onDoubleClick={(event) => {

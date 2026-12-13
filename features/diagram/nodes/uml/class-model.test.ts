@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
+    classStereotype,
+    formatMemberInput,
+    parseMemberInput,
     classWidth,
     classHeight,
     moveRow,
@@ -51,5 +54,56 @@ describe("UML class", () => {
         expect(
             normalizeComponentNode({ ...node, data: collapsed, height: 74 })?.data.umlClass,
         ).toEqual(collapsed.umlClass);
+    });
+
+    it("reads a member typed on one line, with its visibility and keywords", () => {
+        expect(parseMemberInput("- static count: int", "field", "+")).toEqual({
+            visibility: "-",
+            static: true,
+            signature: "count: int",
+        });
+        expect(parseMemberInput("#abstract area(): number", "method", "+")).toEqual({
+            visibility: "#",
+            abstract: true,
+            signature: "area(): number",
+        });
+        // without a symbol the default visibility holds; a field cannot be abstract
+        expect(parseMemberInput("abstract: boolean", "field", "-")).toEqual({
+            visibility: "-",
+            signature: "abstract: boolean",
+        });
+        expect(parseMemberInput("+ static", "field", "-")).toEqual({
+            visibility: "+",
+            signature: "static",
+        });
+        expect(parseMemberInput("  ", "method", "+")).toBeNull();
+        expect(parseMemberInput("- ACTIVE", "value", "+")).toEqual({
+            visibility: "+",
+            signature: "- ACTIVE",
+        });
+    });
+
+    it("writes a member back in the form it is read", () => {
+        const member = {
+            visibility: "+",
+            static: true,
+            abstract: true,
+            signature: "of(): T",
+        } as const;
+        expect(formatMemberInput(member, "method")).toBe("+ static abstract of(): T");
+        expect(parseMemberInput(formatMemberInput(member, "method"), "method", "-")).toEqual(
+            member,
+        );
+        expect(formatMemberInput({ visibility: "+", signature: "PAID" }, "value")).toBe("PAID");
+    });
+
+    it("names interfaces and enumerations in guillemets and leaves abstract classes to italics", () => {
+        expect(classStereotype("interface")).toBe("«interface»");
+        expect(classStereotype("enumeration")).toBe("«enumeration»");
+        expect(classStereotype("abstract")).toBeNull();
+        expect(classStereotype(undefined)).toBeNull();
+        expect(classHeight({ kind: "abstract", fields: [], methods: [] })).toBe(
+            classHeight({ fields: [], methods: [] }),
+        );
     });
 });
