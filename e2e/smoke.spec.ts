@@ -195,6 +195,28 @@ async function createProject(page: import("@playwright/test").Page, name: string
     await expect(page).toHaveURL(/\/projects\/[^/]+\/diagrams\/[^/]+/);
 }
 
+/**
+ * Drops a library item at an offset from the first node's centre. The canvas frames the first node
+ * once it lands, so later drops are placed relative to where that node ended up.
+ */
+async function dropNearFirstNode(
+    page: import("@playwright/test").Page,
+    source: import("@playwright/test").Locator,
+    offset: { x: number; y: number },
+) {
+    const canvas = page.locator(".react-flow");
+    const first = page.locator(".react-flow__node").first();
+    await page.waitForTimeout(400);
+    const node = (await first.boundingBox())!;
+    const area = (await canvas.boundingBox())!;
+    await source.dragTo(canvas, {
+        targetPosition: {
+            x: node.x - area.x + node.width / 2 + offset.x,
+            y: node.y - area.y + node.height / 2 + offset.y,
+        },
+    });
+}
+
 function diagramSwitcher(page: import("@playwright/test").Page) {
     return page.locator('header [data-slot="dropdown-menu-trigger"]:visible');
 }
@@ -1162,7 +1184,8 @@ test("resizes a group by hand and fits it back", async ({ page }) => {
     expect(grown.height).toBeGreaterThan(snug.height + 70);
 
     const childBefore = (await page.locator(".react-flow__node-component").first().boundingBox())!;
-    await grab("top.left", -60, -40);
+    // Snap to grid rounds a drag to 16px steps, so move by whole grid steps.
+    await grab("top.left", -64, -48);
     const grownLeft = (await group.boundingBox())!;
     expect(grownLeft.x).toBeLessThan(grown.x - 50);
     const childAfter = (await page.locator(".react-flow__node-component").first().boundingBox())!;
@@ -1464,7 +1487,7 @@ test("arranges the diagram with one click on Auto layout", async ({ page }) => {
     const source = page.getByRole("button", { name: "Add Client App" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 160, y: 220 } });
-    await source.dragTo(canvas, { targetPosition: { x: 520, y: 520 } });
+    await dropNearFirstNode(page, source, { x: 360, y: 300 });
 
     const nodes = page.locator(".react-flow__node");
     await page.locator(".react-flow__pane").click({ position: { x: 420, y: 760 } });
@@ -1500,12 +1523,14 @@ test("auto layout only arranges the selection when there is one", async ({ page 
     const source = page.getByRole("button", { name: "Add Client App" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 160, y: 200 } });
-    await source.dragTo(canvas, { targetPosition: { x: 520, y: 520 } });
-    await source.dragTo(canvas, { targetPosition: { x: 900, y: 200 } });
+    await dropNearFirstNode(page, source, { x: 300, y: 260 });
+    await dropNearFirstNode(page, source, { x: -360, y: 0 });
 
     const nodes = page.locator(".react-flow__node");
     await expect(nodes).toHaveCount(3);
-    const third = (await nodes.nth(2).boundingBox())!;
+    // The node's transform holds its position on the canvas, whatever the viewport does.
+    const thirdPosition = () => nodes.nth(2).evaluate((element) => element.style.transform);
+    const thirdBefore = await thirdPosition();
     const secondBefore = (await nodes.nth(1).boundingBox())!;
     const firstBefore = (await nodes.nth(0).boundingBox())!;
     expect(Math.abs(secondBefore.y - firstBefore.y)).toBeGreaterThan(40);
@@ -1519,14 +1544,13 @@ test("auto layout only arranges the selection when there is one", async ({ page 
     await page.getByRole("button", { name: "Auto layout" }).click();
     await page.waitForTimeout(600);
 
-    const thirdAfter = (await nodes.nth(2).boundingBox())!;
     const secondAfter = (await nodes.nth(1).boundingBox())!;
     const firstAfter = (await nodes.nth(0).boundingBox())!;
     // unconnected, so they were lined up in a row or column; the viewport may have moved
     expect(
         Math.min(Math.abs(secondAfter.x - firstAfter.x), Math.abs(secondAfter.y - firstAfter.y)),
     ).toBeLessThanOrEqual(1);
-    expect(thirdAfter.x - firstAfter.x).not.toBeCloseTo(third.x - firstBefore.x, -1);
+    expect(await thirdPosition()).toBe(thirdBefore);
 
     // with nothing selected the whole diagram is arranged
     await page.locator(".react-flow__pane").click({ position: { x: 700, y: 900 } });
@@ -1757,7 +1781,7 @@ test("chooses the auto layout direction from the options menu", async ({ page })
     const source = page.getByRole("button", { name: "Add Client App" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 160, y: 220 } });
-    await source.dragTo(canvas, { targetPosition: { x: 520, y: 520 } });
+    await dropNearFirstNode(page, source, { x: 360, y: 300 });
 
     const nodes = page.locator(".react-flow__node");
     await page.locator(".react-flow__pane").click({ position: { x: 420, y: 760 } });
