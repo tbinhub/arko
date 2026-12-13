@@ -39,6 +39,13 @@ import type {
     ConnectionShape,
 } from "./connection-edge.types";
 
+// One dash cycle, so the line flows at about the same pace as the icon or text carrier.
+const dashFlowDuration: Record<ConnectionAnimationSpeed, number> = {
+    slow: 1.6,
+    normal: 0.9,
+    fast: 0.45,
+};
+
 const animationDuration: Record<ConnectionAnimationSpeed, number> = {
     slow: 7,
     normal: 4.5,
@@ -145,8 +152,15 @@ export function ConnectionEdgeComponent({
     const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "-");
     const startMarkerId = `connection-${safeId}-start`;
     const endMarkerId = `connection-${safeId}-end`;
-    const dashArray =
-        data.line.style === "dashed" ? "9 7" : data.line.style === "dotted" ? "2 6" : undefined;
+    // "Dash only" animates the line itself: a dashed line whose dashes flow toward the target.
+    const flowingDashes = data.animation.enabled && data.animation.mode === "dash" && !reduceMotion;
+    const dashArray = flowingDashes
+        ? undefined
+        : data.line.style === "dashed"
+          ? "9 7"
+          : data.line.style === "dotted"
+            ? "2 6"
+            : undefined;
     const animationIcon = getComponentIcon(data.animation.icon);
     const animationText = data.animation.text || "DATA";
     const textCarrierWidth = Math.min(144, Math.max(38, animationText.length * 7 + 18));
@@ -297,7 +311,11 @@ export function ConnectionEdgeComponent({
                 }
                 markerEnd={data.line.endMarker === "none" ? undefined : `url(#${endMarkerId})`}
                 interactionWidth={24}
+                className={flowingDashes ? "arko-edge-flow" : undefined}
                 style={{
+                    ...(flowingDashes
+                        ? { animationDuration: `${dashFlowDuration[data.animation.speed]}s` }
+                        : null),
                     stroke: lineColor,
                     strokeWidth: data.line.width,
                     strokeDasharray: dashArray,
@@ -313,7 +331,7 @@ export function ConnectionEdgeComponent({
                 pointerEvents="stroke"
                 onDoubleClick={startEditingLabel}
             />
-            {data.animation.enabled && !reduceMotion ? (
+            {data.animation.enabled && data.animation.mode !== "dash" && !reduceMotion ? (
                 <g pointerEvents="none">
                     {data.animation.mode === "icon" ? (
                         <>

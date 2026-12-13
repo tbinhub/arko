@@ -3,7 +3,9 @@
 import { useState } from "react";
 import {
     ArrowLeftRight,
+    Ban,
     Box,
+    Ellipsis,
     ChevronsDown,
     ChevronsUp,
     Gauge,
@@ -24,9 +26,8 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ToggleGroup } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
     connectionPresetColorValues,
@@ -37,7 +38,6 @@ import type {
     ConnectionEdgeData,
 } from "@/features/diagram/edges/connection/connection-edge.types";
 import {
-    connectionAnimationModes,
     connectionAnimationSpeeds,
     connectionColorPresets,
     connectionLineStyles,
@@ -52,7 +52,6 @@ import {
     InspectorSection,
     InspectorSelect,
     inspectorPanelClassName,
-    inspectorSwitchClassName,
 } from "./editor-inspector-controls";
 import { EditorPanelHeader } from "./editor-panel-header";
 import { TooltipToggleGroupItem, capitalize } from "./tooltip-toggle";
@@ -128,6 +127,13 @@ function MarkerPreview({
     );
 }
 
+const animationTypes = [
+    { value: "off", label: "Off", tooltip: "Off", Icon: Ban },
+    { value: "icon", label: "Icon", tooltip: "Icon", Icon: Box },
+    { value: "text", label: "Text", tooltip: "Text", Icon: Type },
+    { value: "dash", label: "Dash", tooltip: "Only dash", Icon: Ellipsis },
+] as const;
+
 function titleCase(value: string) {
     return value
         .split("-")
@@ -148,6 +154,7 @@ export function ConnectionInspector({
     const remove = useDiagramStore((state) => state.deleteEdge);
     const data = edge.data;
     const preset = connectionPresetColorValues[data.preset];
+    const animationType = data.animation.enabled ? data.animation.mode : "off";
 
     function change(patch: Partial<ConnectionEdgeData>) {
         update(edge.id, { ...data, ...patch });
@@ -461,116 +468,127 @@ export function ConnectionInspector({
                     </InspectorSection>
 
                     <InspectorSection value="animation" title="Animation" icon={Sparkles}>
-                        <Field
-                            orientation="horizontal"
-                            className="rounded-lg border border-border bg-background px-3 py-2.5 shadow-xs"
-                        >
-                            <FieldLabel
-                                htmlFor="connection-animation"
-                                className="text-xs text-foreground"
-                            >
-                                Use animation
-                            </FieldLabel>
-                            <Switch
-                                id="connection-animation"
-                                className={inspectorSwitchClassName}
-                                checked={data.animation.enabled}
-                                onCheckedChange={(enabled) => changeAnimation({ enabled })}
-                            />
-                        </Field>
                         <Field className="gap-1.5">
-                            <FieldLabel className="text-xs text-muted-foreground">
-                                Content
-                            </FieldLabel>
+                            <FieldLabel className="text-xs text-muted-foreground">Type</FieldLabel>
                             <ToggleGroup
-                                value={[data.animation.mode]}
+                                value={[animationType]}
                                 variant="outline"
-                                className="grid grid-cols-2 gap-2"
+                                className="grid grid-cols-4 gap-2"
                                 onValueChange={(values) => {
-                                    const mode = values[0] as
-                                        ConnectionEdgeData["animation"]["mode"] | undefined;
-                                    if (mode) changeAnimation({ mode });
+                                    const type = values[0] as
+                                        "off" | ConnectionEdgeData["animation"]["mode"] | undefined;
+                                    if (!type) return;
+                                    changeAnimation(
+                                        type === "off"
+                                            ? { enabled: false }
+                                            : { enabled: true, mode: type },
+                                    );
                                 }}
                             >
-                                {connectionAnimationModes.map((mode) => (
-                                    <ToggleGroupItem
-                                        key={mode}
-                                        value={mode}
-                                        aria-label={`${titleCase(mode)} animation content`}
-                                        className="h-10 rounded-lg data-pressed:border-foreground/20 data-pressed:bg-accent"
+                                {animationTypes.map(({ value, label, tooltip, Icon }) => (
+                                    <TooltipToggleGroupItem
+                                        key={value}
+                                        value={value}
+                                        aria-label={`${tooltip} animation`}
+                                        tooltip={tooltip}
+                                        className="h-14 flex-col gap-1 rounded-lg px-1 text-xs data-pressed:border-foreground/20 data-pressed:bg-accent"
                                     >
-                                        {mode === "icon" ? <Box /> : <Type />}
-                                        {titleCase(mode)}
-                                    </ToggleGroupItem>
+                                        <Icon />
+                                        {label}
+                                    </TooltipToggleGroupItem>
                                 ))}
                             </ToggleGroup>
                         </Field>
-                        {data.animation.mode === "icon" ? (
-                            <ComponentIconPicker
-                                value={data.animation.icon}
-                                onValueChange={(icon) => changeAnimation({ icon })}
-                            />
-                        ) : (
-                            <Field className="gap-1.5">
-                                <FieldLabel
-                                    htmlFor="connection-animation-text"
-                                    className="text-xs text-muted-foreground"
-                                >
-                                    Animation text
-                                </FieldLabel>
-                                <Input
-                                    key={data.animation.text}
-                                    id="connection-animation-text"
-                                    defaultValue={data.animation.text}
-                                    maxLength={24}
-                                    placeholder="DATA"
-                                    className="bg-background"
-                                    onBlur={(event) => {
-                                        const text = event.currentTarget.value.trim();
-                                        if (text !== data.animation.text) changeAnimation({ text });
-                                    }}
-                                    onKeyDown={(event) => {
-                                        if (event.key === "Enter") event.currentTarget.blur();
-                                    }}
-                                />
-                            </Field>
-                        )}
-                        <InspectorSelect
-                            label="Speed"
-                            ariaLabel="Animation speed"
-                            value={data.animation.speed}
-                            options={connectionAnimationSpeeds.map((value) => ({
-                                value,
-                                label: titleCase(value),
-                                icon:
-                                    value === "slow" ? (
-                                        <Snail className="size-4 text-muted-foreground" />
-                                    ) : value === "fast" ? (
-                                        <Rabbit className="size-4 text-muted-foreground" />
-                                    ) : (
-                                        <Gauge className="size-4 text-muted-foreground" />
-                                    ),
-                            }))}
-                            onValueChange={(speed) =>
-                                changeAnimation({
-                                    speed: speed as ConnectionEdgeData["animation"]["speed"],
-                                })
-                            }
-                        />
-                        <div className="grid grid-cols-2 gap-2">
-                            <ColorControl
-                                label="Color"
-                                value={data.animation.color}
-                                suggestedValue={preset.animationColor}
-                                onChange={(color) => changeAnimation({ color })}
-                            />
-                            <ColorControl
-                                label="Background"
-                                value={data.animation.backgroundColor}
-                                suggestedValue={preset.animationBackgroundColor}
-                                onChange={(backgroundColor) => changeAnimation({ backgroundColor })}
-                            />
-                        </div>
+                        {data.animation.enabled ? (
+                            <>
+                                {data.animation.mode === "icon" ? (
+                                    <ComponentIconPicker
+                                        value={data.animation.icon}
+                                        onValueChange={(icon) => changeAnimation({ icon })}
+                                    />
+                                ) : null}
+                                {data.animation.mode === "text" ? (
+                                    <Field className="gap-1.5">
+                                        <FieldLabel
+                                            htmlFor="connection-animation-text"
+                                            className="text-xs text-muted-foreground"
+                                        >
+                                            Animation text
+                                        </FieldLabel>
+                                        <Input
+                                            key={data.animation.text}
+                                            id="connection-animation-text"
+                                            defaultValue={data.animation.text}
+                                            maxLength={24}
+                                            placeholder="DATA"
+                                            className="bg-background"
+                                            onBlur={(event) => {
+                                                const text = event.currentTarget.value.trim();
+                                                if (text !== data.animation.text)
+                                                    changeAnimation({ text });
+                                            }}
+                                            onKeyDown={(event) => {
+                                                if (event.key === "Enter")
+                                                    event.currentTarget.blur();
+                                            }}
+                                        />
+                                    </Field>
+                                ) : null}
+                                <Field className="gap-1.5">
+                                    <FieldLabel className="text-xs text-muted-foreground">
+                                        Speed
+                                    </FieldLabel>
+                                    <ToggleGroup
+                                        value={[data.animation.speed]}
+                                        variant="outline"
+                                        className="grid w-full grid-cols-3 gap-2"
+                                        onValueChange={(values) => {
+                                            const speed = values[0] as
+                                                | ConnectionEdgeData["animation"]["speed"]
+                                                | undefined;
+                                            if (speed) changeAnimation({ speed });
+                                        }}
+                                    >
+                                        {connectionAnimationSpeeds.map((value) => (
+                                            <TooltipToggleGroupItem
+                                                key={value}
+                                                value={value}
+                                                aria-label={`${titleCase(value)} animation speed`}
+                                                tooltip={titleCase(value)}
+                                                className="h-10 rounded-lg data-pressed:border-foreground/20 data-pressed:bg-accent"
+                                            >
+                                                {value === "slow" ? (
+                                                    <Snail />
+                                                ) : value === "fast" ? (
+                                                    <Rabbit />
+                                                ) : (
+                                                    <Gauge />
+                                                )}
+                                                {titleCase(value)}
+                                            </TooltipToggleGroupItem>
+                                        ))}
+                                    </ToggleGroup>
+                                </Field>
+                                {data.animation.mode === "dash" ? null : (
+                                    <>
+                                        <ColorControl
+                                            label="Color"
+                                            value={data.animation.color}
+                                            suggestedValue={preset.animationColor}
+                                            onChange={(color) => changeAnimation({ color })}
+                                        />
+                                        <ColorControl
+                                            label="Background"
+                                            value={data.animation.backgroundColor}
+                                            suggestedValue={preset.animationBackgroundColor}
+                                            onChange={(backgroundColor) =>
+                                                changeAnimation({ backgroundColor })
+                                            }
+                                        />
+                                    </>
+                                )}
+                            </>
+                        ) : null}
                     </InspectorSection>
                 </Accordion>
             </ScrollArea>

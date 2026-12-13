@@ -21,7 +21,7 @@ export const connectionShapes = ["straight", "smooth-step", "bezier"] as const;
 export const connectionLineWidths = [1, 2, 3] as const;
 export const connectionLineStyles = ["solid", "dashed", "dotted"] as const;
 export const connectionMarkers = ["none", "arrow", "arrow-closed", "circle", "diamond"] as const;
-export const connectionAnimationModes = ["icon", "text"] as const;
+export const connectionAnimationModes = ["icon", "text", "dash"] as const;
 export const connectionAnimationSpeeds = ["slow", "normal", "fast"] as const;
 
 export type ConnectionColorPreset = (typeof connectionColorPresets)[number];

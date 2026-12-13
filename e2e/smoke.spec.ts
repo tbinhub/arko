@@ -1447,8 +1447,8 @@ test("configures and persists a connection edge", async ({ page }) => {
     await page.getByRole("option", { name: "Diamond" }).click();
     await page.getByRole("combobox", { name: "End marker" }).click();
     await page.getByRole("option", { name: "Circle" }).click();
-    await page.getByRole("switch", { name: "Use animation" }).click();
-    await page.getByRole("button", { name: "Text animation content" }).click();
+    await expect(page.getByRole("textbox", { name: "Animation text" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Text animation" }).click();
     const animationText = page.getByRole("textbox", { name: "Animation text" });
     await animationText.fill("JSON");
     await animationText.blur();
@@ -1457,10 +1457,21 @@ test("configures and persists a connection edge", async ({ page }) => {
     await expect(page.locator("svg text").filter({ hasText: "HTTPS" })).toBeVisible();
     await expect(page.locator("svg text").filter({ hasText: "JSON" })).toBeVisible();
 
+    // "Only dash" moves the dashes of the line itself instead of a carrier.
+    await page.getByRole("button", { name: "Only dash animation" }).click();
+    await expect(page.locator(".arko-edge-flow")).toHaveCount(1);
+    await expect(page.locator("animateMotion")).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: "Animation text" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Text animation" }).click();
+    await expect(page.locator("animateMotion")).toHaveCount(1);
+
     await page.waitForTimeout(350);
     await page.reload();
     await expect(page.getByRole("textbox", { name: "Label Text" })).toHaveValue("HTTPS");
-    await expect(page.getByRole("switch", { name: "Use animation" })).toBeChecked();
+    await expect(page.getByRole("button", { name: "Text animation" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+    );
     await expect(page.getByRole("textbox", { name: "Animation text" })).toHaveValue("JSON");
     await page.getByRole("button", { name: "Smooth Step connection shape" }).click();
     await expect(page.locator("[data-edge-segment-handle]")).not.toHaveCount(0);
