@@ -119,6 +119,29 @@ test("previews and uses the microservices template", async ({ page }) => {
     ).toBeVisible();
 });
 
+test("previews and uses the RAG architecture template", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: /RAG Architecture/ }).click();
+
+    await expect(page).toHaveURL("/templates/rag");
+    await expect(page.locator("header").filter({ hasText: "RAG Architecture" })).toBeVisible();
+    const preview = page.getByLabel("RAG Architecture template preview");
+    await expect(preview).toBeVisible();
+    await expect(page.locator(".react-flow__edge-connection animateMotion")).not.toHaveCount(0);
+    const previewNodes = preview.locator(".react-flow__node-component");
+    await expect(previewNodes).toHaveCount(8);
+    for (let index = 0; index < 8; index += 1) {
+        await expect(previewNodes.nth(index)).toBeInViewport();
+    }
+
+    await page.getByRole("button", { name: "Use template" }).click();
+    await expect(page).toHaveURL(/\/projects\/[^/]+\/diagrams\/[^/]+/);
+    await expect(page.locator(".react-flow__node-component")).toHaveCount(8);
+    await expect(
+        page.locator(".react-flow__node-component").filter({ hasText: "Vector Database" }),
+    ).toBeVisible();
+});
+
 test("opens the local projects workspace", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "Get Started" }).click();
