@@ -1,3 +1,4 @@
+import { umlClassSchema } from "../uml/class-model";
 import { z } from "zod";
 import {
     CUSTOM_ICON_MAX_DATA_URL_LENGTH,
@@ -67,6 +68,7 @@ export const componentNodeAppearanceSchema = z.object({
 });
 
 const componentNodeBaseSchema = z.object({
+    umlClass: umlClassSchema.optional(),
     title: z.string().trim().min(1).max(COMPONENT_TITLE_MAX_LENGTH),
     description: z.string().trim().max(COMPONENT_DESCRIPTION_MAX_LENGTH),
     icon: componentIconNameSchema,

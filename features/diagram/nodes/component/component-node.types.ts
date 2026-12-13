@@ -1,4 +1,5 @@
 import type { Node } from "@xyflow/react";
+import type { UmlClass } from "../uml/class-model";
 import type { ComponentIconName } from "./component-node-icons";
 import type { CustomIconAsset } from "@/features/diagram/library/custom-icon.types";
 
@@ -59,6 +60,7 @@ export type ComponentNodeAppearance = {
 };
 
 export type ComponentNodeData = {
+    umlClass?: UmlClass;
     title: string;
     description: string;
     icon: ComponentIconName;
@@ -70,6 +72,7 @@ export type ComponentNodeData = {
 export type ComponentNode = Node<ComponentNodeData, "component">;
 
 export type CreateComponentNodeDataInput = {
+    umlClass?: ComponentNodeData["umlClass"];
     title?: string;
     description?: string;
     icon?: string;
