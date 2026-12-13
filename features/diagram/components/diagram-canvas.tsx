@@ -23,6 +23,7 @@ import { ConnectionEdgeComponent } from "@/features/diagram/edges/connection/con
 import { ComponentNodeComponent } from "@/features/diagram/nodes/component/component-node";
 import { GroupNodeComponent } from "@/features/diagram/nodes/group/group-node";
 import { ShapeNodeComponent } from "@/features/diagram/nodes/shape/shape-node";
+import { getRecommendedComponentNodeDimensions } from "@/features/diagram/nodes/component/component-node-sizing";
 import {
     ARKO_SHAPE_DRAG_TYPE,
     shapeKindDefinitions,
@@ -240,7 +241,8 @@ export function DiagramCanvas() {
         }
         if (!data) return;
         const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-        addComponentNode(data, { x: position.x - 112, y: position.y - 36 });
+        const { width, height } = getRecommendedComponentNodeDimensions(data);
+        addComponentNode(data, { x: position.x - width / 2, y: position.y - height / 2 });
     }
 
     // The Text tool drops one text box where the canvas is clicked, ready to type into.

@@ -728,6 +728,25 @@ export const nodeLibraryGroups: readonly NodeLibraryGroup[] = [
         "data-integration",
         "infrastructure",
     ]),
+    {
+        id: "advance",
+        label: "Advance",
+        items: [
+            {
+                id: "class",
+                label: "Class",
+                icon: getComponentIcon("braces"),
+                iconName: "braces",
+                createData: () =>
+                    createComponentNodeData({
+                        title: "Class",
+                        icon: "braces",
+                        layout: "vertical",
+                        umlClass: { fields: [], methods: [] },
+                    }),
+            },
+        ],
+    },
     mergeGroups("aws", "AWS", ["aws"]),
     mergeGroups("gcp", "Google Cloud", ["gcp"]),
     mergeGroups("azure", "Azure", ["azure"]),

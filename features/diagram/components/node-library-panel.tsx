@@ -61,6 +61,7 @@ import {
 import { isBrandedComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { EditorPanelHeader } from "./editor-panel-header";
+import { getRecommendedComponentNodeDimensions } from "@/features/diagram/nodes/component/component-node-sizing";
 
 function LibraryItem({ item }: { item: NodeLibraryItem }) {
     const addComponentNode = useDiagramStore((state) => state.addComponentNode);
@@ -72,7 +73,9 @@ function LibraryItem({ item }: { item: NodeLibraryItem }) {
             x: window.innerWidth / 2,
             y: window.innerHeight / 2,
         });
-        addComponentNode(item.createData(), { x: position.x - 112, y: position.y - 36 });
+        const data = item.createData();
+        const { width, height } = getRecommendedComponentNodeDimensions(data);
+        addComponentNode(data, { x: position.x - width / 2, y: position.y - height / 2 });
     }
 
     return (
@@ -324,7 +327,12 @@ function ImportIconDialog({
 
 export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
     const [query, setQuery] = useState("");
-    const [openGroups, setOpenGroups] = useState<string[]>(["shapes", "service", "user"]);
+    const [openGroups, setOpenGroups] = useState<string[]>([
+        "shapes",
+        "service",
+        "advance",
+        "user",
+    ]);
     const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
     const customIcons = useLiveQuery(getCustomIcons, [], []);
     const deferredQuery = useDeferredValue(query.trim().toLowerCase());

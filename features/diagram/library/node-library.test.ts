@@ -49,6 +49,7 @@ describe("node library", () => {
     it("groups the library into a few focused sections", () => {
         expect(nodeLibraryGroups.map((group) => group.label)).toEqual([
             "System",
+            "Advance",
             "AWS",
             "Google Cloud",
             "Azure",
