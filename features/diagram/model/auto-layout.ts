@@ -4,6 +4,7 @@ import {
     fitGroupsToChildren,
     getAbsolutePosition,
 } from "@/features/diagram/nodes/group/group-selection";
+import { columnHandleId, parseColumnHandle } from "@/features/diagram/nodes/erd/table-model";
 import { getConnectionTextSpace } from "@/features/diagram/edges/connection/connection-label-placement";
 import type { DiagramEdge, DiagramNode } from "./types";
 
@@ -502,6 +503,27 @@ function pickSides(source: Rect, target: Rect, direction: AutoLayoutDirection): 
  * Re-attaches every edge to the sides that face each other. Edges that share a side all meet at
  * that side's centre point, so a fan-out leaves (and a merge arrives) through a single point.
  */
+/**
+ * A connection drawn to a table column stays on that column; only its side may change, and a
+ * column has no top or bottom, so it faces the other end horizontally.
+ */
+function keepColumn(
+    handle: string | null | undefined,
+    picked: string | null | undefined,
+    own: Rect,
+    other: Rect,
+) {
+    const column = parseColumnHandle(handle);
+    if (!column) return picked;
+    const side =
+        picked === "left" || picked === "right"
+            ? picked
+            : (other.left + other.right) / 2 < (own.left + own.right) / 2
+              ? "left"
+              : "right";
+    return columnHandleId(column.columnId, side);
+}
+
 function routeEdges(
     nodes: readonly DiagramNode[],
     edges: readonly DiagramEdge[],
@@ -521,10 +543,14 @@ function routeEdges(
         if (touched && !touched.has(edge.source) && !touched.has(edge.target)) return edge;
         const from = rects.get(edge.source);
         const to = rects.get(edge.target);
-        const [sourceHandle, targetHandle] =
+        const [sourceSide, targetSide] =
             from && to && edge.source !== edge.target
                 ? pickSides(from, to, direction)
                 : [edge.sourceHandle, edge.targetHandle];
+        const sourceHandle =
+            from && to ? keepColumn(edge.sourceHandle, sourceSide, from, to) : sourceSide;
+        const targetHandle =
+            from && to ? keepColumn(edge.targetHandle, targetSide, to, from) : targetSide;
 
         return {
             ...edge,
