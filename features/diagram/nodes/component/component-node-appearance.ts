@@ -76,7 +76,7 @@ export function getComponentNodeAppearance(data: ComponentNodeData) {
     const { appearance } = data;
     const preset = presetClasses[appearance.preset];
     const frameless = data.shape === "none";
-    const brandedIcon = isBrandedComponentIconName(data.icon);
+    const brandedIcon = Boolean(data.customIcon) || isBrandedComponentIconName(data.icon);
 
     const surfaceClassName = cn(
         !frameless && preset.surface,

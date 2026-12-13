@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import {
     AlignHorizontalJustifyCenter,
@@ -155,7 +156,7 @@ function AppearanceSections({
     onIconChange?: (icon: ComponentNodeData["icon"]) => void;
 }) {
     const presetColors = componentPresetColorValues[data.appearance.preset];
-    const brandedIcon = isBrandedComponentIconName(data.icon);
+    const brandedIcon = Boolean(data.customIcon) || isBrandedComponentIconName(data.icon);
 
     return (
         <>
@@ -279,6 +280,23 @@ function AppearanceSections({
                 </Field>
             </InspectorSection>
             <InspectorSection value="icon" title="Icon" icon={Shapes}>
+                {data.customIcon ? (
+                    <div className="flex items-center gap-2.5 rounded-lg border bg-background p-2 shadow-xs">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted/50">
+                            <Image
+                                unoptimized
+                                src={data.customIcon.dataUrl}
+                                alt=""
+                                width={28}
+                                height={28}
+                                className="size-7 object-contain"
+                            />
+                        </span>
+                        <span className="min-w-0 truncate text-xs font-medium">
+                            {data.customIcon.name}
+                        </span>
+                    </div>
+                ) : null}
                 {onIconChange ? (
                     <ComponentIconPicker value={data.icon} onValueChange={onIconChange} />
                 ) : null}
@@ -627,7 +645,9 @@ function InspectorEditor({
                         data={data}
                         idPrefix="component"
                         onAppearanceChange={updateAppearance}
-                        onIconChange={(icon) => update(nodeId, { ...data, icon })}
+                        onIconChange={(icon) =>
+                            update(nodeId, { ...data, icon, customIcon: undefined })
+                        }
                     />
                 </Accordion>
             </ScrollArea>

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { memo, useEffect, useState, type ComponentProps } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Copy, Trash2 } from "lucide-react";
@@ -198,7 +199,19 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                             style={appearance.iconStyle}
                             aria-hidden="true"
                         >
-                            <Icon className={appearance.iconGlyphClassName} strokeWidth={1.9} />
+                            {data.customIcon ? (
+                                <Image
+                                    unoptimized
+                                    src={data.customIcon.dataUrl}
+                                    alt=""
+                                    width={48}
+                                    height={48}
+                                    draggable={false}
+                                    className={cn(appearance.iconGlyphClassName, "object-contain")}
+                                />
+                            ) : (
+                                <Icon className={appearance.iconGlyphClassName} strokeWidth={1.9} />
+                            )}
                         </span>
                     )}
 
