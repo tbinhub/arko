@@ -55,6 +55,7 @@ import {
     inspectorSwitchClassName,
 } from "./editor-inspector-controls";
 import { EditorPanelHeader } from "./editor-panel-header";
+import { TooltipToggleGroupItem, capitalize } from "./tooltip-toggle";
 
 const openSections = ["content", "line", "animation"];
 const shapeIcons = {
@@ -164,7 +165,7 @@ export function ConnectionInspector({
         <aside className={inspectorPanelClassName}>
             <div className="border-b">
                 <EditorPanelHeader
-                    title="Connection"
+                    title="Configuration"
                     actions={
                         <>
                             <Tooltip>
@@ -314,10 +315,11 @@ export function ConnectionInspector({
                                 }}
                             >
                                 {connectionColorPresets.map((value) => (
-                                    <ToggleGroupItem
+                                    <TooltipToggleGroupItem
                                         key={value}
                                         value={value}
                                         aria-label={`${value} connection color preset`}
+                                        tooltip={capitalize(value)}
                                         className="size-9 rounded-lg p-0 data-pressed:border-foreground/20 data-pressed:bg-background data-pressed:shadow-xs"
                                     >
                                         <span
@@ -326,7 +328,7 @@ export function ConnectionInspector({
                                                 connectionPresetSwatches[value],
                                             )}
                                         />
-                                    </ToggleGroupItem>
+                                    </TooltipToggleGroupItem>
                                 ))}
                             </ToggleGroup>
                         </Field>
@@ -354,14 +356,15 @@ export function ConnectionInspector({
                                 {connectionShapes.map((shape) => {
                                     const ShapeIcon = shapeIcons[shape];
                                     return (
-                                        <ToggleGroupItem
+                                        <TooltipToggleGroupItem
                                             key={shape}
                                             value={shape}
                                             aria-label={`${titleCase(shape)} connection shape`}
+                                            tooltip={titleCase(shape)}
                                             className="h-12 rounded-lg data-pressed:border-primary/40 data-pressed:bg-primary/5"
                                         >
                                             <ShapeIcon className="size-4" />
-                                        </ToggleGroupItem>
+                                        </TooltipToggleGroupItem>
                                     );
                                 })}
                             </ToggleGroup>

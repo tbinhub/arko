@@ -239,22 +239,31 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                     }}
                                 />
                             ) : (
-                                <p
-                                    className={cn(
-                                        "line-clamp-2 leading-snug wrap-break-word select-none",
-                                        appearance.textClassName,
-                                    )}
-                                    style={appearance.textStyle}
-                                    title="Double-click to rename"
-                                    onDoubleClick={(event) => {
-                                        if (data.locked) return;
-                                        event.stopPropagation();
-                                        setTitleDraft(data.title);
-                                        setEditingTitle(true);
-                                    }}
-                                >
-                                    {data.title}
-                                </p>
+                                <Tooltip>
+                                    <TooltipTrigger
+                                        delay={700}
+                                        render={
+                                            <p
+                                                className={cn(
+                                                    "line-clamp-2 leading-snug wrap-break-word select-none",
+                                                    appearance.textClassName,
+                                                )}
+                                                style={appearance.textStyle}
+                                                onDoubleClick={(event) => {
+                                                    if (data.locked) return;
+                                                    event.stopPropagation();
+                                                    setTitleDraft(data.title);
+                                                    setEditingTitle(true);
+                                                }}
+                                            />
+                                        }
+                                    >
+                                        {data.title}
+                                    </TooltipTrigger>
+                                    <TooltipContent side="bottom">
+                                        Double-click to rename
+                                    </TooltipContent>
+                                </Tooltip>
                             )}
                         </div>
                     )}

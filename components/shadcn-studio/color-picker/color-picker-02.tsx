@@ -14,6 +14,7 @@ import {
     InputGroupText,
 } from "@/components/ui/input-group";
 import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
     ColorPicker,
@@ -51,21 +52,27 @@ const EyeDropperButton = () => {
     const { supported, pick } = useColorPickerEyeDropper();
 
     return (
-        <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            disabled={!supported}
-            title={
-                supported
+        <Tooltip>
+            <TooltipTrigger
+                render={
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        disabled={!supported}
+                        aria-label="Pick a color from the screen"
+                        onClick={pick}
+                    />
+                }
+            >
+                <PipetteIcon />
+            </TooltipTrigger>
+            <TooltipContent side="top">
+                {supported
                     ? "Pick a color from the screen"
-                    : "Eyedropper is not supported in this browser"
-            }
-            onClick={pick}
-        >
-            <PipetteIcon />
-            <span className="sr-only">Pick a color from the screen</span>
-        </Button>
+                    : "Eyedropper is not supported in this browser"}
+            </TooltipContent>
+        </Tooltip>
     );
 };
 
@@ -127,9 +134,14 @@ const ChannelRow = ({
 
     return (
         <div className="flex items-center gap-3">
-            <span className="text-muted-foreground w-4 text-xs font-semibold" title={label}>
-                {label[0]}
-            </span>
+            <Tooltip>
+                <TooltipTrigger
+                    render={<span className="text-muted-foreground w-4 text-xs font-semibold" />}
+                >
+                    {label[0]}
+                </TooltipTrigger>
+                <TooltipContent side="top">{label}</TooltipContent>
+            </Tooltip>
             <div className="flex-1">
                 <ColorSlider
                     label={label}
