@@ -6,6 +6,8 @@ import { svg as mistralAiSvg } from "@thesvg/icons/mistral-ai";
 import { svg as huggingFaceSvg } from "@thesvg/icons/hugging-face";
 import { svg as langchainSvg } from "@thesvg/icons/langchain";
 import { svg as langgraphSvg } from "@thesvg/icons/langgraph";
+import { svg as mastraSvg } from "@thesvg/icons/mastra";
+import { variants as openRouterVariants } from "@thesvg/icons/openrouter";
 import { svg as llamaindexSvg } from "@thesvg/icons/llamaindex";
 import { variants as ollamaVariants } from "@thesvg/icons/ollama";
 import { variants as nvidiaVariants } from "@thesvg/icons/nvidia";
@@ -149,6 +151,12 @@ export const aiIconRegistry = {
     "ai:hugging-face": createRawSvgIcon(huggingFaceSvg, "ai-hugging-face"),
     "ai:langchain": createRawSvgIcon(langchainSvg, "ai-langchain"),
     "ai:langgraph": createRawSvgIcon(langgraphSvg, "ai-langgraph"),
+    "ai:mastra": createRawSvgIcon(mastraSvg, "ai-mastra", { invertOnDark: true }),
+    "ai:openrouter": createThemedSvgIcon(
+        openRouterVariants.light,
+        openRouterVariants.dark,
+        "ai-openrouter",
+    ),
     "ai:llamaindex": createRawSvgIcon(llamaindexSvg, "ai-llamaindex", { invertOnDark: true }),
     "ai:ollama": createThemedSvgIcon(ollamaVariants.light, ollamaVariants.dark, "ai-ollama"),
     "ai:nvidia": createThemedSvgIcon(nvidiaVariants.light, nvidiaVariants.dark, "ai-nvidia"),
@@ -352,6 +360,8 @@ export const brandIconLabels: Record<
     "ai:hugging-face": "Hugging Face",
     "ai:langchain": "LangChain",
     "ai:langgraph": "LangGraph",
+    "ai:mastra": "Mastra",
+    "ai:openrouter": "OpenRouter",
     "ai:llamaindex": "LlamaIndex",
     "ai:ollama": "Ollama",
     "ai:nvidia": "NVIDIA",
