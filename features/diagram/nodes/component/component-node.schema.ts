@@ -1,3 +1,4 @@
+import { dbTableSchema } from "../erd/table-model";
 import { umlClassSchema } from "../uml/class-model";
 import { z } from "zod";
 import {
@@ -69,6 +70,7 @@ export const componentNodeAppearanceSchema = z.object({
 
 const componentNodeBaseSchema = z.object({
     umlClass: umlClassSchema.optional(),
+    dbTable: dbTableSchema.optional(),
     title: z.string().trim().min(1).max(COMPONENT_TITLE_MAX_LENGTH),
     description: z.string().trim().max(COMPONENT_DESCRIPTION_MAX_LENGTH),
     icon: componentIconNameSchema,

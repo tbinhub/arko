@@ -1,3 +1,4 @@
+import { tableHeight, tableWidth } from "../erd/table-model";
 import { classHeight, classWidth } from "../uml/class-model";
 import type { ComponentIconSize, ComponentNode, ComponentNodeData } from "./component-node.types";
 
@@ -43,6 +44,7 @@ const iconOnlyMinimumSize: Record<ComponentIconSize, number> = {
 type ComponentNodeSizingData = Pick<ComponentNodeData, "layout" | "shape"> & {
     title?: string;
     umlClass?: ComponentNodeData["umlClass"];
+    dbTable?: ComponentNodeData["dbTable"];
     appearance?: Pick<ComponentNodeData["appearance"], "iconSize">;
 };
 
@@ -51,6 +53,9 @@ export function getMinimumComponentNodeDimensions(
 ): ComponentNodeDimensions {
     if (data.umlClass) {
         return { width: 224, height: classHeight(data.umlClass) };
+    }
+    if (data.dbTable) {
+        return { width: 224, height: tableHeight(data.dbTable) };
     }
     const iconSize = data.appearance?.iconSize ?? "md";
 
@@ -72,9 +77,11 @@ export function getMinimumComponentNodeDimensions(
 
 export function getUpdatedComponentHeight(node: ComponentNode, data: ComponentNodeData) {
     const minimum = getMinimumComponentNodeDimensions(data).height;
-    if (data.umlClass?.collapsedFromHeight !== undefined) return minimum;
-    const previousHeight = node.data.umlClass?.collapsedFromHeight ?? node.height ?? 0;
-    if (data.umlClass && previousHeight === getMinimumComponentNodeDimensions(node.data).height) {
+    const structure = data.umlClass ?? data.dbTable;
+    if (structure?.collapsedFromHeight !== undefined) return minimum;
+    const previousHeight =
+        (node.data.umlClass ?? node.data.dbTable)?.collapsedFromHeight ?? node.height ?? 0;
+    if (structure && previousHeight === getMinimumComponentNodeDimensions(node.data).height) {
         return minimum;
     }
     return Math.max(previousHeight, minimum);
@@ -87,6 +94,12 @@ export function getRecommendedComponentNodeDimensions(
         return {
             ...getMinimumComponentNodeDimensions(data),
             width: classWidth(data.umlClass, data.title),
+        };
+    }
+    if (data.dbTable) {
+        return {
+            ...getMinimumComponentNodeDimensions(data),
+            width: tableWidth(data.dbTable, data.title),
         };
     }
     if (data.shape === "circle") {

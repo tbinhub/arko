@@ -37,6 +37,7 @@ import {
     createShapeNode,
     normalizeShapeNodeData,
 } from "@/features/diagram/nodes/shape/shape-node.factory";
+import { parseColumnHandle } from "@/features/diagram/nodes/erd/table-model";
 import type { ShapeKind } from "@/features/diagram/nodes/shape/shape-node.constants";
 import type { ShapeNodeData } from "@/features/diagram/nodes/shape/shape-node.types";
 import {
@@ -492,9 +493,16 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             }
             const normalizedData = normalizeComponentNodeData(data);
             const minimumDimensions = getMinimumComponentNodeDimensions(normalizedData);
-            const preferredWidth = normalizedData.umlClass
-                ? getRecommendedComponentNodeDimensions(normalizedData).width
-                : minimumDimensions.width;
+            const preferredWidth =
+                normalizedData.umlClass || normalizedData.dbTable
+                    ? getRecommendedComponentNodeDimensions(normalizedData).width
+                    : minimumDimensions.width;
+            // A removed table column takes the connections drawn to it along.
+            const columnIds = new Set(normalizedData.dbTable?.columns.map((column) => column.id));
+            const keepsEnd = (endNode: string, handle: string | null | undefined) => {
+                const column = parseColumnHandle(handle);
+                return endNode !== nodeId || !column || columnIds.has(column.columnId);
+            };
             get().beginTransaction();
             set((state) => ({
                 document: withGraph(state.document, {
@@ -509,7 +517,11 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                               }
                             : node,
                     ),
-                    edges: state.document.edges,
+                    edges: state.document.edges.filter(
+                        (edge) =>
+                            keepsEnd(edge.source, edge.sourceHandle) &&
+                            keepsEnd(edge.target, edge.targetHandle),
+                    ),
                 }),
                 revision: state.revision + 1,
             }));

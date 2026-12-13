@@ -1,7 +1,7 @@
 import { GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { SectionKey } from "./class-model";
-export type Drag = { section: SectionKey; from: number; to: number };
+/** A row being dragged within one section (a class section or a table's columns). */
+export type Drag = { section: string; from: number; to: number };
 export function MemberGrip({
     label,
     section,
@@ -12,7 +12,7 @@ export function MemberGrip({
     move,
 }: {
     label: string;
-    section: SectionKey;
+    section: string;
     index: number;
     count: number;
     drag: Drag | null;

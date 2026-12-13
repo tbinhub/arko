@@ -34,6 +34,7 @@ export function createComponentNodeData(
 
     const data = {
         umlClass: input.umlClass,
+        dbTable: input.dbTable,
         title: input.title?.trim() || "Component",
         description: input.description?.trim() ?? "",
         icon: input.icon && isComponentIconName(input.icon) ? input.icon : DEFAULT_COMPONENT_ICON,
@@ -110,7 +111,7 @@ export function normalizeComponentNode(value: unknown): ComponentNode | null {
     if (!parsed.success) return null;
 
     const dimensions = getRecommendedComponentNodeDimensions(data);
-    const minimum = data.umlClass ? getMinimumComponentNodeDimensions(data) : null;
+    const minimum = data.umlClass || data.dbTable ? getMinimumComponentNodeDimensions(data) : null;
     return {
         ...parsed.data,
         width: Math.max(parsed.data.width ?? dimensions.width, minimum?.width ?? 0),

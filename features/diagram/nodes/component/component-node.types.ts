@@ -1,4 +1,5 @@
 import type { Node } from "@xyflow/react";
+import type { DbTable } from "../erd/table-model";
 import type { UmlClass } from "../uml/class-model";
 import type { ComponentIconName } from "./component-node-icons";
 import type { CustomIconAsset } from "@/features/diagram/library/custom-icon.types";
@@ -61,6 +62,7 @@ export type ComponentNodeAppearance = {
 
 export type ComponentNodeData = {
     umlClass?: UmlClass;
+    dbTable?: DbTable;
     title: string;
     description: string;
     icon: ComponentIconName;
@@ -73,6 +75,7 @@ export type ComponentNode = Node<ComponentNodeData, "component">;
 
 export type CreateComponentNodeDataInput = {
     umlClass?: ComponentNodeData["umlClass"];
+    dbTable?: ComponentNodeData["dbTable"];
     title?: string;
     description?: string;
     icon?: string;
