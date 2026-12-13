@@ -68,6 +68,8 @@ describe("node library", () => {
 
         expect(find("service", "ai-agent")).toBe("tabler:ai-agent");
         expect(find("agent", "ai-openai")).toBe("ai:openai");
+        expect(find("agent", "ai-mastra")).toBe("ai:mastra");
+        expect(find("agent", "ai-openrouter")).toBe("ai:openrouter");
         expect(find("service", "orchestrator")).toBe("tabler:orchestrator");
         expect(find("service", "etl-pipeline")).toBe("tabler:etl-pipeline");
         expect(find("devops", "ops-docker")).toBe("ops:docker");
