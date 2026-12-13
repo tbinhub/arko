@@ -7,14 +7,17 @@ import {
     type ComponentIconName,
 } from "@/features/diagram/nodes/component/component-node-icons";
 import type { ComponentNodeData } from "@/features/diagram/nodes/component/component-node.types";
+import type { CustomIconRecord } from "./custom-icon.types";
 
 export const ARKO_NODE_DRAG_TYPE = "application/x-arko-node";
+export const ARKO_NODE_DATA_DRAG_TYPE = "application/x-arko-node-data";
 
 export type NodeLibraryItem = {
     id: string;
     label: string;
     icon: ComponentIcon;
     iconName: ComponentIconName;
+    customIcon?: CustomIconRecord;
     createData: () => ComponentNodeData;
 };
 
@@ -736,4 +739,26 @@ export const nodeLibraryGroups: readonly NodeLibraryGroup[] = [
 
 export function findNodeLibraryItem(id: string) {
     return nodeLibraryGroups.flatMap((group) => group.items).find((item) => item.id === id);
+}
+
+export function createCustomIconLibraryItem(record: CustomIconRecord): NodeLibraryItem {
+    return {
+        id: `custom-icon:${record.id}`,
+        label: record.name,
+        icon: getComponentIcon("box"),
+        iconName: "box",
+        customIcon: record,
+        createData: () =>
+            createComponentNodeData({
+                title: record.name,
+                icon: "box",
+                customIcon: {
+                    name: record.name,
+                    mimeType: record.mimeType,
+                    dataUrl: record.dataUrl,
+                },
+                layout: "vertical",
+                appearance: { iconBackgroundTransparent: true },
+            }),
+    };
 }

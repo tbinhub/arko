@@ -22,7 +22,12 @@ import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { ConnectionEdgeComponent } from "@/features/diagram/edges/connection/connection-edge";
 import { ComponentNodeComponent } from "@/features/diagram/nodes/component/component-node";
 import { GroupNodeComponent } from "@/features/diagram/nodes/group/group-node";
-import { ARKO_NODE_DRAG_TYPE, findNodeLibraryItem } from "@/features/diagram/library/node-library";
+import {
+    ARKO_NODE_DATA_DRAG_TYPE,
+    ARKO_NODE_DRAG_TYPE,
+    findNodeLibraryItem,
+} from "@/features/diagram/library/node-library";
+import { normalizeComponentNodeData } from "@/features/diagram/nodes/component/component-node.factory";
 import { getNodeAlignment, type NodeAlignment } from "@/features/diagram/model/alignment-guides";
 import type { DiagramNode } from "@/features/diagram/model/types";
 import {
@@ -200,13 +205,22 @@ export function DiagramCanvas() {
 
     function handleDrop(event: DragEvent<HTMLDivElement>) {
         event.preventDefault();
+        const serializedData = event.dataTransfer.getData(ARKO_NODE_DATA_DRAG_TYPE);
         const itemId =
             event.dataTransfer.getData(ARKO_NODE_DRAG_TYPE) ||
             event.dataTransfer.getData("text/plain");
         const item = findNodeLibraryItem(itemId);
-        if (!item) return;
+        let data = item?.createData();
+        if (serializedData) {
+            try {
+                data = normalizeComponentNodeData(JSON.parse(serializedData));
+            } catch {
+                // Fall back to the registered item when another app supplies malformed drag data.
+            }
+        }
+        if (!data) return;
         const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-        addComponentNode(item.createData(), { x: position.x - 112, y: position.y - 36 });
+        addComponentNode(data, { x: position.x - 112, y: position.y - 36 });
     }
 
     function fitCanvasSelection() {
