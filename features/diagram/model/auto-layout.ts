@@ -4,6 +4,7 @@ import {
     fitGroupsToChildren,
     getAbsolutePosition,
 } from "@/features/diagram/nodes/group/group-selection";
+import { getConnectionTextSpace } from "@/features/diagram/edges/connection/connection-label-placement";
 import type { DiagramEdge, DiagramNode } from "./types";
 
 export type AutoLayoutDirection = "horizontal" | "vertical";
@@ -16,7 +17,7 @@ const spacingPresets: Record<
     AutoLayoutSpacing,
     { layer: number; sibling: number; cluster: number }
 > = {
-    compact: { layer: 64, sibling: 32, cluster: 64 },
+    compact: { layer: 96, sibling: 40, cluster: 80 },
     normal: { layer: 112, sibling: 48, cluster: 96 },
     spacious: { layer: 160, sibling: 80, cluster: 144 },
 };
@@ -77,10 +78,11 @@ function placeInOrder(sizes: number[], desired: number[], gap: number): number[]
  * `links` are directed pairs between the given boxes. Edges that skip layers (or run backwards)
  * reserve a lane with invisible boxes so real nodes never sit on top of their line, and every
  * node is pulled towards the middle of its neighbours so fans and merges come out balanced.
+ * A link's third value is the line length its label and multiplicities need between its nodes.
  */
 function layoutLevel(
     boxes: Box[],
-    links: [string, string][],
+    links: [string, string, number?][],
     direction: AutoLayoutDirection,
     spacing: AutoLayoutSpacing,
 ): Map<string, { x: number; y: number }> {
@@ -95,8 +97,10 @@ function layoutLevel(
     const boxById = new Map(boxes.map((box) => [box.id, box]));
     const out = new Map<string, string[]>(ids.map((id) => [id, []]));
     const seen = new Set<string>();
-    for (const [from, to] of links) {
+    const needOf = new Map<string, number>();
+    for (const [from, to, need = 0] of links) {
         const key = `${from}>${to}`;
+        needOf.set(key, Math.max(needOf.get(key) ?? 0, need));
         if (from === to || seen.has(key) || !out.has(from) || !out.has(to)) continue;
         seen.add(key);
         out.get(from)!.push(to);
@@ -141,6 +145,15 @@ function layoutLevel(
         below.set(upper, [...(below.get(upper) ?? []), lower]);
     };
     let dummyCount = 0;
+    // Space an edge's text needs in the gap after layer `index`; long edges use their middle gap.
+    const gapAfter = new Map<number, number>();
+    const reserveGap = (upper: string, lower: string, need: number) => {
+        const start = layerOf.get(upper)!;
+        const span = layerOf.get(lower)! - start;
+        if (!need || span < 1) return;
+        const index = start + Math.floor((span - 1) / 2);
+        gapAfter.set(index, Math.max(gapAfter.get(index) ?? 0, need));
+    };
     const connect = (upper: string, lower: string) => {
         let previous = upper;
         for (let layer = layerOf.get(upper)! + 1; layer < layerOf.get(lower)!; layer += 1) {
@@ -152,11 +165,15 @@ function layoutLevel(
         }
         addLink(previous, lower);
     };
-    for (const [from, to] of forward) connect(from, to);
+    for (const [from, to] of forward) {
+        connect(from, to);
+        reserveGap(from, to, needOf.get(`${from}>${to}`) ?? 0);
+    }
     for (const [from, to] of back) {
         // A back edge runs from a deeper layer to a shallower one; reserve space like a forward edge.
         const [upper, lower] = layerOf.get(from)! <= layerOf.get(to)! ? [from, to] : [to, from];
         if (layerOf.get(upper)! < layerOf.get(lower)!) connect(upper, lower);
+        reserveGap(upper, lower, needOf.get(`${from}>${to}`) ?? 0);
     }
 
     const allIds = [...ids, ...dummySize.keys()];
@@ -318,7 +335,7 @@ function layoutLevel(
         const minCross = Math.min(...members.map((id) => centre.get(id)! - crossOf(id) / 2));
         const maxCross = Math.max(...members.map((id) => centre.get(id)! + crossOf(id) / 2));
         let mainCursor = 0;
-        layers.forEach((layer) => {
+        layers.forEach((layer, index) => {
             const layerMain = Math.max(0, ...layer.map(mainOf));
             for (const id of layer) {
                 const box = boxById.get(id);
@@ -328,7 +345,10 @@ function layoutLevel(
                 const cross = crossCursor + centre.get(id)! - crossOf(id) / 2 - minCross;
                 positions.set(id, horizontal ? { x: main, y: cross } : { x: cross, y: main });
             }
-            mainCursor += layerMain + (layerMain > 0 ? LAYER_GAP : LAYER_GAP / 2);
+            // Text gets its length plus half the preset gap, so the presets still differ.
+            const textNeed = gapAfter.get(index);
+            const gap = Math.max(LAYER_GAP, textNeed ? textNeed + LAYER_GAP / 2 : 0);
+            mainCursor += layerMain + (layerMain > 0 ? gap : LAYER_GAP / 2);
         });
         crossCursor += maxCross - minCross + COMPONENT_GAP;
     }
@@ -422,11 +442,13 @@ export function autoLayoutDiagram(
             return node?.id;
         };
         const movableIds = new Set(movable.map((node) => node.id));
-        const links: [string, string][] = [];
+        const links: [string, string, number][] = [];
         for (const edge of edges) {
             const from = siblingOf(edge.source);
             const to = siblingOf(edge.target);
-            if (from && to && movableIds.has(from) && movableIds.has(to)) links.push([from, to]);
+            if (from && to && movableIds.has(from) && movableIds.has(to)) {
+                links.push([from, to, getConnectionTextSpace(edge.data)]);
+            }
         }
 
         const boxes = movable.map((node) => ({ id: node.id, ...sizeOf(node) }));

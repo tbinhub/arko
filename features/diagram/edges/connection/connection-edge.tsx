@@ -22,6 +22,8 @@ import { getComponentIcon } from "@/features/diagram/nodes/component/component-n
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { connectionPresetColorValues } from "./connection-edge-appearance";
 import {
+    LABEL_FONT_SIZE,
+    LABEL_FONT_WEIGHT,
     measureLabel,
     placeLabelAlongPath,
     placeLabelOnRoute,
@@ -43,9 +45,6 @@ import type {
     ConnectionMarker,
     ConnectionShape,
 } from "./connection-edge.types";
-
-const LABEL_FONT_SIZE = 12;
-const LABEL_FONT_WEIGHT = 600;
 
 // One dash cycle, so the line flows at about the same pace as the icon or text carrier.
 const dashFlowDuration: Record<ConnectionAnimationSpeed, number> = {

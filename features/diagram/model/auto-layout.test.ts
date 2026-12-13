@@ -257,4 +257,42 @@ describe("auto layout options", () => {
         const result = autoLayoutBest(tangled, crossing);
         expect(countEdgeCrossings(result.nodes, result.edges)).toBe(0);
     });
+
+    it("leaves room between nodes for a connection's label and multiplicities", () => {
+        const plain = link("a", "b");
+        const labelled = link("a", "b");
+        labelled.data!.label = "HTTPs / gRPC";
+        labelled.data!.line.startMultiplicity = "1..*";
+        labelled.data!.line.endMultiplicity = "0..1";
+        const gap = (edge: typeof plain) => {
+            const { nodes } = autoLayoutDiagram([node("a"), node("b")], [edge], "horizontal");
+            const at = (id: string) => nodes.find((n) => n.id === id)!.position.x;
+            return at("b") - (at("a") + 160);
+        };
+
+        expect(gap(plain)).toBe(112);
+        expect(gap(labelled)).toBeGreaterThan(112 + 16);
+    });
+
+    it("keeps compact, normal and spacious apart when a connection has a label", () => {
+        const labelled = link("a", "b");
+        labelled.data!.label = "HTTPs / gRPC";
+        labelled.data!.line.startMultiplicity = "1..*";
+        labelled.data!.line.endMultiplicity = "0..1";
+        const gap = (spacing: "compact" | "normal" | "spacious") => {
+            const { nodes } = autoLayoutDiagram(
+                [node("a"), node("b")],
+                [labelled],
+                "horizontal",
+                spacing,
+            );
+            const at = (id: string) => nodes.find((n) => n.id === id)!.position.x;
+            return at("b") - (at("a") + 160);
+        };
+
+        expect(gap("compact")).toBeLessThan(gap("normal"));
+        expect(gap("normal")).toBeLessThan(gap("spacious"));
+        // even compact leaves the text more than its own length
+        expect(gap("compact")).toBeGreaterThan(160);
+    });
 });

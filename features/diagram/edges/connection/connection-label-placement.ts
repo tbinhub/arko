@@ -183,3 +183,27 @@ export function measureLabel(text: string, fontSize: number, fontWeight: number)
     measureContext.font = `${fontWeight} ${fontSize}px ${family}`;
     return { width: Math.ceil(measureContext.measureText(text).width), height };
 }
+
+export const LABEL_FONT_SIZE = 12;
+export const LABEL_FONT_WEIGHT = 600;
+
+const MULTIPLICITY_SPACE = 28;
+const LINE_SPACE = 24;
+
+/**
+ * How much of a line's length its text needs: the label, a multiplicity at each end and a bit of
+ * visible line around them. Layouts use it so nodes are never packed closer than their text.
+ */
+export function getConnectionTextSpace(data: {
+    label: string;
+    line: { startMultiplicity?: string; endMultiplicity?: string };
+}) {
+    const label = data.label
+        ? measureLabel(data.label, LABEL_FONT_SIZE, LABEL_FONT_WEIGHT).width
+        : 0;
+    const multiplicities =
+        (data.line.startMultiplicity ? MULTIPLICITY_SPACE : 0) +
+        (data.line.endMultiplicity ? MULTIPLICITY_SPACE : 0);
+    const text = label + multiplicities;
+    return text > 0 ? text + LINE_SPACE : 0;
+}
