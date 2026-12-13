@@ -613,6 +613,8 @@ describe("diagram store", () => {
             label: "HTTPS",
             line: {
                 ...edge.data.line,
+                startMultiplicity: "1",
+                endMultiplicity: "1..*",
                 bendPoints: [
                     { x: 160, y: 80 },
                     { x: 240, y: 120 },
@@ -637,6 +639,8 @@ describe("diagram store", () => {
             targetHandle: "right-center",
             data: {
                 line: {
+                    startMultiplicity: "1..*",
+                    endMultiplicity: "1",
                     bendPoints: [
                         { x: 240, y: 120 },
                         { x: 160, y: 80 },
@@ -645,7 +649,11 @@ describe("diagram store", () => {
             },
         });
         store.getState().undo();
-        expect(store.getState().document.edges[0]).toMatchObject({ source, target });
+        expect(store.getState().document.edges[0]).toMatchObject({
+            source,
+            target,
+            data: { line: { startMultiplicity: "1", endMultiplicity: "1..*" } },
+        });
     });
 
     it("adds, edits, locks and removes shapes as undoable transactions", () => {

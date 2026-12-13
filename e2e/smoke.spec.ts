@@ -1574,6 +1574,14 @@ test("configures and persists a connection edge", async ({ page }) => {
         page.locator("span.text-foreground", { hasText: /^Configuration$/ }),
     ).toBeVisible();
 
+    for (const [name, option] of [
+        ["Start multiplicity", "1"],
+        ["End multiplicity", "1..*"],
+    ]) {
+        await page.getByRole("combobox", { name }).click();
+        await page.getByRole("option", { name: option, exact: true }).click();
+    }
+    await expect(edge.locator("text")).toHaveText(["1", "1..*"]);
     await page.getByRole("button", { name: "Smooth Step connection shape" }).click();
     const segmentHandle = page.locator("[data-edge-segment-handle]").first();
     await expect(segmentHandle).toBeVisible();
@@ -1602,7 +1610,7 @@ test("configures and persists a connection edge", async ({ page }) => {
     await page.getByRole("combobox", { name: "Connection line style" }).click();
     await page.getByRole("option", { name: "Dashed" }).click();
     await page.getByRole("combobox", { name: "Start marker" }).click();
-    await page.getByRole("option", { name: "Diamond" }).click();
+    await page.getByRole("option", { name: "Diamond", exact: true }).click();
     await page.getByRole("combobox", { name: "End marker" }).click();
     await page.getByRole("option", { name: "Circle" }).click();
     await expect(page.getByRole("textbox", { name: "Animation text" })).toHaveCount(0);
@@ -1631,6 +1639,7 @@ test("configures and persists a connection edge", async ({ page }) => {
         "true",
     );
     await expect(page.getByRole("textbox", { name: "Animation text" })).toHaveValue("JSON");
+    await expect(page.getByRole("combobox", { name: "End multiplicity" })).toContainText("1..*");
     await page.getByRole("button", { name: "Smooth Step connection shape" }).click();
     await expect(page.locator("[data-edge-segment-handle]")).not.toHaveCount(0);
 });
