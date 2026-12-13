@@ -31,7 +31,6 @@ const alignClassNames = { left: "text-left", center: "text-center", right: "text
 // Polygons live in a 100x100 box that stretches with the node.
 const polygonPoints: Partial<Record<ShapeKind, string>> = {
     diamond: "50,1 99,50 50,99 1,50",
-    triangle: "50,2 98,98 2,98",
     hexagon: "25,2 75,2 99,50 75,98 25,98 1,50",
 };
 
@@ -39,10 +38,8 @@ const polygonPoints: Partial<Record<ShapeKind, string>> = {
 const textInsets: Partial<Record<ShapeKind, string>> = {
     ellipse: "px-[12%] py-[8%]",
     diamond: "px-[22%] py-[20%]",
-    triangle: "px-[22%] pt-[42%] pb-[8%]",
     hexagon: "px-[16%] py-[8%]",
     rectangle: "p-3",
-    rounded: "p-3",
     text: "px-1 py-0.5",
 };
 
@@ -116,9 +113,8 @@ function ShapeBody({ data }: { data: ShapeNode["data"] }) {
                 styles.border,
                 !data.backgroundTransparent && styles.background,
                 data.shadow && "shadow-md",
-                kind === "rounded" && "rounded-2xl",
                 kind === "ellipse" && "rounded-[50%]",
-                kind === "rectangle" && "rounded-md",
+                kind === "rectangle" && "rounded-xl",
             )}
         />
     );
@@ -173,13 +169,7 @@ export const ShapeNodeComponent = memo(function ShapeNodeComponent({
                 }
             >
                 <ShapeBody data={data} />
-                <div
-                    className={cn(
-                        "absolute inset-0 flex items-center",
-                        textInsets[data.kind],
-                        data.kind === "triangle" && "items-start",
-                    )}
-                >
+                <div className={cn("absolute inset-0 flex items-center", textInsets[data.kind])}>
                     {editing ? (
                         <textarea
                             autoFocus

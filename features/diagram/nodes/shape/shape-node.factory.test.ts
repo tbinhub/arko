@@ -63,4 +63,13 @@ describe("shape node factory", () => {
         expect(node.draggable).toBe(false);
         expect(normalizeShapeNode(node)?.draggable).toBe(false);
     });
+
+    it("reads the retired rounded and triangle kinds as rectangles", () => {
+        const node = createShapeNode("rectangle", { x: 0, y: 0 });
+
+        for (const kind of ["rounded", "triangle"]) {
+            const saved = { ...node, data: { ...node.data, kind } };
+            expect(normalizeShapeNode(saved)?.data.kind).toBe("rectangle");
+        }
+    });
 });

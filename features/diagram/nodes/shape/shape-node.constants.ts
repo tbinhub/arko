@@ -4,15 +4,8 @@ export const SHAPE_TEXT_MAX_LENGTH = 500;
 export const SHAPE_MINIMUM_WIDTH = 48;
 export const SHAPE_MINIMUM_HEIGHT = 32;
 
-export const shapeKinds = [
-    "text",
-    "rectangle",
-    "rounded",
-    "ellipse",
-    "diamond",
-    "triangle",
-    "hexagon",
-] as const;
+// Removed kinds ("rounded", "triangle") fall back to "rectangle" when a saved file is read.
+export const shapeKinds = ["text", "rectangle", "ellipse", "diamond", "hexagon"] as const;
 export type ShapeKind = (typeof shapeKinds)[number];
 
 export const shapeFontSizes = ["sm", "md", "lg", "xl"] as const;
@@ -25,11 +18,9 @@ export const shapeKindDefinitions: Record<
     ShapeKind,
     { label: string; width: number; height: number; fontSize: ShapeFontSize }
 > = {
-    text: { label: "Text", width: 192, height: 48, fontSize: "lg" },
+    text: { label: "Content", width: 192, height: 48, fontSize: "lg" },
     rectangle: { label: "Rectangle", width: 192, height: 112, fontSize: "md" },
-    rounded: { label: "Rounded", width: 192, height: 112, fontSize: "md" },
-    ellipse: { label: "Ellipse", width: 192, height: 112, fontSize: "md" },
+    ellipse: { label: "Circle", width: 128, height: 128, fontSize: "md" },
     diamond: { label: "Diamond", width: 192, height: 128, fontSize: "md" },
-    triangle: { label: "Triangle", width: 160, height: 128, fontSize: "md" },
     hexagon: { label: "Hexagon", width: 192, height: 112, fontSize: "md" },
 };

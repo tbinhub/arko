@@ -269,17 +269,17 @@ test("adds AWS, Google Cloud, and Kubernetes services from the node library", as
     await ec2Node.dispatchEvent("click");
     await expect(iconSettings.getByText("Color", { exact: true })).toHaveCount(0);
     await expect(iconSettings.getByText("Background", { exact: true })).toHaveCount(0);
-    await expect(iconSettings.getByRole("switch", { name: "Use transparent" })).toHaveCount(0);
+    await expect(iconSettings.getByRole("button", { name: "Use transparent" })).toHaveCount(0);
 
     await cloudRunNode.dispatchEvent("click");
     await expect(iconSettings.getByText("Color", { exact: true })).toHaveCount(0);
     await expect(iconSettings.getByText("Background", { exact: true })).toHaveCount(0);
-    await expect(iconSettings.getByRole("switch", { name: "Use transparent" })).toHaveCount(0);
+    await expect(iconSettings.getByRole("button", { name: "Use transparent" })).toHaveCount(0);
 
     await deploymentNode.dispatchEvent("click");
     await expect(iconSettings.getByText("Color", { exact: true })).toHaveCount(0);
     await expect(iconSettings.getByText("Background", { exact: true })).toHaveCount(0);
-    await expect(iconSettings.getByRole("switch", { name: "Use transparent" })).toHaveCount(0);
+    await expect(iconSettings.getByRole("button", { name: "Use transparent" })).toHaveCount(0);
 });
 
 test("adds configurable AI architecture nodes", async ({ page }) => {
@@ -300,7 +300,7 @@ test("adds configurable AI architecture nodes", async ({ page }) => {
     const iconSettings = page.getByRole("region", { name: "Icon" });
     await expect(iconSettings.getByText("Color", { exact: true })).toBeVisible();
     await expect(iconSettings.getByText("Background", { exact: true })).toBeVisible();
-    await expect(iconSettings.getByRole("switch", { name: "Use transparent" })).toBeVisible();
+    await expect(iconSettings.getByRole("button", { name: "Use transparent" })).toBeVisible();
 });
 
 test("imports and reuses a custom SVG icon", async ({ page }) => {
@@ -391,17 +391,17 @@ test("creates, edits, and persists a component node", async ({ page }) => {
     await page.getByRole("button", { name: "Icon beside text" }).click();
     await page.locator("#component-description").fill("Routes public requests");
     await page.locator("#component-description").blur();
-    const shadowSwitch = page.getByRole("switch", { name: "Use shadow" });
-    await expect(shadowSwitch).not.toBeChecked();
+    const shadowSwitch = page.getByRole("button", { name: "Use shadow" });
+    await expect(shadowSwitch).toHaveAttribute("aria-pressed", "false");
     await shadowSwitch.click();
-    await expect(shadowSwitch).toBeChecked();
+    await expect(shadowSwitch).toHaveAttribute("aria-pressed", "true");
 
     const transparentIconSwitch = page
         .getByRole("region", { name: "Icon" })
-        .getByRole("switch", { name: "Use transparent" });
-    await expect(transparentIconSwitch).not.toBeChecked();
+        .getByRole("button", { name: "Use transparent" });
+    await expect(transparentIconSwitch).toHaveAttribute("aria-pressed", "false");
     await transparentIconSwitch.click();
-    await expect(transparentIconSwitch).toBeChecked();
+    await expect(transparentIconSwitch).toHaveAttribute("aria-pressed", "true");
     await expect(node.locator('[data-slot="component-node-icon"]')).toHaveCSS(
         "background-color",
         "rgba(0, 0, 0, 0)",
@@ -510,7 +510,10 @@ test("creates, edits, and persists a component node", async ({ page }) => {
     expect(persistedBounds!.width).toBeCloseTo(72, 0);
     expect(persistedBounds!.height).toBeCloseTo(72, 0);
     await persistedNode.click();
-    await expect(page.getByRole("switch", { name: "Use shadow" })).toBeChecked();
+    await expect(page.getByRole("button", { name: "Use shadow" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+    );
     await expect(page.getByRole("button", { name: "Icon only" })).toHaveAttribute(
         "data-pressed",
         "",
@@ -945,7 +948,7 @@ test("makes node and group fills transparent", async ({ page }) => {
     await source.dragTo(canvas, { targetPosition: { x: 560, y: 270 } });
 
     await page.locator(".react-flow__node-component").first().click();
-    await page.getByRole("switch", { name: "Use transparent" }).first().click();
+    await page.getByRole("button", { name: "Use transparent" }).first().click();
     const nodeFill = await page
         .locator(".react-flow__node-component")
         .first()
@@ -1634,13 +1637,13 @@ test("adds text and shapes, edits them, and keeps them after a reload", async ({
     const box = (await canvas.boundingBox())!;
 
     // The Text tool places a text box where the canvas is clicked and opens it for typing.
-    await page.getByRole("button", { name: "Text", exact: true }).click();
+    await page.getByRole("button", { name: "Content", exact: true }).click();
     await canvas.click({ position: { x: 100, y: 120 } });
-    await page.getByLabel("Text text").fill("Edge layer");
-    await page.getByLabel("Text text").blur();
-    await expect(page.getByLabel("Text: Edge layer")).toBeVisible();
+    await page.getByLabel("Content text").fill("Edge layer");
+    await page.getByLabel("Content text").blur();
+    await expect(page.getByLabel("Content: Edge layer")).toBeVisible();
 
-    for (const [index, kind] of ["Rounded", "Rectangle", "Diamond"].entries()) {
+    for (const [index, kind] of ["Circle", "Rectangle", "Diamond"].entries()) {
         await page.getByRole("button", { name: `Add ${kind}`, exact: true }).dragTo(canvas, {
             targetPosition: { x: 140 + index * 240, y: box.height / 2 },
         });
@@ -1655,17 +1658,17 @@ test("adds text and shapes, edits them, and keeps them after a reload", async ({
     await expect(page.getByLabel("Rectangle: Retry queue")).toBeVisible();
 
     // The inspector restyles the selected shape.
-    await page.getByRole("button", { name: "Add Ellipse" }).click();
-    await page.getByRole("button", { name: "Ellipse shape" }).click();
-    await expect(page.getByLabel("Ellipse shape")).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Add Circle" }).click();
+    await page.getByRole("button", { name: "Circle shape" }).click();
+    await expect(page.getByLabel("Circle shape")).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "Hexagon shape" }).click();
     await expect(page.getByLabel("Hexagon", { exact: true })).toBeVisible();
 
     // Every inspector toggle uses the shared tooltip, never the browser's plain title bubble.
-    const rounded = page.getByRole("button", { name: "Rounded shape" });
-    await rounded.hover();
-    await expect(page.locator('[data-slot="tooltip-content"][data-open]')).toHaveText("Rounded");
-    await expect(rounded).not.toHaveAttribute("title", /.+/);
+    const circleToggle = page.getByRole("button", { name: "Circle shape" });
+    await circleToggle.hover();
+    await expect(page.locator('[data-slot="tooltip-content"][data-open]')).toHaveText("Circle");
+    await expect(circleToggle).not.toHaveAttribute("title", /.+/);
     await expect(
         page.locator("span.text-foreground", { hasText: /^Configuration$/ }),
     ).toBeVisible();
