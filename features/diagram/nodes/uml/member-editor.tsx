@@ -14,7 +14,7 @@ const visibilityOptions = [
     ["~", "Package"],
 ] as const;
 
-export const addLabels = { value: "Add value", field: "More field", method: "Add method" };
+export const addLabels = { value: "Add value", field: "Add field", method: "Add method" };
 
 export function MemberEditor({
     kind,

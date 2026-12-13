@@ -307,10 +307,10 @@ test("edits UML class members on the canvas and persists them", async ({ page })
         ["method", "save(): void"],
     ]) {
         await node
-            .getByRole("button", { name: kind === "field" ? "More field" : "Add method" })
+            .getByRole("button", { name: kind === "field" ? "Add field" : "Add method" })
             .click();
         const dialog = page.getByRole("dialog", {
-            name: kind === "field" ? "More field" : "Add method",
+            name: kind === "field" ? "Add field" : "Add method",
         });
         await dialog.getByLabel("Private", { exact: true }).hover();
         await expect(page.getByText("Private", { exact: true })).toBeVisible();
@@ -326,7 +326,7 @@ test("edits UML class members on the canvas and persists them", async ({ page })
     const memberBounds = () => Promise.all([fieldText.boundingBox(), methodText.boundingBox()]);
     const selectedBounds = await memberBounds();
     await page.locator(".react-flow__pane").click({ position: { x: 450, y: 80 } });
-    await expect(node.getByRole("button", { name: "More field" })).toHaveCount(0);
+    await expect(node.getByRole("button", { name: "Add field" })).toHaveCount(0);
     expect(await memberBounds()).toEqual(selectedBounds);
     await node.getByText("Customer", { exact: true }).click();
     await node.getByRole("button", { name: "Edit field id: string" }).click();
@@ -362,7 +362,7 @@ test("edits UML class members on the canvas and persists them", async ({ page })
     await expect(inline).toHaveValue("draft: string");
     await inline.press("Escape");
     await expect(node).toContainText("static email: string");
-    await node.getByRole("button", { name: "More field" }).click();
+    await node.getByRole("button", { name: "Add field" }).click();
     const field = page.getByLabel("field signature");
     await field.fill("id: number");
     await field.press("Shift+Enter");
