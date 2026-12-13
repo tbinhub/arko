@@ -7,7 +7,10 @@ import {
     DEFAULT_COMPONENT_ICON,
 } from "./component-node.constants";
 import { componentNodeDataSchema, componentNodeSchema } from "./component-node.schema";
-import { getRecommendedComponentNodeDimensions } from "./component-node-sizing";
+import {
+    getRecommendedComponentNodeDimensions,
+    getMinimumComponentNodeDimensions,
+} from "./component-node-sizing";
 import type {
     ComponentNode,
     ComponentNodeData,
@@ -30,6 +33,7 @@ export function createComponentNodeData(
     const shape = normalizeShapeForLayout(layout, input.shape ?? "rectangle");
 
     const data = {
+        umlClass: input.umlClass,
         title: input.title?.trim() || "Component",
         description: input.description?.trim() ?? "",
         icon: input.icon && isComponentIconName(input.icon) ? input.icon : DEFAULT_COMPONENT_ICON,
@@ -106,10 +110,11 @@ export function normalizeComponentNode(value: unknown): ComponentNode | null {
     if (!parsed.success) return null;
 
     const dimensions = getRecommendedComponentNodeDimensions(data);
+    const minimum = data.umlClass ? getMinimumComponentNodeDimensions(data) : null;
     return {
         ...parsed.data,
-        width: parsed.data.width ?? dimensions.width,
-        height: parsed.data.height ?? dimensions.height,
+        width: Math.max(parsed.data.width ?? dimensions.width, minimum?.width ?? 0),
+        height: Math.max(parsed.data.height ?? dimensions.height, minimum?.height ?? 0),
         draggable: !data.locked,
     };
 }

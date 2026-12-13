@@ -1,4 +1,5 @@
-import type { ComponentIconSize, ComponentNodeData } from "./component-node.types";
+import { classHeight, classWidth } from "../uml/class-model";
+import type { ComponentIconSize, ComponentNode, ComponentNodeData } from "./component-node.types";
 
 export type ComponentNodeDimensions = {
     width: number;
@@ -40,12 +41,17 @@ const iconOnlyMinimumSize: Record<ComponentIconSize, number> = {
 };
 
 type ComponentNodeSizingData = Pick<ComponentNodeData, "layout" | "shape"> & {
+    title?: string;
+    umlClass?: ComponentNodeData["umlClass"];
     appearance?: Pick<ComponentNodeData["appearance"], "iconSize">;
 };
 
 export function getMinimumComponentNodeDimensions(
     data: ComponentNodeSizingData,
 ): ComponentNodeDimensions {
+    if (data.umlClass) {
+        return { width: 224, height: classHeight(data.umlClass) };
+    }
     const iconSize = data.appearance?.iconSize ?? "md";
 
     if (data.shape === "circle") {
@@ -64,9 +70,25 @@ export function getMinimumComponentNodeDimensions(
     return minimumDimensions[data.layout];
 }
 
+export function getUpdatedComponentHeight(node: ComponentNode, data: ComponentNodeData) {
+    const minimum = getMinimumComponentNodeDimensions(data).height;
+    if (data.umlClass?.collapsedFromHeight !== undefined) return minimum;
+    const previousHeight = node.data.umlClass?.collapsedFromHeight ?? node.height ?? 0;
+    if (data.umlClass && previousHeight === getMinimumComponentNodeDimensions(node.data).height) {
+        return minimum;
+    }
+    return Math.max(previousHeight, minimum);
+}
+
 export function getRecommendedComponentNodeDimensions(
     data: ComponentNodeSizingData,
 ): ComponentNodeDimensions {
+    if (data.umlClass) {
+        return {
+            ...getMinimumComponentNodeDimensions(data),
+            width: classWidth(data.umlClass, data.title),
+        };
+    }
     if (data.shape === "circle") {
         const diameter = circleRecommendedDiameter[data.layout];
         return { width: diameter, height: diameter };

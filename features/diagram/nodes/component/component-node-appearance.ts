@@ -146,7 +146,9 @@ export function getComponentNodeAppearance(data: ComponentNodeData) {
 
     const textClassName = cn(
         textSizeClasses[appearance.textSize],
-        textWeightClasses[appearance.textWeight],
+        data.umlClass && appearance.textWeight === "medium"
+            ? "font-[550]"
+            : textWeightClasses[appearance.textWeight],
     );
     const textStyle: CSSProperties = { color: appearance.textColor ?? undefined };
 

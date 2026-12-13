@@ -23,6 +23,7 @@ import {
 import {
     getMinimumComponentNodeDimensions,
     getRecommendedComponentNodeDimensions,
+    getUpdatedComponentHeight,
 } from "@/features/diagram/nodes/component/component-node-sizing";
 import type {
     ComponentNodeAppearance,
@@ -489,6 +490,9 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             }
             const normalizedData = normalizeComponentNodeData(data);
             const minimumDimensions = getMinimumComponentNodeDimensions(normalizedData);
+            const preferredWidth = normalizedData.umlClass
+                ? getRecommendedComponentNodeDimensions(normalizedData).width
+                : minimumDimensions.width;
             get().beginTransaction();
             set((state) => ({
                 document: withGraph(state.document, {
@@ -496,8 +500,8 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                         node.id === nodeId && node.type === "component"
                             ? {
                                   ...node,
-                                  width: Math.max(node.width ?? 0, minimumDimensions.width),
-                                  height: Math.max(node.height ?? 0, minimumDimensions.height),
+                                  width: Math.max(node.width ?? 0, preferredWidth),
+                                  height: getUpdatedComponentHeight(node, normalizedData),
                                   draggable: !normalizedData.locked,
                                   data: structuredClone(normalizedData),
                               }
