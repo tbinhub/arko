@@ -30,7 +30,7 @@ export function createRagTemplateDocument(diagramId: string): DiagramDocument {
         component("embedding-model", 760, 40, {
             title: "Embedding Model",
             description: "Turns chunks and questions into vectors that capture meaning.",
-            icon: "binary",
+            icon: "tabler:embedding-model",
             layout: "vertical",
             appearance: { preset: "violet", shadow: true },
         }),
