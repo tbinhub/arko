@@ -24,7 +24,7 @@ describe("custom icon files", () => {
             ),
         );
 
-        expect(icon).toMatchObject({ name: "icon", mimeType: "image/svg+xml" });
+        expect(icon).toMatchObject({ name: "Payment service", mimeType: "image/svg+xml" });
         expect(icon.dataUrl).toMatch(/^data:image\/svg\+xml;base64,/);
     });
 
