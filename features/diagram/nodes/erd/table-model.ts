@@ -3,6 +3,8 @@ import { z } from "zod";
 
 export const TABLE_COLUMN_NAME_MAX_LENGTH = 64;
 export const TABLE_COLUMN_TYPE_MAX_LENGTH = 48;
+export const TABLE_COLUMN_DEFAULT_MAX_LENGTH = 80;
+export const TABLE_COLUMN_NOTE_MAX_LENGTH = 240;
 
 /** Common SQL types offered in the column editor; any other type can still be typed by hand. */
 export const columnTypeGroups = [
@@ -26,6 +28,8 @@ const columnSchema = z.object({
     foreignKey: z.boolean().optional(),
     notNull: z.boolean().optional(),
     unique: z.boolean().optional(),
+    defaultValue: z.string().trim().max(TABLE_COLUMN_DEFAULT_MAX_LENGTH).optional(),
+    note: z.string().trim().max(TABLE_COLUMN_NOTE_MAX_LENGTH).optional(),
 });
 
 export const dbTableSchema = z.object({
@@ -61,7 +65,13 @@ export function tableWidth(table: DbTable, title = "") {
     let width = Math.max(280, 88 + title.length * 10);
     if (table.collapsedFromHeight === undefined) {
         for (const column of table.columns) {
-            width = Math.max(width, 150 + (column.name.length + column.type.length) * 8);
+            width = Math.max(
+                width,
+                150 +
+                    (column.name.length + column.type.length) * 8 +
+                    columnTags(column).length * 26 +
+                    (column.note ? 18 : 0),
+            );
         }
     }
     return Math.min(width, 640);
@@ -73,4 +83,60 @@ export function columnTags(column: TableColumn) {
         column.notNull && !column.primaryKey && "NN",
         column.unique && !column.primaryKey && "UQ",
     ].filter((tag): tag is string => Boolean(tag));
+}
+
+const flagWords = { pk: "primaryKey", fk: "foreignKey", nn: "notNull", uq: "unique" } as const;
+type FlagWord = keyof typeof flagWords;
+
+/**
+ * Reads a column typed in one line, the way schema DSLs such as DBML write it:
+ * "email varchar(255) nn uq" is a not null, unique email column. The first word is the name,
+ * trailing pk / fk / nn / uq words are flags and everything between is the type.
+ * Returns null without a name.
+ */
+export function parseColumnInput(text: string): Omit<TableColumn, "id"> | null {
+    const words = text.trim().split(/\s+/).filter(Boolean);
+    const name = words.shift();
+    if (!name) return null;
+    const column: Omit<TableColumn, "id"> = {
+        name: name.slice(0, TABLE_COLUMN_NAME_MAX_LENGTH),
+        type: "",
+    };
+    while (words.length && words.at(-1)!.toLowerCase() in flagWords) {
+        column[flagWords[words.pop()!.toLowerCase() as FlagWord]] = true;
+    }
+    column.type = words.join(" ").slice(0, TABLE_COLUMN_TYPE_MAX_LENGTH);
+    return column;
+}
+
+/** The one-line form of a column, read back by `parseColumnInput`. */
+export function formatColumnInput(column: TableColumn) {
+    const flags = (Object.keys(flagWords) as FlagWord[]).filter((word) => column[flagWords[word]]);
+    return [column.name, column.type, ...flags].filter(Boolean).join(" ");
+}
+
+/**
+ * Crow's foot ends for a connection between two columns. The referencing side is the column
+ * marked as a foreign key, else the one without a primary or unique key, else the column dragged
+ * from. It is "many" unless it is unique on its own; a primary key that also references another
+ * table is part of a composite key, so it stays "many". The referenced side is exactly one when
+ * the foreign key is required and zero or one otherwise. Two plain keys make a one-to-one link.
+ */
+export function inferColumnRelationship(source: TableColumn, target: TableColumn) {
+    const isKey = (column: TableColumn) => Boolean(column.primaryKey || column.unique);
+    let side: "source" | "target" | null;
+    if (Boolean(source.foreignKey) !== Boolean(target.foreignKey)) {
+        side = source.foreignKey ? "source" : "target";
+    } else if (isKey(source) !== isKey(target)) {
+        side = isKey(source) ? "target" : "source";
+    } else {
+        side = isKey(source) ? null : "source";
+    }
+    if (!side) return { startMarker: "crow-one", endMarker: "crow-one", foreignKey: null } as const;
+    const foreignKey = side === "source" ? source : target;
+    const one = foreignKey.notNull ? "crow-one" : "crow-zero-one";
+    const many = foreignKey.unique ? "crow-zero-one" : "crow-zero-many";
+    return side === "source"
+        ? ({ startMarker: many, endMarker: one, foreignKey: "source" } as const)
+        : ({ startMarker: one, endMarker: many, foreignKey: "target" } as const);
 }

@@ -12,10 +12,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { Textarea } from "@/components/ui/textarea";
 import { Toggle } from "@/components/ui/toggle";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
+    TABLE_COLUMN_DEFAULT_MAX_LENGTH,
     TABLE_COLUMN_NAME_MAX_LENGTH,
+    TABLE_COLUMN_NOTE_MAX_LENGTH,
     TABLE_COLUMN_TYPE_MAX_LENGTH,
     columnTypeGroups,
     type TableColumn,
@@ -93,6 +96,8 @@ export function ColumnEditor({
     const [open, setOpen] = useState(false);
     const [name, setName] = useState("");
     const [type, setType] = useState("");
+    const [defaultValue, setDefaultValue] = useState("");
+    const [note, setNote] = useState("");
     const [checked, setChecked] = useState<Record<Flag, boolean>>({
         primaryKey: false,
         foreignKey: false,
@@ -108,6 +113,8 @@ export function ColumnEditor({
                 if (next) {
                     setName(column?.name ?? "");
                     setType(column?.type ?? "");
+                    setDefaultValue(column?.defaultValue ?? "");
+                    setNote(column?.note ?? "");
                     setChecked({
                         primaryKey: Boolean(column?.primaryKey),
                         foreignKey: Boolean(column?.foreignKey),
@@ -132,6 +139,8 @@ export function ColumnEditor({
                         if (!name.trim()) return;
                         const next: ColumnDraft = { name: name.trim(), type: type.trim() };
                         for (const { key } of flags) if (checked[key]) next[key] = true;
+                        if (defaultValue.trim()) next.defaultValue = defaultValue.trim();
+                        if (note.trim()) next.note = note.trim();
                         onSave(next);
                         setOpen(false);
                     }}
@@ -172,6 +181,33 @@ export function ColumnEditor({
                             </Tooltip>
                         ))}
                     </div>
+                    <Input
+                        aria-label="Default value"
+                        className="font-mono text-xs"
+                        maxLength={TABLE_COLUMN_DEFAULT_MAX_LENGTH}
+                        placeholder="Default, e.g. now()"
+                        value={defaultValue}
+                        onChange={(event) => setDefaultValue(event.currentTarget.value)}
+                    />
+                    <Textarea
+                        aria-label="Column note"
+                        className="min-h-16 text-xs"
+                        maxLength={TABLE_COLUMN_NOTE_MAX_LENGTH}
+                        placeholder="Note"
+                        value={note}
+                        onChange={(event) => setNote(event.currentTarget.value)}
+                        onKeyDown={(event) => {
+                            // Enter saves like the other fields; Shift+Enter starts a new line.
+                            if (
+                                event.key === "Enter" &&
+                                !event.shiftKey &&
+                                !event.nativeEvent.isComposing
+                            ) {
+                                event.preventDefault();
+                                event.currentTarget.form?.requestSubmit();
+                            }
+                        }}
+                    />
                     <div className="flex items-center justify-end gap-2">
                         {onRemove && (
                             <Button

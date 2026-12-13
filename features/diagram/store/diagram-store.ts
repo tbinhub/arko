@@ -38,6 +38,7 @@ import {
     normalizeShapeNodeData,
 } from "@/features/diagram/nodes/shape/shape-node.factory";
 import { parseColumnHandle } from "@/features/diagram/nodes/erd/table-model";
+import { relateColumns } from "@/features/diagram/nodes/erd/table-relationship";
 import type { ShapeKind } from "@/features/diagram/nodes/shape/shape-node.constants";
 import type { ShapeNodeData } from "@/features/diagram/nodes/shape/shape-node.types";
 import {
@@ -288,13 +289,19 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             }
 
             get().beginTransaction();
-            set((state) => ({
-                document: withGraph(state.document, {
-                    nodes: state.document.nodes,
-                    edges: [...state.document.edges, createConnectionEdge(connection)],
-                }),
-                revision: state.revision + 1,
-            }));
+            set((state) => {
+                const edge = createConnectionEdge(connection);
+                const relation = relateColumns(state.document.nodes, connection);
+                if (relation)
+                    edge.data = { ...edge.data, line: { ...edge.data.line, ...relation.line } };
+                return {
+                    document: withGraph(state.document, {
+                        nodes: relation?.nodes ?? state.document.nodes,
+                        edges: [...state.document.edges, edge],
+                    }),
+                    revision: state.revision + 1,
+                };
+            });
         },
 
         updateConnectionEdge: (edgeId, data) => {
