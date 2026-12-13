@@ -99,10 +99,7 @@ export function group(
     height: number,
     input: { title: string; color: GroupColor },
 ): GroupNode {
-    return {
-        ...createGroupNode({ position: { x, y }, width, height, fixedSize: true, ...input }),
-        id,
-    };
+    return createGroupNode({ id, position: { x, y }, width, height, fixedSize: true, ...input });
 }
 
 export function inGroup(parentId: string, node: ComponentNode): ComponentNode {

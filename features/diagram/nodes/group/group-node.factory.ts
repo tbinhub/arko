@@ -6,6 +6,7 @@ import { groupNodeSchema } from "./group-node.schema";
 import type { GroupNode } from "./group-node.types";
 
 type CreateGroupNodeInput = {
+    id?: string;
     position: XYPosition;
     width: number;
     height: number;
@@ -19,6 +20,7 @@ type CreateGroupNodeInput = {
 };
 
 export function createGroupNode({
+    id,
     position,
     width,
     height,
@@ -31,7 +33,7 @@ export function createGroupNode({
     locked = false,
 }: CreateGroupNodeInput): GroupNode {
     return {
-        id: nanoid(),
+        id: id ?? nanoid(),
         type: GROUP_NODE_TYPE,
         position,
         width,
