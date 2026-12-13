@@ -48,6 +48,13 @@ import {
     multiplicities,
     connectionShapes,
 } from "@/features/diagram/edges/connection/connection-edge.types";
+import {
+    CUSTOM_RELATIONSHIP,
+    applyRelationship,
+    matchRelationship,
+    relationshipOptions,
+    type RelationshipKind,
+} from "@/features/diagram/edges/connection/relationship-presets";
 import { ComponentIconPicker } from "@/features/diagram/nodes/component/component-icon-picker";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import {
@@ -178,6 +185,16 @@ export function ConnectionInspector({
     const update = useDiagramStore((state) => state.updateConnectionEdge);
     const reverse = useDiagramStore((state) => state.reverseConnectionEdge);
     const remove = useDiagramStore((state) => state.deleteEdge);
+    // Two classes or two tables at the ends make this a UML or ERD relationship.
+    const relationshipKind = useDiagramStore((state): RelationshipKind | null => {
+        const kindOf = (id: string) => {
+            const node = state.document.nodes.find((item) => item.id === id);
+            if (node?.type !== "component") return null;
+            return node.data.umlClass ? "uml" : node.data.dbTable ? "erd" : null;
+        };
+        const kind = kindOf(edge.source);
+        return kind && kind === kindOf(edge.target) ? kind : null;
+    });
     const data = edge.data;
     const preset = connectionPresetColorValues[data.preset];
     const animationType = data.animation.enabled ? data.animation.mode : "off";
@@ -374,6 +391,20 @@ export function ConnectionInspector({
                     </InspectorSection>
 
                     <InspectorSection value="line" title="Line Style" icon={GitBranch}>
+                        {relationshipKind && (
+                            <InspectorSelect
+                                label="Relationship"
+                                ariaLabel="Relationship"
+                                value={matchRelationship(relationshipKind, data.line)}
+                                options={relationshipOptions(relationshipKind)}
+                                onValueChange={(value) => {
+                                    if (value === CUSTOM_RELATIONSHIP) return;
+                                    change({
+                                        line: applyRelationship(relationshipKind, data.line, value),
+                                    });
+                                }}
+                            />
+                        )}
                         <Field className="gap-1.5">
                             <FieldLabel className="text-xs text-muted-foreground">Shape</FieldLabel>
                             <ToggleGroup
