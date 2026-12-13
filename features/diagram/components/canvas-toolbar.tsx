@@ -1,12 +1,22 @@
 "use client";
 
 import type { ComponentType } from "react";
-import { Focus, Grid3X3, Hand, Magnet, MousePointer2, Scan, ZoomIn, ZoomOut } from "lucide-react";
+import {
+    Focus,
+    Grid3X3,
+    Hand,
+    Magnet,
+    MousePointer2,
+    Scan,
+    Type,
+    ZoomIn,
+    ZoomOut,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-export type CanvasTool = "select" | "hand";
+export type CanvasTool = "select" | "hand" | "text";
 export type CanvasSettings = {
     snapToGrid: boolean;
     gridVisible: boolean;
@@ -83,6 +93,12 @@ export function CanvasToolbar({
                     icon={Hand}
                     active={activeTool === "hand"}
                     onClick={() => onToolChange("hand")}
+                />
+                <ToolButton
+                    label="Text"
+                    icon={Type}
+                    active={activeTool === "text"}
+                    onClick={() => onToolChange(activeTool === "text" ? "select" : "text")}
                 />
             </div>
 

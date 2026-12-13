@@ -22,6 +22,12 @@ import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { ConnectionEdgeComponent } from "@/features/diagram/edges/connection/connection-edge";
 import { ComponentNodeComponent } from "@/features/diagram/nodes/component/component-node";
 import { GroupNodeComponent } from "@/features/diagram/nodes/group/group-node";
+import { ShapeNodeComponent } from "@/features/diagram/nodes/shape/shape-node";
+import {
+    ARKO_SHAPE_DRAG_TYPE,
+    shapeKindDefinitions,
+    shapeKinds,
+} from "@/features/diagram/nodes/shape/shape-node.constants";
 import {
     ARKO_NODE_DATA_DRAG_TYPE,
     ARKO_NODE_DRAG_TYPE,
@@ -43,7 +49,11 @@ import { CanvasToolbar, type CanvasSettings, type CanvasTool } from "./canvas-to
 import { SelectionContextMenu } from "./selection-context-menu";
 
 const proOptions = { hideAttribution: true } as const;
-const nodeTypes: NodeTypes = { component: ComponentNodeComponent, group: GroupNodeComponent };
+const nodeTypes: NodeTypes = {
+    component: ComponentNodeComponent,
+    group: GroupNodeComponent,
+    shape: ShapeNodeComponent,
+};
 const edgeTypes: EdgeTypes = { connection: ConnectionEdgeComponent };
 
 export function DiagramCanvas() {
@@ -68,6 +78,7 @@ export function DiagramCanvas() {
     const setViewport = useDiagramStore((state) => state.setViewport);
     const viewport = useDiagramStore((state) => state.document.viewport);
     const addComponentNode = useDiagramStore((state) => state.addComponentNode);
+    const addShapeNode = useDiagramStore((state) => state.addShapeNode);
     const marqueeStart = useRef<{ x: number; y: number } | null>(null);
     const storeApi = useDiagramStoreApi();
     const { screenToFlowPosition, fitView, zoomIn, zoomOut } = useReactFlow();
@@ -205,6 +216,15 @@ export function DiagramCanvas() {
 
     function handleDrop(event: DragEvent<HTMLDivElement>) {
         event.preventDefault();
+        const shapeKind = event.dataTransfer.getData(ARKO_SHAPE_DRAG_TYPE);
+        if (shapeKind) {
+            const kind = shapeKinds.find((candidate) => candidate === shapeKind);
+            if (!kind) return;
+            const { width, height } = shapeKindDefinitions[kind];
+            const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+            addShapeNode(kind, { x: position.x - width / 2, y: position.y - height / 2 });
+            return;
+        }
         const serializedData = event.dataTransfer.getData(ARKO_NODE_DATA_DRAG_TYPE);
         const itemId =
             event.dataTransfer.getData(ARKO_NODE_DRAG_TYPE) ||
@@ -221,6 +241,18 @@ export function DiagramCanvas() {
         if (!data) return;
         const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
         addComponentNode(data, { x: position.x - 112, y: position.y - 36 });
+    }
+
+    // The Text tool drops one text box where the canvas is clicked, ready to type into.
+    function handlePaneClick(event: MouseEvent) {
+        if (activeTool !== "text") return;
+        const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+        const id = addShapeNode("text", {
+            x: position.x,
+            y: position.y - shapeKindDefinitions.text.height / 2,
+        });
+        storeApi.getState().requestShapeEdit(id);
+        setActiveTool("select");
     }
 
     function fitCanvasSelection() {
@@ -244,6 +276,7 @@ export function DiagramCanvas() {
                             "relative h-full min-w-0 flex-1 bg-muted/15",
                             isMiddlePanning && "arko-canvas-middle-panning",
                             activeTool === "hand" && "arko-canvas-hand-tool",
+                            activeTool === "text" && "arko-canvas-text-tool",
                         )}
                         onPointerDownCapture={(event) => {
                             if (event.button === 1) setIsMiddlePanning(true);
@@ -281,6 +314,7 @@ export function DiagramCanvas() {
                     onSelectionEnd={handleSelectionEnd}
                     connectionMode={ConnectionMode.Loose}
                     selectionMode={SelectionMode.Partial}
+                    onPaneClick={handlePaneClick}
                     selectionOnDrag={activeTool === "select"}
                     panOnDrag={activeTool === "hand" ? [0, 1] : [1]}
                     panActivationKeyCode={null}

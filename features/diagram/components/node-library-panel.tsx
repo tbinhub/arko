@@ -51,6 +51,13 @@ import {
     importCustomIcon,
     importCustomSvg,
 } from "@/features/diagram/library/custom-icon-repository";
+import { ShapeGlyph } from "@/features/diagram/nodes/shape/shape-glyph";
+import {
+    ARKO_SHAPE_DRAG_TYPE,
+    shapeKindDefinitions,
+    shapeKinds,
+    type ShapeKind,
+} from "@/features/diagram/nodes/shape/shape-node.constants";
 import { isBrandedComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { EditorPanelHeader } from "./editor-panel-header";
@@ -122,6 +129,57 @@ function LibraryItem({ item }: { item: NodeLibraryItem }) {
                 </span>
             </TooltipTrigger>
             <TooltipContent side="top">{item.label}</TooltipContent>
+        </Tooltip>
+    );
+}
+
+function ShapeLibraryItem({ kind }: { kind: ShapeKind }) {
+    const addShapeNode = useDiagramStore((state) => state.addShapeNode);
+    const { screenToFlowPosition } = useReactFlow();
+    const { label, width, height } = shapeKindDefinitions[kind];
+
+    function addAtCanvasCenter() {
+        const position = screenToFlowPosition({
+            x: window.innerWidth / 2,
+            y: window.innerHeight / 2,
+        });
+        addShapeNode(kind, { x: position.x - width / 2, y: position.y - height / 2 });
+    }
+
+    return (
+        <Tooltip>
+            <TooltipTrigger
+                render={
+                    <div
+                        role="button"
+                        tabIndex={0}
+                        draggable
+                        aria-label={`Add ${label}`}
+                        className="group flex aspect-square min-w-0 cursor-grab touch-none flex-col items-center justify-center gap-2 rounded-lg border bg-background p-2 text-center shadow-xs select-none transition-[border-color,box-shadow,background-color] duration-150 hover:border-foreground/20 hover:bg-accent/50 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none active:cursor-grabbing active:bg-accent"
+                        onClick={addAtCanvasCenter}
+                        onDragStart={(event) => {
+                            event.dataTransfer.effectAllowed = "copy";
+                            event.dataTransfer.setData(ARKO_SHAPE_DRAG_TYPE, kind);
+                            event.dataTransfer.setData("text/plain", kind);
+                        }}
+                        onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                addAtCanvasCenter();
+                            }
+                        }}
+                    />
+                }
+            >
+                <ShapeGlyph
+                    kind={kind}
+                    className="pointer-events-none size-6 text-muted-foreground transition-colors group-hover:text-foreground"
+                />
+                <span className="pointer-events-none block w-full truncate text-xs leading-tight font-medium">
+                    {label}
+                </span>
+            </TooltipTrigger>
+            <TooltipContent side="top">{label}</TooltipContent>
         </Tooltip>
     );
 }
@@ -266,7 +324,7 @@ function ImportIconDialog({
 
 export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
     const [query, setQuery] = useState("");
-    const [openGroups, setOpenGroups] = useState<string[]>(["service", "user"]);
+    const [openGroups, setOpenGroups] = useState<string[]>(["shapes", "service", "user"]);
     const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
     const customIcons = useLiveQuery(getCustomIcons, [], []);
     const deferredQuery = useDeferredValue(query.trim().toLowerCase());
@@ -285,7 +343,17 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
             items: group.items.filter((item) => item.label.toLowerCase().includes(deferredQuery)),
         }))
         .filter((group) => group.items.length > 0);
-    const visibleOpenGroups = deferredQuery ? groups.map((group) => group.id) : openGroups;
+    // Text has its own tool on the canvas toolbar.
+    const shapes = shapeKinds.filter(
+        (kind) =>
+            kind !== "text" &&
+            shapeKindDefinitions[kind].label.toLowerCase().includes(deferredQuery),
+    );
+    const visibleGroupIds = [
+        ...(shapes.length ? ["shapes"] : []),
+        ...groups.map((group) => group.id),
+    ];
+    const visibleOpenGroups = deferredQuery ? visibleGroupIds : openGroups;
 
     return (
         <aside className="m-3 flex h-[calc(100%-1.5rem)] min-w-0 flex-col overflow-hidden rounded-xl border bg-sidebar text-sidebar-foreground shadow-md">
@@ -328,9 +396,10 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
                                             size="icon-sm"
                                             aria-label="Expand all groups"
                                             onClick={() =>
-                                                setOpenGroups(
-                                                    libraryGroups.map((group) => group.id),
-                                                )
+                                                setOpenGroups([
+                                                    "shapes",
+                                                    ...libraryGroups.map((group) => group.id),
+                                                ])
                                             }
                                         />
                                     }
@@ -390,7 +459,7 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
             </div>
             <ScrollArea className="min-h-0 flex-1">
                 <div className="p-3">
-                    {groups.length ? (
+                    {groups.length || shapes.length ? (
                         <Accordion
                             value={visibleOpenGroups}
                             onValueChange={(value) => {
@@ -398,6 +467,18 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
                             }}
                             multiple
                         >
+                            {shapes.length ? (
+                                <AccordionItem value="shapes" className="border-0">
+                                    <AccordionTrigger className="px-1 py-2.5 text-xs font-semibold tracking-wide uppercase hover:no-underline">
+                                        Shapes
+                                    </AccordionTrigger>
+                                    <AccordionContent className="grid grid-cols-4 gap-2 px-0.5 pb-3">
+                                        {shapes.map((kind) => (
+                                            <ShapeLibraryItem key={kind} kind={kind} />
+                                        ))}
+                                    </AccordionContent>
+                                </AccordionItem>
+                            ) : null}
                             {groups.map((group) => (
                                 <AccordionItem key={group.id} value={group.id} className="border-0">
                                     <AccordionTrigger className="px-1 py-2.5 text-xs font-semibold tracking-wide uppercase hover:no-underline">
