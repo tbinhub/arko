@@ -1,8 +1,20 @@
 "use client";
 
-import { useDeferredValue, useState } from "react";
-import { ChevronsDown, ChevronsUp, PanelLeftClose, Search } from "lucide-react";
+import Image from "next/image";
+import { useDeferredValue, useMemo, useState } from "react";
+import {
+    ChevronsDown,
+    ChevronsUp,
+    Code2,
+    ImageUp,
+    LoaderCircle,
+    PanelLeftClose,
+    Search,
+    Upload,
+} from "lucide-react";
 import { useReactFlow } from "@xyflow/react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { toast } from "sonner";
 import { cn } from "cn";
 import {
     Accordion,
@@ -12,14 +24,33 @@ import {
 } from "@/components/ui/accordion";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
+    ARKO_NODE_DATA_DRAG_TYPE,
     ARKO_NODE_DRAG_TYPE,
+    createCustomIconLibraryItem,
     nodeLibraryGroups,
+    type NodeLibraryGroup,
     type NodeLibraryItem,
 } from "@/features/diagram/library/node-library";
+import {
+    getCustomIcons,
+    importCustomIcon,
+    importCustomSvg,
+} from "@/features/diagram/library/custom-icon-repository";
 import { isBrandedComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { EditorPanelHeader } from "./editor-panel-header";
@@ -49,8 +80,13 @@ function LibraryItem({ item }: { item: NodeLibraryItem }) {
                         className="group flex aspect-square min-w-0 cursor-grab touch-none flex-col items-center justify-center gap-2 rounded-lg border bg-background p-2 text-center shadow-xs select-none transition-[border-color,box-shadow,background-color] duration-150 hover:border-foreground/20 hover:bg-accent/50 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none active:cursor-grabbing active:bg-accent"
                         onClick={addAtCanvasCenter}
                         onDragStart={(event) => {
+                            const data = item.createData();
                             event.dataTransfer.effectAllowed = "copy";
                             event.dataTransfer.setData(ARKO_NODE_DRAG_TYPE, item.id);
+                            event.dataTransfer.setData(
+                                ARKO_NODE_DATA_DRAG_TYPE,
+                                JSON.stringify(data),
+                            );
                             event.dataTransfer.setData("text/plain", item.id);
                         }}
                         onKeyDown={(event) => {
@@ -62,13 +98,25 @@ function LibraryItem({ item }: { item: NodeLibraryItem }) {
                     />
                 }
             >
-                <Icon
-                    className={cn(
-                        "pointer-events-none text-muted-foreground transition-colors group-hover:text-foreground",
-                        isBrandedComponentIconName(item.iconName) ? "size-6" : "size-5",
-                    )}
-                    strokeWidth={1.8}
-                />
+                {item.customIcon ? (
+                    <Image
+                        unoptimized
+                        src={item.customIcon.dataUrl}
+                        alt=""
+                        width={28}
+                        height={28}
+                        draggable={false}
+                        className="pointer-events-none size-7 object-contain"
+                    />
+                ) : (
+                    <Icon
+                        className={cn(
+                            "pointer-events-none text-muted-foreground transition-colors group-hover:text-foreground",
+                            isBrandedComponentIconName(item.iconName) ? "size-6" : "size-5",
+                        )}
+                        strokeWidth={1.8}
+                    />
+                )}
                 <span className="pointer-events-none block w-full truncate text-xs leading-tight font-medium">
                     {item.label}
                 </span>
@@ -78,11 +126,160 @@ function LibraryItem({ item }: { item: NodeLibraryItem }) {
     );
 }
 
+type IconImportSource = "svg" | "upload";
+
+function ImportIconDialog({
+    open,
+    onOpenChange,
+    onImported,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onImported: () => void;
+}) {
+    const [source, setSource] = useState<IconImportSource>("svg");
+    const [name, setName] = useState("");
+    const [svg, setSvg] = useState("");
+    const [file, setFile] = useState<File | null>(null);
+    const [isImporting, setIsImporting] = useState(false);
+
+    function reset() {
+        setSource("svg");
+        setName("");
+        setSvg("");
+        setFile(null);
+    }
+
+    function handleOpenChange(nextOpen: boolean) {
+        if (isImporting) return;
+        onOpenChange(nextOpen);
+        if (!nextOpen) reset();
+    }
+
+    async function handleImport() {
+        setIsImporting(true);
+        try {
+            let icon;
+            if (source === "svg") {
+                icon = await importCustomSvg(name, svg);
+            } else {
+                if (!file) throw new Error("Choose an SVG or image file.");
+                icon = await importCustomIcon(file);
+            }
+            toast.success(`Added “${icon.name}” to User.`);
+            onImported();
+            onOpenChange(false);
+            reset();
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "The icon could not be added.");
+        } finally {
+            setIsImporting(false);
+        }
+    }
+
+    const canImport = source === "svg" ? Boolean(name.trim() && svg.trim()) : Boolean(file);
+
+    return (
+        <Dialog open={open} onOpenChange={handleOpenChange}>
+            <DialogContent className="sm:max-w-lg">
+                <DialogHeader>
+                    <DialogTitle>Add an icon</DialogTitle>
+                    <DialogDescription>
+                        Use SVG markup or upload an SVG, PNG, JPEG, or WebP file.
+                    </DialogDescription>
+                </DialogHeader>
+                <Tabs
+                    value={source}
+                    onValueChange={(value) => setSource(value as IconImportSource)}
+                    className="gap-4"
+                >
+                    <TabsList className="grid h-10 w-full grid-cols-2">
+                        <TabsTrigger value="svg">
+                            <Code2 />
+                            Use SVG
+                        </TabsTrigger>
+                        <TabsTrigger value="upload">
+                            <Upload />
+                            Upload file
+                        </TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="svg" className="grid gap-4">
+                        <div className="grid gap-2">
+                            <Label htmlFor="custom-icon-name">Icon name</Label>
+                            <Input
+                                id="custom-icon-name"
+                                value={name}
+                                maxLength={80}
+                                placeholder="e.g. icon"
+                                onChange={(event) => setName(event.currentTarget.value)}
+                            />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="custom-icon-svg">SVG markup</Label>
+                            <Textarea
+                                id="custom-icon-svg"
+                                value={svg}
+                                aria-label="SVG markup"
+                                placeholder={'<svg viewBox="0 0 24 24">...</svg>'}
+                                className="h-48 min-h-48 max-h-48 resize-none overflow-y-auto font-mono text-xs field-sizing-fixed"
+                                spellCheck={false}
+                                onChange={(event) => setSvg(event.currentTarget.value)}
+                            />
+                        </div>
+                    </TabsContent>
+                    <TabsContent value="upload" className="grid gap-2">
+                        <Label htmlFor="custom-icon-file">Icon file</Label>
+                        <Input
+                            id="custom-icon-file"
+                            type="file"
+                            accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp"
+                            aria-label="Import icon file"
+                            onChange={(event) => setFile(event.currentTarget.files?.[0] ?? null)}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            SVG, PNG, JPEG, or WebP. Maximum file size: 1 MB.
+                        </p>
+                    </TabsContent>
+                </Tabs>
+                <DialogFooter>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={isImporting}
+                        onClick={() => handleOpenChange(false)}
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        type="button"
+                        disabled={!canImport || isImporting}
+                        onClick={handleImport}
+                    >
+                        {isImporting && <LoaderCircle className="animate-spin" />}
+                        Add icon
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
     const [query, setQuery] = useState("");
-    const [openGroups, setOpenGroups] = useState<string[]>(["service"]);
+    const [openGroups, setOpenGroups] = useState<string[]>(["service", "user"]);
+    const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
+    const customIcons = useLiveQuery(getCustomIcons, [], []);
     const deferredQuery = useDeferredValue(query.trim().toLowerCase());
-    const groups = nodeLibraryGroups
+    const libraryGroups = useMemo<readonly NodeLibraryGroup[]>(() => {
+        if (!customIcons.length) return nodeLibraryGroups;
+        const customGroup: NodeLibraryGroup = {
+            id: "user",
+            label: "User",
+            items: customIcons.map(createCustomIconLibraryItem),
+        };
+        return [nodeLibraryGroups[0], customGroup, ...nodeLibraryGroups.slice(1)];
+    }, [customIcons]);
+    const groups = libraryGroups
         .map((group) => ({
             ...group,
             items: group.items.filter((item) => item.label.toLowerCase().includes(deferredQuery)),
@@ -97,6 +294,31 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
                     title="Arko Library"
                     actions={
                         <>
+                            <ImportIconDialog
+                                open={isImportDialogOpen}
+                                onOpenChange={setIsImportDialogOpen}
+                                onImported={() =>
+                                    setOpenGroups((current) =>
+                                        current.includes("user") ? current : ["user", ...current],
+                                    )
+                                }
+                            />
+                            <Tooltip>
+                                <TooltipTrigger
+                                    render={
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            aria-label="Import custom icon"
+                                            onClick={() => setIsImportDialogOpen(true)}
+                                        />
+                                    }
+                                >
+                                    <ImageUp />
+                                </TooltipTrigger>
+                                <TooltipContent>Import SVG or image</TooltipContent>
+                            </Tooltip>
                             <Tooltip>
                                 <TooltipTrigger
                                     render={
@@ -107,7 +329,7 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
                                             aria-label="Expand all groups"
                                             onClick={() =>
                                                 setOpenGroups(
-                                                    nodeLibraryGroups.map((group) => group.id),
+                                                    libraryGroups.map((group) => group.id),
                                                 )
                                             }
                                         />
