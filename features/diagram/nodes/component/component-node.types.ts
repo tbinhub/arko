@@ -4,12 +4,19 @@ import type { CustomIconAsset } from "@/features/diagram/library/custom-icon.typ
 
 export const componentColorPresets = [
     "default",
-    "blue",
-    "green",
-    "amber",
-    "red",
-    "violet",
     "slate",
+    "red",
+    "orange",
+    "amber",
+    "lime",
+    "green",
+    "teal",
+    "cyan",
+    "blue",
+    "indigo",
+    "violet",
+    "pink",
+    "fuchsia",
 ] as const;
 export const componentBorderStyles = ["solid", "dashed", "dotted", "none"] as const;
 export const componentBorderWidths = [1, 2, 3] as const;

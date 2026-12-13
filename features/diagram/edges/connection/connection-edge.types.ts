@@ -3,12 +3,19 @@ import type { ComponentIconName } from "@/features/diagram/nodes/component/compo
 
 export const connectionColorPresets = [
     "default",
-    "blue",
-    "green",
-    "amber",
-    "red",
-    "violet",
     "slate",
+    "red",
+    "orange",
+    "amber",
+    "lime",
+    "green",
+    "teal",
+    "cyan",
+    "blue",
+    "indigo",
+    "violet",
+    "pink",
+    "fuchsia",
 ] as const;
 export const connectionShapes = ["straight", "smooth-step", "bezier"] as const;
 export const connectionLineWidths = [1, 2, 3] as const;

@@ -8,6 +8,13 @@ export const connectionPresetSwatches: Record<ConnectionColorPreset, string> = {
     red: "bg-red-500",
     violet: "bg-violet-500",
     slate: "bg-slate-500",
+    orange: "bg-orange-500",
+    lime: "bg-lime-500",
+    teal: "bg-teal-500",
+    cyan: "bg-cyan-500",
+    indigo: "bg-indigo-500",
+    pink: "bg-pink-500",
+    fuchsia: "bg-fuchsia-500",
 };
 
 export const connectionPresetColorValues = {
@@ -52,6 +59,48 @@ export const connectionPresetColorValues = {
         lineColor: "#64748b",
         animationColor: "#334155",
         animationBackgroundColor: "#e2e8f0",
+    },
+    orange: {
+        labelColor: "#c2410c",
+        lineColor: "#f97316",
+        animationColor: "#c2410c",
+        animationBackgroundColor: "#ffedd5",
+    },
+    lime: {
+        labelColor: "#4d7c0f",
+        lineColor: "#84cc16",
+        animationColor: "#4d7c0f",
+        animationBackgroundColor: "#ecfccb",
+    },
+    teal: {
+        labelColor: "#0f766e",
+        lineColor: "#14b8a6",
+        animationColor: "#0f766e",
+        animationBackgroundColor: "#ccfbf1",
+    },
+    cyan: {
+        labelColor: "#0e7490",
+        lineColor: "#06b6d4",
+        animationColor: "#0e7490",
+        animationBackgroundColor: "#cffafe",
+    },
+    indigo: {
+        labelColor: "#4338ca",
+        lineColor: "#6366f1",
+        animationColor: "#4338ca",
+        animationBackgroundColor: "#e0e7ff",
+    },
+    pink: {
+        labelColor: "#be185d",
+        lineColor: "#ec4899",
+        animationColor: "#be185d",
+        animationBackgroundColor: "#fce7f3",
+    },
+    fuchsia: {
+        labelColor: "#a21caf",
+        lineColor: "#d946ef",
+        animationColor: "#a21caf",
+        animationBackgroundColor: "#fae8ff",
     },
 } as const satisfies Record<
     ConnectionColorPreset,

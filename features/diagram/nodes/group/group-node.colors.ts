@@ -1,4 +1,19 @@
-export const groupColors = ["gray", "blue", "green", "amber", "red", "violet", "pink"] as const;
+export const groupColors = [
+    "gray",
+    "red",
+    "orange",
+    "amber",
+    "lime",
+    "green",
+    "teal",
+    "cyan",
+    "blue",
+    "indigo",
+    "violet",
+    "fuchsia",
+    "pink",
+    "rose",
+] as const;
 export type GroupColor = (typeof groupColors)[number];
 export const DEFAULT_GROUP_COLOR: GroupColor = "gray";
 
@@ -55,5 +70,54 @@ export const groupColorStyles: Record<
         border: "border-pink-300/90 dark:border-pink-700",
         fill: "bg-pink-100/45 dark:bg-pink-950/30",
         label: "bg-pink-100 text-pink-600 dark:bg-pink-950 dark:text-pink-300",
+    },
+    orange: {
+        ring: "shadow-[0_0_12px_0] shadow-orange-500/30 dark:shadow-orange-400/30",
+        swatch: "bg-orange-500",
+        border: "border-orange-300/90 dark:border-orange-700",
+        fill: "bg-orange-100/45 dark:bg-orange-950/30",
+        label: "bg-orange-100 text-orange-600 dark:bg-orange-950 dark:text-orange-300",
+    },
+    lime: {
+        ring: "shadow-[0_0_12px_0] shadow-lime-500/30 dark:shadow-lime-400/30",
+        swatch: "bg-lime-500",
+        border: "border-lime-300/90 dark:border-lime-700",
+        fill: "bg-lime-100/45 dark:bg-lime-950/30",
+        label: "bg-lime-100 text-lime-600 dark:bg-lime-950 dark:text-lime-300",
+    },
+    teal: {
+        ring: "shadow-[0_0_12px_0] shadow-teal-500/30 dark:shadow-teal-400/30",
+        swatch: "bg-teal-500",
+        border: "border-teal-300/90 dark:border-teal-700",
+        fill: "bg-teal-100/45 dark:bg-teal-950/30",
+        label: "bg-teal-100 text-teal-600 dark:bg-teal-950 dark:text-teal-300",
+    },
+    cyan: {
+        ring: "shadow-[0_0_12px_0] shadow-cyan-500/30 dark:shadow-cyan-400/30",
+        swatch: "bg-cyan-500",
+        border: "border-cyan-300/90 dark:border-cyan-700",
+        fill: "bg-cyan-100/45 dark:bg-cyan-950/30",
+        label: "bg-cyan-100 text-cyan-600 dark:bg-cyan-950 dark:text-cyan-300",
+    },
+    indigo: {
+        ring: "shadow-[0_0_12px_0] shadow-indigo-500/30 dark:shadow-indigo-400/30",
+        swatch: "bg-indigo-500",
+        border: "border-indigo-300/90 dark:border-indigo-700",
+        fill: "bg-indigo-100/45 dark:bg-indigo-950/30",
+        label: "bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300",
+    },
+    fuchsia: {
+        ring: "shadow-[0_0_12px_0] shadow-fuchsia-500/30 dark:shadow-fuchsia-400/30",
+        swatch: "bg-fuchsia-500",
+        border: "border-fuchsia-300/90 dark:border-fuchsia-700",
+        fill: "bg-fuchsia-100/45 dark:bg-fuchsia-950/30",
+        label: "bg-fuchsia-100 text-fuchsia-600 dark:bg-fuchsia-950 dark:text-fuchsia-300",
+    },
+    rose: {
+        ring: "shadow-[0_0_12px_0] shadow-rose-500/30 dark:shadow-rose-400/30",
+        swatch: "bg-rose-500",
+        border: "border-rose-300/90 dark:border-rose-700",
+        fill: "bg-rose-100/45 dark:bg-rose-950/30",
+        label: "bg-rose-100 text-rose-600 dark:bg-rose-950 dark:text-rose-300",
     },
 };

@@ -27,7 +27,7 @@ describe("shape node factory", () => {
             ...node,
             data: {
                 ...node.data,
-                preset: "teal",
+                preset: "chartreuse",
                 fontSize: "huge",
                 align: "justify",
                 backgroundColor: "red",
