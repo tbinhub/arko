@@ -647,4 +647,83 @@ describe("diagram store", () => {
         store.getState().undo();
         expect(store.getState().document.edges[0]).toMatchObject({ source, target });
     });
+
+    it("adds, edits, locks and removes shapes as undoable transactions", () => {
+        const store = createDiagramStore(createDiagramDocument("test"));
+        const shapeId = store.getState().addShapeNode("ellipse", { x: 64, y: 96 });
+
+        expect(store.getState().document.nodes[0]).toMatchObject({
+            id: shapeId,
+            type: "shape",
+            data: { kind: "ellipse", text: "" },
+        });
+        expect(store.getState().selectedNodeIds).toEqual([shapeId]);
+
+        store
+            .getState()
+            .updateShapeNode(shapeId, { text: "Retry", preset: "red", kind: "diamond" });
+        expect(store.getState().document.nodes[0]).toMatchObject({
+            data: { kind: "diamond", text: "Retry", preset: "red" },
+        });
+
+        store.getState().toggleComponentNodeLock(shapeId);
+        expect(store.getState().document.nodes[0]).toMatchObject({
+            draggable: false,
+            data: { locked: true },
+        });
+
+        store.getState().undo();
+        expect(store.getState().document.nodes[0]).toMatchObject({ data: { locked: false } });
+        store.getState().deleteNode(shapeId);
+        expect(store.getState().document.nodes).toHaveLength(0);
+    });
+
+    it("styles a shape's border and fill, but never turns a shape into text or back", () => {
+        const store = createDiagramStore(createDiagramDocument("test"));
+        const shapeId = store.getState().addShapeNode("rectangle", { x: 0, y: 0 });
+        const textId = store.getState().addShapeNode("text", { x: 0, y: 200 });
+        const nodeData = (id: string) =>
+            store.getState().document.nodes.find((node) => node.id === id)?.data;
+
+        store.getState().updateShapeNode(shapeId, {
+            borderStyle: "dashed",
+            borderWidth: 3,
+            borderColor: "#ff0000",
+            backgroundColor: "#00ff00",
+            backgroundTransparent: true,
+            shadow: true,
+        });
+        expect(nodeData(shapeId)).toMatchObject({
+            borderStyle: "dashed",
+            borderWidth: 3,
+            borderColor: "#ff0000",
+            backgroundColor: "#00ff00",
+            backgroundTransparent: true,
+            shadow: true,
+        });
+
+        store.getState().updateShapeNode(shapeId, { kind: "text" });
+        store.getState().updateShapeNode(textId, { kind: "ellipse" });
+        expect(nodeData(shapeId)).toMatchObject({ kind: "rectangle" });
+        expect(nodeData(textId)).toMatchObject({ kind: "text" });
+
+        store.getState().updateShapeNode(shapeId, { kind: "hexagon" });
+        expect(nodeData(shapeId)).toMatchObject({ kind: "hexagon" });
+    });
+
+    it("copies shapes together with their text and style", () => {
+        const store = createDiagramStore(createDiagramDocument("test"));
+        const shapeId = store.getState().addShapeNode("hexagon", { x: 0, y: 0 });
+        store.getState().updateShapeNode(shapeId, { text: "Assumes one region", bold: true });
+
+        const [copyId] = store.getState().duplicateSelection();
+
+        expect(copyId).not.toBe(shapeId);
+        expect(store.getState().document.nodes.find(({ id }) => id === copyId)).toMatchObject({
+            type: "shape",
+            width: 192,
+            height: 112,
+            data: { kind: "hexagon", text: "Assumes one region", bold: true },
+        });
+    });
 });

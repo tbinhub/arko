@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDiagramDocument } from "./templates";
 import { parseArkoFile, serializeArkoFile } from "./arko-file";
+import { createShapeNode } from "@/features/diagram/nodes/shape/shape-node.factory";
 import { createComponentNode } from "@/features/diagram/nodes/component/component-node.factory";
 
 describe("arko file", () => {
@@ -14,6 +15,21 @@ describe("arko file", () => {
         expect(parsed.title).toBe("My system");
         expect(parsed.nodes).toHaveLength(1);
         expect(parsed.nodes[0].position).toEqual({ x: 10, y: 20 });
+    });
+
+    it("round-trips text and shapes", () => {
+        const document = createDiagramDocument("d1");
+        document.nodes = [
+            createShapeNode("text", { x: 0, y: 0 }, { data: { text: "Edge layer", bold: true } }),
+            createShapeNode("hexagon", { x: 240, y: 0 }, { width: 256, height: 160 }),
+        ];
+
+        const parsed = parseArkoFile(serializeArkoFile(document));
+
+        expect(parsed.nodes).toMatchObject([
+            { type: "shape", data: { kind: "text", text: "Edge layer", bold: true } },
+            { type: "shape", width: 256, height: 160, data: { kind: "hexagon" } },
+        ]);
     });
 
     it("embeds custom icons in exported diagrams", () => {

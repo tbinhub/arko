@@ -33,6 +33,12 @@ import type {
 import type { GroupColor } from "@/features/diagram/nodes/group/group-node.colors";
 import { createGroupNode } from "@/features/diagram/nodes/group/group-node.factory";
 import {
+    createShapeNode,
+    normalizeShapeNodeData,
+} from "@/features/diagram/nodes/shape/shape-node.factory";
+import type { ShapeKind } from "@/features/diagram/nodes/shape/shape-node.constants";
+import type { ShapeNodeData } from "@/features/diagram/nodes/shape/shape-node.types";
+import {
     collectDescendantIds,
     fitGroupsToChildren,
     getGroupableSelection,
@@ -68,6 +74,8 @@ type DiagramEditorState = {
     layoutScope: string[] | null;
     selectedNodeIds: string[];
     selectedEdgeIds: string[];
+    /** A freshly placed text box asks to open for typing; its node consumes the request. */
+    shapeEditRequest: string | null;
     past: GraphSnapshot[];
     future: GraphSnapshot[];
     onNodesChange: (changes: NodeChangeset<DiagramNode>) => void;
@@ -80,6 +88,9 @@ type DiagramEditorState = {
     deleteEdge: (edgeId: string) => void;
     addComponentNode: (data: ComponentNodeData, position: { x: number; y: number }) => string;
     updateComponentNode: (nodeId: string, data: ComponentNodeData) => void;
+    addShapeNode: (kind: ShapeKind, position: { x: number; y: number }) => string;
+    updateShapeNode: (nodeId: string, patch: Partial<ShapeNodeData>) => void;
+    requestShapeEdit: (nodeId: string | null) => void;
     updateSelectedComponentAppearance: (patch: Partial<ComponentNodeAppearance>) => void;
     alignSelectedComponents: (alignment: ComponentNodeAlignment) => void;
     autoLayout: (options?: {
@@ -182,6 +193,19 @@ function cloneNodeForPaste(
         };
     }
 
+    if (normalized.type === "shape") {
+        return {
+            ...createShapeNode(normalized.data.kind, position, {
+                id,
+                width: normalized.width,
+                height: normalized.height,
+                parentId,
+                data: normalized.data,
+            }),
+            selected: !parentId,
+        };
+    }
+
     return {
         ...createGroupNode({
             position,
@@ -208,6 +232,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
         layoutScope: null,
         selectedNodeIds: [],
         selectedEdgeIds: [],
+        shapeEditRequest: null,
         past: [],
         future: [],
 
@@ -409,6 +434,51 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             return node.id;
         },
 
+        addShapeNode: (kind, position) => {
+            const node = createShapeNode(kind, position);
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: [
+                        ...state.document.nodes.map((item) => ({ ...item, selected: false })),
+                        { ...node, selected: true },
+                    ],
+                    edges: state.document.edges,
+                }),
+                selectedNodeIds: [node.id],
+                selectedEdgeIds: [],
+                revision: state.revision + 1,
+            }));
+            return node.id;
+        },
+
+        requestShapeEdit: (nodeId) => set({ shapeEditRequest: nodeId }),
+
+        updateShapeNode: (nodeId, patch) => {
+            const source = get().document.nodes.find((node) => node.id === nodeId);
+            if (!source || source.type !== "shape") return;
+
+            // Text and shapes are different things: neither can be turned into the other.
+            const kind =
+                patch.kind && (patch.kind === "text") === (source.data.kind === "text")
+                    ? patch.kind
+                    : source.data.kind;
+            const data = normalizeShapeNodeData({ ...source.data, ...patch, kind });
+            if (JSON.stringify(data) === JSON.stringify(source.data)) return;
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: state.document.nodes.map((node) =>
+                        node.id === nodeId && node.type === "shape"
+                            ? { ...node, draggable: !data.locked, data }
+                            : node,
+                    ),
+                    edges: state.document.edges,
+                }),
+                revision: state.revision + 1,
+            }));
+        },
+
         updateComponentNode: (nodeId, data) => {
             if (
                 !get().document.nodes.some(
@@ -486,10 +556,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 return false;
             };
             const selectedNodes = allNodes.filter(
-                (node) =>
-                    selectedIds.has(node.id) &&
-                    (node.type === "component" || node.type === "group") &&
-                    !hasSelectedAncestor(node),
+                (node) => selectedIds.has(node.id) && !hasSelectedAncestor(node),
             );
             if (selectedNodes.length < 2) return;
 
@@ -693,12 +760,28 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                     document: withGraph(state.document, {
                         nodes: state.document.nodes.map((node) => {
                             if (!inside.has(node.id)) return node;
-                            const ownLock = node.type === "component" && node.data.locked;
+                            const ownLock = node.type !== "group" && node.data.locked;
                             const draggable = !(locked || ownLock);
                             return node.id === nodeId && node.type === "group"
                                 ? { ...node, draggable, data: { ...node.data, locked } }
                                 : { ...node, draggable };
                         }),
+                        edges: state.document.edges,
+                    }),
+                    revision: state.revision + 1,
+                }));
+                return;
+            }
+            if (source.type === "shape") {
+                const locked = !source.data.locked;
+                get().beginTransaction();
+                set((state) => ({
+                    document: withGraph(state.document, {
+                        nodes: state.document.nodes.map((node) =>
+                            node.id === nodeId && node.type === "shape"
+                                ? { ...node, draggable: !locked, data: { ...node.data, locked } }
+                                : node,
+                        ),
                         edges: state.document.edges,
                     }),
                     revision: state.revision + 1,

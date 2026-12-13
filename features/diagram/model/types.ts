@@ -2,10 +2,11 @@ import type { Viewport } from "@xyflow/react";
 import type { ConnectionEdge } from "@/features/diagram/edges/connection/connection-edge.types";
 import type { ComponentNode } from "@/features/diagram/nodes/component/component-node.types";
 import type { GroupNode } from "@/features/diagram/nodes/group/group-node.types";
+import type { ShapeNode } from "@/features/diagram/nodes/shape/shape-node.types";
 
 export const diagramSchemaVersion = 6 as const;
 
-export type DiagramNode = ComponentNode | GroupNode;
+export type DiagramNode = ComponentNode | GroupNode | ShapeNode;
 export type DiagramEdge = ConnectionEdge;
 
 export type DiagramDocument = {

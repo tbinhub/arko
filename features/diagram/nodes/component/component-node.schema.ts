@@ -18,7 +18,7 @@ import {
     COMPONENT_TITLE_MAX_LENGTH,
 } from "./component-node.constants";
 
-const hexColorSchema = z.custom<ComponentColorValue>(
+export const hexColorSchema = z.custom<ComponentColorValue>(
     (value) =>
         value === null ||
         (typeof value === "string" && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(value)),
