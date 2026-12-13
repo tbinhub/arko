@@ -102,7 +102,7 @@ function ContentFields({
         <>
             <Field className="gap-1.5">
                 <FieldLabel htmlFor="component-title" className="text-xs text-muted-foreground">
-                    {data.umlClass ? "Class name" : "Label Text"}
+                    {data.umlClass ? "Class name" : data.dbTable ? "Table name" : "Label Text"}
                 </FieldLabel>
                 <Input
                     key={data.title}
@@ -273,7 +273,7 @@ function AppearanceSections({
                     </TooltipToggle>
                 </div>
             </InspectorSection>
-            {!data.umlClass && (
+            {!data.umlClass && !data.dbTable && (
                 <InspectorSection value="icon" title="Icon" icon={Shapes}>
                     {data.customIcon ? (
                         <div className="flex items-center gap-2.5 rounded-lg border bg-background p-2 shadow-xs">
@@ -536,7 +536,7 @@ function InspectorEditor({
                 <Accordion value={expandedSections} onValueChange={setExpandedSections} multiple>
                     <InspectorSection value="content" title="Content" icon={TextCursorInput}>
                         <ContentFields data={data} onChange={(next) => update(nodeId, next)} />
-                        {data.umlClass && (
+                        {(data.umlClass || data.dbTable) && (
                             <Button
                                 variant="outline"
                                 size="sm"
@@ -547,7 +547,7 @@ function InspectorEditor({
                             </Button>
                         )}
                     </InspectorSection>
-                    {!data.umlClass && (
+                    {!data.umlClass && !data.dbTable && (
                         <InspectorSection value="layout" title="Layout" icon={LayoutGrid}>
                             <Field className="gap-1.5">
                                 <FieldLabel className="text-xs text-muted-foreground">

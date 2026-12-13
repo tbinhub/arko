@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { memo, useEffect, useState, type ComponentProps } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Copy, Minus, Plus, Trash2 } from "lucide-react";
+import { Copy, Database, Minus, Plus, Trash2 } from "lucide-react";
 import {
     Handle,
     NodeResizeControl,
@@ -26,6 +26,7 @@ import { getComponentIcon } from "./component-node-icons";
 import { getComponentConnectionHandles } from "./component-node-handles";
 import { getMinimumComponentNodeDimensions } from "./component-node-sizing";
 import type { ComponentNode } from "./component-node.types";
+import { CollapsedColumnHandles, TableColumns } from "../erd/table-columns";
 import { ClassMembers } from "../uml/class-members";
 import { classKindLabels } from "../uml/class-model";
 import { ClassTypePicker } from "../uml/class-type-picker";
@@ -70,11 +71,16 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
     const textOnly = data.layout === "text-only";
     const iconOnly = data.layout === "icon-only";
     const minimumDimensions = getMinimumComponentNodeDimensions(data);
-    const collapsed = data.umlClass?.collapsedFromHeight !== undefined;
+    // Classes and tables share one frame: a header with a collapse button, then their rows.
+    const structure = data.umlClass ?? data.dbTable;
+    const collapsed = structure?.collapsedFromHeight !== undefined;
     const kind = data.umlClass?.kind;
     const stereotype = kind && kind !== "class" ? classKindLabels[kind].toLowerCase() : undefined;
     const connectionHandles = getComponentConnectionHandles(data.shape);
     const updateNodeInternals = useUpdateNodeInternals();
+    const borderWidth = Number(appearance.surfaceStyle.borderWidth) || 0;
+    // Column handles move with their rows: measure again when columns are added, removed or reordered.
+    const columnOrder = data.dbTable?.columns.map((column) => column.id).join(" ");
 
     useEffect(() => {
         updateNodeInternals(id);
@@ -83,6 +89,7 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
         collapsed,
         data.appearance.borderStyle,
         data.appearance.borderWidth,
+        columnOrder,
         id,
         updateNodeInternals,
     ]);
@@ -150,8 +157,8 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                             className={cn(
                                 "group/component-node relative flex size-full transition-[box-shadow,border-color] duration-150",
                                 shapeClasses[data.shape],
-                                data.umlClass && "flex-col",
-                                !data.umlClass &&
+                                structure && "flex-col",
+                                !structure &&
                                     vertical &&
                                     "flex-col items-center justify-center gap-2 p-3 text-center",
                                 data.layout === "horizontal" &&
@@ -187,7 +194,7 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                         minWidth={minimumDimensions.width}
                                         minHeight={minimumDimensions.height}
                                         maxWidth={640}
-                                        maxHeight={data.umlClass ? undefined : 480}
+                                        maxHeight={structure ? undefined : 480}
                                         color="var(--primary)"
                                         className="!z-20 !size-3 !rounded-none !border-2 !border-primary !bg-background"
                                         onResizeStart={beginTransaction}
@@ -214,7 +221,7 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                         />
                     ))}
 
-                    {!data.umlClass && !textOnly && (
+                    {!structure && !textOnly && (
                         <span
                             data-slot="component-node-icon"
                             className={cn(
@@ -245,9 +252,9 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                             className={cn(
                                 "min-w-0",
                                 vertical || textOnly ? "w-full" : "flex-1",
-                                data.umlClass &&
+                                structure &&
                                     "relative grid shrink-0 content-center items-center bg-current/5 px-10 text-center",
-                                data.umlClass &&
+                                structure &&
                                     (collapsed
                                         ? "h-full rounded-[inherit]"
                                         : stereotype
@@ -255,31 +262,44 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                           : "h-12 rounded-t-[inherit]"),
                             )}
                         >
-                            {data.umlClass && !data.locked && (
+                            {structure && !data.locked && (
                                 <Button
                                     type="button"
                                     variant="outline"
                                     size="icon-xs"
                                     data-node-export-exclude
                                     aria-expanded={!collapsed}
-                                    aria-label={collapsed ? "Expand class" : "Collapse class"}
+                                    aria-label={
+                                        (collapsed ? "Expand " : "Collapse ") +
+                                        (data.dbTable ? "table" : "class")
+                                    }
                                     className="nodrag nopan absolute left-3 size-5 rounded-sm border-current/30 bg-transparent shadow-none"
                                     onClick={(event) => {
                                         event.stopPropagation();
-                                        if (!data.umlClass) return;
-                                        updateComponentNode(id, {
-                                            ...data,
-                                            umlClass: {
-                                                ...data.umlClass,
-                                                collapsedFromHeight: collapsed
-                                                    ? undefined
-                                                    : (height ?? minimumDimensions.height),
-                                            },
-                                        });
+                                        const collapsedFromHeight = collapsed
+                                            ? undefined
+                                            : (height ?? minimumDimensions.height);
+                                        if (data.umlClass) {
+                                            updateComponentNode(id, {
+                                                ...data,
+                                                umlClass: { ...data.umlClass, collapsedFromHeight },
+                                            });
+                                        } else if (data.dbTable) {
+                                            updateComponentNode(id, {
+                                                ...data,
+                                                dbTable: { ...data.dbTable, collapsedFromHeight },
+                                            });
+                                        }
                                     }}
                                 >
                                     {collapsed ? <Plus /> : <Minus />}
                                 </Button>
+                            )}
+                            {data.dbTable && (
+                                <Database
+                                    aria-hidden="true"
+                                    className="absolute right-3.5 size-4 opacity-55"
+                                />
                             )}
                             {data.umlClass && selected && !data.locked && (
                                 <ClassTypePicker
@@ -341,6 +361,17 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                 </Tooltip>
                             )}
                         </div>
+                    )}
+                    {data.dbTable && collapsed && (
+                        <CollapsedColumnHandles table={data.dbTable} borderWidth={borderWidth} />
+                    )}
+                    {data.dbTable && !collapsed && (
+                        <TableColumns
+                            table={data.dbTable}
+                            borderWidth={borderWidth}
+                            editable={selected && !data.locked}
+                            onChange={(dbTable) => updateComponentNode(id, { ...data, dbTable })}
+                        />
                     )}
                     {data.umlClass && !collapsed && (
                         <ClassMembers

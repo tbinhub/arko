@@ -146,7 +146,7 @@ export function getComponentNodeAppearance(data: ComponentNodeData) {
 
     const textClassName = cn(
         textSizeClasses[appearance.textSize],
-        data.umlClass && appearance.textWeight === "medium"
+        (data.umlClass || data.dbTable) && appearance.textWeight === "medium"
             ? "font-[550]"
             : textWeightClasses[appearance.textWeight],
     );
