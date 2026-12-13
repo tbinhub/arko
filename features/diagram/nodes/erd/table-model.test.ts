@@ -17,7 +17,10 @@ import {
     columnHandleId,
     columnTags,
     dbTableSchema,
+    formatColumnInput,
+    inferColumnRelationship,
     parseColumnHandle,
+    parseColumnInput,
     tableHeight,
     tableWidth,
     type DbTable,
@@ -174,8 +177,87 @@ describe("database table", () => {
 
         expect(parseColumnHandle(columnEdge.sourceHandle)?.columnId).toBe("o-user");
         expect(parseColumnHandle(columnEdge.targetHandle)?.columnId).toBe("c-id");
-        // a vertical layout picks top and bottom for the table frames, but a column only has sides
+        // a vertical layout picks top and bottom elsewhere, but a table only connects on its sides
         const frameEdge = result.edges.find((edge) => !parseColumnHandle(edge.sourceHandle))!;
-        expect(["top", "bottom"]).toContain(frameEdge.sourceHandle);
+        expect(["left", "right"]).toContain(frameEdge.sourceHandle);
+        expect(["left", "right"]).toContain(frameEdge.targetHandle);
+    });
+
+    it("turns a column-to-column connection into a relationship and marks the foreign key", () => {
+        const { store, ordersId } = linkedTables();
+        const [columnEdge, frameEdge] = store.getState().document.edges;
+        // orders.user_id (nullable) -> users.id (primary key): many orders, at most one user
+        expect(columnEdge.data.line).toMatchObject({
+            shape: "smooth-step",
+            startMarker: "crow-zero-many",
+            endMarker: "crow-zero-one",
+        });
+        const orders = store.getState().document.nodes.find((node) => node.id === ordersId)!;
+        expect(orders.type === "component" && orders.data.dbTable?.columns[0].foreignKey).toBe(
+            true,
+        );
+        // a connection between the tables themselves stays an ordinary arrow
+        expect(frameEdge.data.line.endMarker).toBe("arrow-closed");
+        // undo takes the foreign key mark back together with the connection
+        store.getState().undo();
+        store.getState().undo();
+        const reverted = store.getState().document.nodes.find((node) => node.id === ordersId)!;
+        expect(reverted.type === "component" && reverted.data.dbTable?.columns[0].foreignKey).toBe(
+            undefined,
+        );
+    });
+
+    it("reads crow's foot ends from the keys of both columns", () => {
+        const pk = { id: "a", name: "id", type: "uuid", primaryKey: true };
+        const fk = { id: "b", name: "user_id", type: "uuid", notNull: true };
+        expect(inferColumnRelationship(pk, fk)).toEqual({
+            startMarker: "crow-one",
+            endMarker: "crow-zero-many",
+            foreignKey: "target",
+        });
+        expect(inferColumnRelationship({ ...fk, notNull: false }, pk)).toEqual({
+            startMarker: "crow-zero-many",
+            endMarker: "crow-zero-one",
+            foreignKey: "source",
+        });
+        expect(inferColumnRelationship(pk, { ...fk, unique: true }).foreignKey).toBeNull();
+    });
+
+    it("reads and writes a column typed on one line", () => {
+        expect(parseColumnInput("  email   varchar(255) NN uq ")).toEqual({
+            name: "email",
+            type: "varchar(255)",
+            notNull: true,
+            unique: true,
+        });
+        expect(parseColumnInput("price numeric(10, 2)")).toEqual({
+            name: "price",
+            type: "numeric(10, 2)",
+        });
+        expect(parseColumnInput("id pk")).toEqual({ name: "id", type: "", primaryKey: true });
+        expect(parseColumnInput("   ")).toBeNull();
+        const column = { id: "x", name: "user_id", type: "uuid", foreignKey: true, notNull: true };
+        expect(formatColumnInput(column)).toBe("user_id uuid fk nn");
+        expect(parseColumnInput(formatColumnInput(column))).toEqual({
+            name: "user_id",
+            type: "uuid",
+            foreignKey: true,
+            notNull: true,
+        });
+    });
+
+    it("keeps a column's default value and note", () => {
+        const parsed = dbTableSchema.parse({
+            columns: [
+                {
+                    id: "a",
+                    name: "created_at",
+                    type: "timestamp",
+                    defaultValue: " now() ",
+                    note: "UTC",
+                },
+            ],
+        });
+        expect(parsed.columns[0]).toMatchObject({ defaultValue: "now()", note: "UTC" });
     });
 });

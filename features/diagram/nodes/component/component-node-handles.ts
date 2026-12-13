@@ -50,3 +50,18 @@ export function getComponentConnectionHandles(
 ): readonly ComponentConnectionHandle[] {
     return shape === "circle" ? circleHandles : rectangleHandles;
 }
+
+/**
+ * A database table connects through its columns, plus one point on each side of its header for
+ * links to the table as a whole. Frame points along the body would sit on top of the column
+ * points, so a table has none.
+ */
+export function getTableConnectionHandles(
+    collapsed: boolean,
+): readonly ComponentConnectionHandle[] {
+    const top = collapsed ? "50%" : 24;
+    return [
+        { id: Position.Left, position: Position.Left, style: { top } },
+        { id: Position.Right, position: Position.Right, style: { top } },
+    ];
+}

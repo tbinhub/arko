@@ -23,7 +23,7 @@ import { getComponentNodeAppearance } from "./component-node-appearance";
 import { ComponentNodeContextMenu } from "./component-node-context-menu";
 import { COMPONENT_TITLE_MAX_LENGTH } from "./component-node.constants";
 import { getComponentIcon } from "./component-node-icons";
-import { getComponentConnectionHandles } from "./component-node-handles";
+import { getComponentConnectionHandles, getTableConnectionHandles } from "./component-node-handles";
 import { getMinimumComponentNodeDimensions } from "./component-node-sizing";
 import type { ComponentNode } from "./component-node.types";
 import { CollapsedColumnHandles, TableColumns } from "../erd/table-columns";
@@ -76,7 +76,9 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
     const collapsed = structure?.collapsedFromHeight !== undefined;
     const kind = data.umlClass?.kind;
     const stereotype = classStereotype(kind);
-    const connectionHandles = getComponentConnectionHandles(data.shape);
+    const connectionHandles = data.dbTable
+        ? getTableConnectionHandles(collapsed)
+        : getComponentConnectionHandles(data.shape);
     const updateNodeInternals = useUpdateNodeInternals();
     const borderWidth = Number(appearance.surfaceStyle.borderWidth) || 0;
     // Column handles move with their rows: measure again when columns are added, removed or reordered.

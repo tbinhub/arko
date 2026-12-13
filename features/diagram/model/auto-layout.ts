@@ -505,23 +505,25 @@ function pickSides(source: Rect, target: Rect, direction: AutoLayoutDirection): 
  */
 /**
  * A connection drawn to a table column stays on that column; only its side may change, and a
- * column has no top or bottom, so it faces the other end horizontally.
+ * column has no top or bottom, so it faces the other end horizontally. A table itself only has
+ * connection points on the sides of its header, so the same holds for the table as a whole.
  */
 function keepColumn(
     handle: string | null | undefined,
     picked: string | null | undefined,
     own: Rect,
     other: Rect,
+    table: boolean,
 ) {
     const column = parseColumnHandle(handle);
-    if (!column) return picked;
+    if (!column && !table) return picked;
     const side =
         picked === "left" || picked === "right"
             ? picked
             : (other.left + other.right) / 2 < (own.left + own.right) / 2
               ? "left"
               : "right";
-    return columnHandleId(column.columnId, side);
+    return column ? columnHandleId(column.columnId, side) : side;
 }
 
 function routeEdges(
@@ -547,10 +549,18 @@ function routeEdges(
             from && to && edge.source !== edge.target
                 ? pickSides(from, to, direction)
                 : [edge.sourceHandle, edge.targetHandle];
+        const isTable = (id: string) => {
+            const node = lookup.get(id);
+            return node?.type === "component" && Boolean(node.data.dbTable);
+        };
         const sourceHandle =
-            from && to ? keepColumn(edge.sourceHandle, sourceSide, from, to) : sourceSide;
+            from && to
+                ? keepColumn(edge.sourceHandle, sourceSide, from, to, isTable(edge.source))
+                : sourceSide;
         const targetHandle =
-            from && to ? keepColumn(edge.targetHandle, targetSide, to, from) : targetSide;
+            from && to
+                ? keepColumn(edge.targetHandle, targetSide, to, from, isTable(edge.target))
+                : targetSide;
 
         return {
             ...edge,
