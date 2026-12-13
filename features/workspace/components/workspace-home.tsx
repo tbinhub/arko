@@ -10,6 +10,7 @@ import { CreateDiagramButton } from "@/features/workspace/components/create-diag
 import { DiagramPreview } from "@/features/workspace/components/diagram-preview";
 import { HeroDiagramNotes } from "@/features/workspace/components/hero-diagram-notes";
 import { WorkflowTemplatePreview } from "@/features/workspace/components/workflow-template-preview";
+import { AgentHarnessTemplatePreview } from "@/features/templates/components/agent-harness-template-preview";
 import { MicroservicesTemplatePreview } from "@/features/templates/components/microservices-template-preview";
 import { RagTemplatePreview } from "@/features/templates/components/rag-template-preview";
 
@@ -190,6 +191,26 @@ export function WorkspaceHome() {
                                         </h3>
                                         <p className="mt-2 text-sm leading-6 text-muted-foreground">
                                             Get context and ground answers for user.
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                            </Link>
+                        </Reveal>
+                        <Reveal delay={0.24}>
+                            <Link
+                                href={"/templates/agent-harness" as Route}
+                                className="group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                            >
+                                <Card className="gap-0 overflow-hidden py-0 shadow-none transition-[transform,border-color,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:border-primary/35 group-hover:shadow-lg">
+                                    <div className="h-64 border-b bg-muted/20">
+                                        <AgentHarnessTemplatePreview />
+                                    </div>
+                                    <CardContent className="p-5 sm:p-6">
+                                        <h3 className="font-heading text-xl font-semibold tracking-tight">
+                                            AI Agent Harness
+                                        </h3>
+                                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                                            Agent loop with tools and guardrails.
                                         </p>
                                     </CardContent>
                                 </Card>

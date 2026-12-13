@@ -142,6 +142,28 @@ test("previews and uses the RAG architecture template", async ({ page }) => {
     ).toBeVisible();
 });
 
+test("previews and uses the AI Agent Harness template", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: /AI Agent Harness/ }).click();
+
+    await expect(page).toHaveURL("/templates/agent-harness");
+    const preview = page.getByLabel("AI Agent Harness template preview");
+    await expect(preview).toBeVisible();
+    await expect(page.locator(".react-flow__edge-connection animateMotion")).not.toHaveCount(0);
+    const previewNodes = preview.locator(".react-flow__node-component");
+    await expect(previewNodes).toHaveCount(20);
+    for (let index = 0; index < 20; index += 1) {
+        await expect(previewNodes.nth(index)).toBeInViewport();
+    }
+
+    await page.getByRole("button", { name: "Use template" }).click();
+    await expect(page).toHaveURL(/\/projects\/[^/]+\/diagrams\/[^/]+/);
+    await expect(page.locator(".react-flow__node-component")).toHaveCount(20);
+    await expect(
+        page.locator(".react-flow__node-component").filter({ hasText: "Agent Loop" }),
+    ).toBeVisible();
+});
+
 test("opens the local projects workspace", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "Get Started" }).click();
