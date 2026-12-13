@@ -422,7 +422,7 @@ export function createAgentHarnessTemplateDocument(diagramId: string): DiagramDo
     return {
         schemaVersion: diagramSchemaVersion,
         id: diagramId,
-        title: "AI Agent Harness",
+        title: "Agent Architecture",
         createdAt: timestamp,
         updatedAt: timestamp,
         viewport: { x: 0, y: 0, zoom: 1 },
@@ -433,7 +433,7 @@ export function createAgentHarnessTemplateDocument(diagramId: string): DiagramDo
 
 export const agentHarnessTemplate: DiagramTemplate = {
     id: "agent-harness",
-    title: "AI Agent Harness",
+    title: "Agent Architecture",
     category: "AI architecture",
     createDocument: createAgentHarnessTemplateDocument,
 };

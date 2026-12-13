@@ -142,12 +142,12 @@ test("previews and uses the RAG architecture template", async ({ page }) => {
     ).toBeVisible();
 });
 
-test("previews and uses the AI Agent Harness template", async ({ page }) => {
+test("previews and uses the Agent Architecture template", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: /AI Agent Harness/ }).click();
+    await page.getByRole("link", { name: /Agent Architecture/ }).click();
 
     await expect(page).toHaveURL("/templates/agent-harness");
-    const preview = page.getByLabel("AI Agent Harness template preview");
+    const preview = page.getByLabel("Agent Architecture template preview");
     await expect(preview).toBeVisible();
     await expect(page.locator(".react-flow__edge-connection animateMotion")).not.toHaveCount(0);
     const previewNodes = preview.locator(".react-flow__node-component");

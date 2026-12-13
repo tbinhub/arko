@@ -207,7 +207,7 @@ export function WorkspaceHome() {
                                     </div>
                                     <CardContent className="p-5 sm:p-6">
                                         <h3 className="font-heading text-xl font-semibold tracking-tight">
-                                            AI Agent Harness
+                                            Agent Architecture
                                         </h3>
                                         <p className="mt-2 text-sm leading-6 text-muted-foreground">
                                             Agent loop with tools and guardrails.
