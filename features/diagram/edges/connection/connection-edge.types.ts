@@ -20,7 +20,16 @@ export const connectionColorPresets = [
 export const connectionShapes = ["straight", "smooth-step", "bezier"] as const;
 export const connectionLineWidths = [1, 2, 3] as const;
 export const connectionLineStyles = ["solid", "dashed", "dotted"] as const;
-export const connectionMarkers = ["none", "arrow", "arrow-closed", "circle", "diamond"] as const;
+export const connectionMarkers = [
+    "none",
+    "arrow",
+    "arrow-closed",
+    "circle",
+    "diamond",
+    "triangle-open",
+    "diamond-open",
+] as const;
+export const multiplicities = ["1", "0..1", "*", "0..*", "1..*"] as const;
 export const connectionAnimationModes = ["icon", "text", "dash"] as const;
 export const connectionAnimationSpeeds = ["slow", "normal", "fast"] as const;
 
@@ -44,6 +53,8 @@ export type ConnectionEdgeData = {
     preset: ConnectionColorPreset;
     labelColor: ConnectionColorValue;
     line: {
+        startMultiplicity?: (typeof multiplicities)[number];
+        endMultiplicity?: (typeof multiplicities)[number];
         shape: ConnectionShape;
         color: ConnectionColorValue;
         width: ConnectionLineWidth;

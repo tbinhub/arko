@@ -43,6 +43,7 @@ import {
     connectionLineStyles,
     connectionLineWidths,
     connectionMarkers,
+    multiplicities,
     connectionShapes,
 } from "@/features/diagram/edges/connection/connection-edge.types";
 import { ComponentIconPicker } from "@/features/diagram/nodes/component/component-icon-picker";
@@ -105,6 +106,22 @@ function MarkerPreview({
         <svg viewBox="0 0 20 16" className="size-4 text-muted-foreground" aria-hidden="true">
             <g transform={transform}>
                 <path d="M2 8H15" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                {marker === "triangle-open" && (
+                    <path
+                        d="M9 3L18 8L9 13Z"
+                        fill="var(--background)"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                    />
+                )}
+                {marker === "diamond-open" && (
+                    <path
+                        d="M13 3L19 8L13 13L7 8Z"
+                        fill="var(--background)"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                    />
+                )}
                 {marker === "arrow" ? (
                     <path
                         d="M11 4.5L16 8L11 11.5"
@@ -465,8 +482,32 @@ export function ConnectionInspector({
                                 </Button>
                             </Field>
                         </div>
+                        <div className="grid grid-cols-2 gap-2">
+                            {(["startMultiplicity", "endMultiplicity"] as const).map((key) => {
+                                const label =
+                                    key === "startMultiplicity"
+                                        ? "Start multiplicity"
+                                        : "End multiplicity";
+                                return (
+                                    <InspectorSelect
+                                        key={key}
+                                        label={label}
+                                        ariaLabel={label}
+                                        value={data.line[key] ?? "None"}
+                                        options={["None", ...multiplicities].map((value) => ({
+                                            value,
+                                            label: value,
+                                        }))}
+                                        onValueChange={(value) =>
+                                            changeLine({
+                                                [key]: value === "None" ? undefined : value,
+                                            })
+                                        }
+                                    />
+                                );
+                            })}
+                        </div>
                     </InspectorSection>
-
                     <InspectorSection value="animation" title="Animation" icon={Sparkles}>
                         <Field className="gap-1.5">
                             <FieldLabel className="text-xs text-muted-foreground">Type</FieldLabel>

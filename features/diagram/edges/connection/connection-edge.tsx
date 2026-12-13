@@ -110,6 +110,23 @@ function EdgeMarkerDefinition({
             ) : null}
             {marker === "circle" ? <circle cx="6" cy="6" r="3.5" fill={color} /> : null}
             {marker === "diamond" ? <path d="M6 1 L11 6 L6 11 L1 6 Z" fill={color} /> : null}
+            {marker === "triangle-open" && (
+                <path
+                    d="M1 1L11 6L1 11Z"
+                    fill="var(--background)"
+                    stroke={color}
+                    strokeWidth="1.4"
+                    strokeLinejoin="round"
+                />
+            )}
+            {marker === "diamond-open" && (
+                <path
+                    d="M6 1L11 6L6 11L1 6Z"
+                    fill="var(--background)"
+                    stroke={color}
+                    strokeWidth="1.4"
+                />
+            )}
         </marker>
     );
 }
@@ -350,6 +367,34 @@ export function ConnectionEdgeComponent({
                 pointerEvents="stroke"
                 onDoubleClick={startEditingLabel}
             />
+            {(
+                [
+                    ["start", data.line.startMultiplicity, sourceX, sourceY, sourcePosition],
+                    ["end", data.line.endMultiplicity, targetX, targetY, targetPosition],
+                ] as const
+            ).map(([key, value, x, y, side]) => {
+                if (!value) return null;
+                const dx = side === "left" ? -24 : side === "right" ? 24 : 18;
+                const dy = side === "top" ? -20 : side === "bottom" ? 20 : -12;
+                return (
+                    <text
+                        key={key}
+                        x={x + dx}
+                        y={y + dy}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fontSize={12}
+                        fontWeight={600}
+                        fill={labelColor}
+                        stroke="var(--background)"
+                        strokeWidth={3}
+                        paintOrder="stroke"
+                        pointerEvents="none"
+                    >
+                        {value}
+                    </text>
+                );
+            })}
             {data.animation.enabled && data.animation.mode !== "dash" && !reduceMotion ? (
                 <g pointerEvents="none">
                     {data.animation.mode === "icon" ? (

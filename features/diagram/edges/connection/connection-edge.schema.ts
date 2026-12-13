@@ -16,6 +16,7 @@ import {
     connectionLineStyles,
     connectionLineWidths,
     connectionMarkers,
+    multiplicities,
     connectionShapes,
     type ConnectionColorValue,
 } from "./connection-edge.types";
@@ -38,6 +39,8 @@ export const connectionEdgeDataSchema = z.object({
     preset: z.enum(connectionColorPresets),
     labelColor: colorSchema,
     line: z.object({
+        startMultiplicity: z.enum(multiplicities).optional(),
+        endMultiplicity: z.enum(multiplicities).optional(),
         shape: z.enum(connectionShapes),
         color: colorSchema,
         width: z.union([

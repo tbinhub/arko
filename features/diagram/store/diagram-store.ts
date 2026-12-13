@@ -394,6 +394,8 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                                       line: {
                                           ...edge.data.line,
                                           bendPoints: [...edge.data.line.bendPoints].reverse(),
+                                          startMultiplicity: edge.data.line.endMultiplicity,
+                                          endMultiplicity: edge.data.line.startMultiplicity,
                                       },
                                   },
                               }
