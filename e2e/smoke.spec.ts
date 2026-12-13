@@ -142,6 +142,56 @@ test("previews and uses the RAG architecture template", async ({ page }) => {
     ).toBeVisible();
 });
 
+test("previews and uses the Class Architecture template", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: /Class Architecture/ }).click();
+
+    await expect(page).toHaveURL("/templates/uml-class");
+    const preview = page.getByLabel("Class Architecture template preview");
+    await expect(preview).toBeVisible();
+    const previewNodes = preview.locator(".react-flow__node-component");
+    await expect(previewNodes).toHaveCount(9);
+    for (let index = 0; index < 9; index += 1) {
+        await expect(previewNodes.nth(index)).toBeInViewport();
+    }
+    await expect(preview).toContainText("«interface»");
+    await expect(preview).toContainText("«enumeration»");
+
+    await page.getByRole("button", { name: "Use template" }).click();
+    await expect(page).toHaveURL(/\/projects\/[^/]+\/diagrams\/[^/]+/);
+    await expect(page.locator(".react-flow__node-component")).toHaveCount(9);
+    await expect(page.locator(".react-flow__edge")).toHaveCount(8);
+    await expect(page.getByTestId("rf__node-user").getByText("User", { exact: true })).toHaveCSS(
+        "font-style",
+        "italic",
+    );
+});
+
+test("previews and uses the ERD Schema template", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: /ERD Schema/ }).click();
+
+    await expect(page).toHaveURL("/templates/erd");
+    const preview = page.getByLabel("ERD Schema template preview");
+    await expect(preview).toBeVisible();
+    const previewNodes = preview.locator(".react-flow__node-component");
+    await expect(previewNodes).toHaveCount(6);
+    for (let index = 0; index < 6; index += 1) {
+        await expect(previewNodes.nth(index)).toBeInViewport();
+    }
+    // every relationship ends in crow's feet at both tables
+    await expect(preview.locator('.react-flow__edge marker[viewBox="0 0 24 16"]')).toHaveCount(10);
+    await expect(preview).toContainText("addresses");
+
+    await page.getByRole("button", { name: "Use template" }).click();
+    await expect(page).toHaveURL(/\/projects\/[^/]+\/diagrams\/[^/]+/);
+    await expect(page.locator(".react-flow__node-component")).toHaveCount(6);
+    await expect(page.locator(".react-flow__edge")).toHaveCount(5);
+    await expect(
+        page.locator(".react-flow__node-component").filter({ hasText: "order_items" }),
+    ).toContainText("unit_price");
+});
+
 test("previews and uses the Agent Architecture template", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("link", { name: /Agent Architecture/ }).click();
@@ -266,11 +316,16 @@ test("edits UML enumeration values and folds sections on the node", async ({ pag
     };
     await expect(page.getByRole("combobox", { name: "Class type" })).toHaveCount(0);
     await choose("Enum");
-    await expect(node).toContainText("<<enum>>");
+    await expect(node).toContainText("«enumeration»");
     await node.getByRole("button", { name: "Add value" }).click();
-    await page.getByLabel("value signature").fill("PENDING");
-    await page.getByLabel("value signature").press("Enter");
+    const value = node.getByLabel("New value");
+    await value.fill("PENDING");
+    await value.press("Enter");
     await expect(node).toContainText("PENDING");
+    // the next value is ready to type; Escape on an empty one just closes it
+    await expect(value).toHaveValue("");
+    await value.press("Escape");
+    await expect(value).toHaveCount(0);
     await choose("Interface");
     await expect(node).not.toContainText("PENDING");
     await choose("Enum");
@@ -301,35 +356,42 @@ test("edits UML class members on the canvas and persists them", async ({ page })
     await expect(node).toContainText("Customer");
     await node.getByRole("button", { name: "Edit class type" }).click();
     await page.getByRole("button", { name: "Abstract", exact: true }).click();
-    await expect(node).toContainText("<<abstract>>");
-    for (const [kind, signature] of [
-        ["field", "id: string"],
-        ["method", "save(): void"],
-    ]) {
-        await node
-            .getByRole("button", { name: kind === "field" ? "Add field" : "Add method" })
-            .click();
-        const dialog = page.getByRole("dialog", {
-            name: kind === "field" ? "Add field" : "Add method",
-        });
-        await dialog.getByLabel("Private", { exact: true }).hover();
-        await expect(page.getByText("Private", { exact: true })).toBeVisible();
-        const input = page.getByLabel(kind + " signature");
-        const modifier = kind === "field" ? "static" : "abstract";
-        await dialog.getByRole("button", { name: modifier, exact: true }).click();
-        await input.fill(signature);
-        await input.press("Enter");
-        await expect(node).toContainText(signature);
-    }
-    const fieldText = node.getByText("static id: string", { exact: true });
-    const methodText = node.getByText("abstract save(): void", { exact: true });
+    // UML marks an abstract class by setting its name in italics
+    await expect(node.getByText("Customer", { exact: true })).toHaveCSS("font-style", "italic");
+    await expect(node).not.toContainText("abstract");
+
+    // members are typed in one line, with an optional visibility symbol and keywords
+    await node.getByRole("button", { name: "Add field" }).click();
+    const newField = node.getByLabel("New field");
+    await newField.fill("static id: string");
+    await newField.press("Enter");
+    await expect(newField).toBeFocused();
+    await newField.press("Escape");
+    await node.getByRole("button", { name: "Add method" }).click();
+    const newMethod = node.getByLabel("New method");
+    await newMethod.fill("+ abstract save(): void");
+    await newMethod.press("Tab");
+    await expect(newMethod).toHaveValue("");
+    await newMethod.press("Escape");
+    // static members are underlined and abstract operations set in italics, not spelled out
+    const fieldText = node.getByText("id: string", { exact: true });
+    const methodText = node.getByText("save(): void", { exact: true });
+    await expect(fieldText).toHaveCSS("text-decoration-line", "underline");
+    await expect(methodText).toHaveCSS("font-style", "italic");
+    await expect(fieldText.locator("..")).toContainText("-");
+    await expect(methodText.locator("..")).toContainText("+");
     const memberBounds = () => Promise.all([fieldText.boundingBox(), methodText.boundingBox()]);
     const selectedBounds = await memberBounds();
     await page.locator(".react-flow__pane").click({ position: { x: 450, y: 80 } });
     await expect(node.getByRole("button", { name: "Add field" })).toHaveCount(0);
     expect(await memberBounds()).toEqual(selectedBounds);
+
+    // the full editor still offers every option
     await node.getByText("Customer", { exact: true }).click();
     await node.getByRole("button", { name: "Edit field id: string" }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit field" });
+    await dialog.getByLabel("Private", { exact: true }).hover();
+    await expect(page.getByText("Private", { exact: true })).toBeVisible();
     await page.getByLabel("field signature").fill("email: string");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(node).toContainText("email: string");
@@ -350,25 +412,30 @@ test("edits UML class members on the canvas and persists them", async ({ page })
     await page.getByText("Class diagram", { exact: true }).first().click();
     await node.getByRole("button", { name: "Expand class" }).click();
     await expect.poll(() => node.evaluate((element) => element.clientHeight)).toBe(expandedHeight);
-    await expect(node).toContainText("email: string");
-    await expect(node).toContainText("save(): void");
-    await expect(node).toContainText("static email: string");
-    await expect(node).toContainText("abstract save(): void");
-    await node.getByText("static email: string", { exact: true }).dblclick();
+    await expect(node.getByText("email: string", { exact: true })).toHaveCSS(
+        "text-decoration-line",
+        "underline",
+    );
+    await expect(node.getByText("save(): void", { exact: true })).toHaveCSS("font-style", "italic");
+
+    // inline editing shows the whole line; Shift+Enter never ends it
+    await node.getByText("email: string", { exact: true }).dblclick();
     const inline = node.getByLabel("Inline field");
+    await expect(inline).toHaveValue("- static email: string");
     await inline.fill("draft: string");
     await inline.press("Shift+Enter");
     await expect(inline).toBeFocused();
     await expect(inline).toHaveValue("draft: string");
     await inline.press("Escape");
-    await expect(node).toContainText("static email: string");
+    await expect(node.getByText("email: string", { exact: true })).toBeVisible();
     await node.getByRole("button", { name: "Add field" }).click();
-    const field = page.getByLabel("field signature");
+    const field = node.getByLabel("New field");
     await field.fill("id: number");
     await field.press("Shift+Enter");
     await expect(field).toBeFocused();
     await field.press("Enter");
     await expect(node).toContainText("id: number");
+    await field.press("Escape");
     await node.getByRole("button", { name: "Move field id: number" }).press("ArrowUp");
     await expect(node).toHaveText(/id: number.*email: string/);
     await node.getByText("id: number", { exact: true }).hover();
@@ -1917,6 +1984,8 @@ test("builds database tables and links them with crow's foot markers", async ({ 
     const tables = page.locator(".react-flow__node-component");
     await expect(tables).toHaveCount(2);
     const users = tables.nth(0);
+    const row = (table: typeof users, name: string) =>
+        table.locator("[data-column-id]").filter({ hasText: name });
     await expect(users).toContainText("id");
     await expect(users.getByLabel("Primary key")).toBeVisible();
 
@@ -1927,37 +1996,44 @@ test("builds database tables and links them with crow's foot markers", async ({ 
     await tableName.press("Enter");
     await expect(users).toContainText("users");
 
+    // columns are typed in one line each, "name type flags"; Enter opens the next one
     await users.getByRole("button", { name: "Add column" }).click();
-    let dialog = page.getByRole("dialog", { name: "Add column" });
-    await dialog.getByLabel("Column name", { exact: true }).fill("email");
-    await dialog.getByRole("button", { name: "Choose column type" }).click();
-    await page.getByRole("menuitem", { name: "varchar(255)" }).click();
-    await expect(dialog.getByLabel("Column type", { exact: true })).toHaveValue("varchar(255)");
-    await dialog.getByRole("button", { name: "Not null" }).click();
-    await dialog.getByRole("button", { name: "Unique" }).click();
-    await dialog.getByRole("button", { name: "Add column" }).click();
-    await expect(dialog).toHaveCount(0);
+    await users.getByLabel("New column").fill("email text nn uq");
+    await users.getByLabel("New column").press("Enter");
+    await expect(users.getByLabel("New column")).toBeFocused();
+    await expect(users.getByLabel("New column")).toHaveValue("");
+    await users.getByLabel("New column").fill("location geography(Point) fk");
+    await users.getByLabel("New column").press("Enter");
+    await users.getByLabel("New column").press("Escape");
+    await expect(users.getByLabel("New column")).toHaveCount(0);
     await expect(users).toContainText("email");
-    await expect(users).toContainText("varchar(255)");
     await expect(users).toContainText("NN");
     await expect(users).toContainText("UQ");
-
-    // a type that is not in the menu can be typed by hand
-    await users.getByRole("button", { name: "Add column" }).click();
-    dialog = page.getByRole("dialog", { name: "Add column" });
-    await dialog.getByLabel("Column name", { exact: true }).fill("location");
-    await dialog.getByLabel("Column type", { exact: true }).fill("geography(Point)");
-    await dialog.getByRole("button", { name: "Foreign key" }).click();
-    await dialog.getByLabel("Column name", { exact: true }).press("Enter");
     await expect(users).toContainText("geography(Point)");
     await expect(users.getByLabel("Foreign key")).toBeVisible();
 
-    // rename a column inline, then fold the table to its header and open it again
+    // the full editor picks a type from the menu and adds a default and a note
+    await row(users, "email").hover();
+    await users.getByRole("button", { name: "Edit column email" }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit column" });
+    await dialog.getByRole("button", { name: "Choose column type" }).click();
+    await page.getByRole("menuitem", { name: "varchar(255)" }).click();
+    await expect(dialog.getByLabel("Column type", { exact: true })).toHaveValue("varchar(255)");
+    await dialog.getByLabel("Default value").fill("''");
+    await dialog.getByLabel("Column note").fill("Used to sign in.");
+    await dialog.getByLabel("Column note").press("Enter");
+    await expect(dialog).toHaveCount(0);
+    await expect(users).toContainText("varchar(255)");
+    await expect(users.getByLabel("Has note")).toBeVisible();
+
+    // edit a whole column inline, then fold the table to its header and open it again
     await users.getByText("location", { exact: true }).dblclick();
-    const inline = users.getByLabel("Inline column name");
-    await inline.fill("home");
+    const inline = users.getByLabel("Inline column");
+    await expect(inline).toHaveValue("location geography(Point) fk");
+    await inline.fill("home geography(Point) fk nn");
     await inline.press("Enter");
     await expect(users.getByText("home", { exact: true })).toBeVisible();
+    await expect(row(users, "home")).toContainText("NN");
     const expanded = (await users.boundingBox())!.height;
     await users.getByRole("button", { name: "Collapse table" }).click();
     await expect(users.getByText("email")).toHaveCount(0);
@@ -1967,8 +2043,6 @@ test("builds database tables and links them with crow's foot markers", async ({ 
 
     // a connection runs from a column row to a column row, as in a physical ERD
     await page.locator(".react-flow__pane").click({ position: { x: 420, y: 840 } });
-    const row = (table: typeof users, name: string) =>
-        table.locator("[data-column-id]").filter({ hasText: name });
     const idRow = row(users, "id").first();
     const otherRow = row(tables.nth(1), "created_at");
     await idRow.hover();
@@ -1994,15 +2068,25 @@ test("builds database tables and links them with crow's foot markers", async ({ 
     };
     await expectOnRows();
 
-    // one user has zero or many rows in the other table
-    await edge.locator(".react-flow__edge-interaction").dispatchEvent("click");
-    await page.getByRole("combobox", { name: "Start marker" }).click();
-    await page.getByRole("option", { name: "One and only one" }).click();
-    await page.getByRole("combobox", { name: "End marker" }).click();
-    await page.getByRole("option", { name: "Zero or many" }).click();
+    // joining a key to a plain column makes a one-to-many relationship on its own: crow's feet
+    // at both ends, and the referencing column becomes a foreign key
     await expect(path).toHaveAttribute("marker-start", /url\(#/);
     await expect(path).toHaveAttribute("marker-end", /url\(#/);
     await expect(edge.locator('marker[viewBox="0 0 24 16"]')).toHaveCount(2);
+    await expect(otherRow.getByLabel("Foreign key")).toBeVisible();
+
+    // selecting the relationship lights up the two columns it joins
+    await edge.locator(".react-flow__edge-interaction").dispatchEvent("click");
+    await expect(idRow).toHaveAttribute("data-highlighted", "true");
+    await expect(otherRow).toHaveAttribute("data-highlighted", "true");
+    const relationship = page.getByRole("combobox", { name: "Relationship" });
+    await expect(relationship).toContainText("One to many");
+    await relationship.click();
+    await page.getByRole("option", { name: "One to one" }).click();
+    await expect(relationship).toContainText("One to one");
+    await relationship.click();
+    await page.getByRole("option", { name: "One to many" }).click();
+    await expect(relationship).toContainText("One to many");
 
     // moving the id column down takes the connection along
     await users.getByText("users", { exact: true }).click();
