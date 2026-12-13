@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { memo, useEffect, useState, type ComponentProps } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Copy, Trash2 } from "lucide-react";
+import { Copy, Minus, Plus, Trash2 } from "lucide-react";
 import {
     Handle,
     NodeResizeControl,
@@ -26,6 +26,9 @@ import { getComponentIcon } from "./component-node-icons";
 import { getComponentConnectionHandles } from "./component-node-handles";
 import { getMinimumComponentNodeDimensions } from "./component-node-sizing";
 import type { ComponentNode } from "./component-node.types";
+import { ClassMembers } from "../uml/class-members";
+import { classKindLabels } from "../uml/class-model";
+import { ClassTypePicker } from "../uml/class-type-picker";
 
 const resizePositions = [
     "top-left",
@@ -49,6 +52,7 @@ const shapeClasses = {
 export const ComponentNodeComponent = memo(function ComponentNodeComponent({
     id,
     data,
+    height,
     selected,
 }: NodeProps<ComponentNode>) {
     const updateComponentNode = useDiagramStore((state) => state.updateComponentNode);
@@ -66,12 +70,22 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
     const textOnly = data.layout === "text-only";
     const iconOnly = data.layout === "icon-only";
     const minimumDimensions = getMinimumComponentNodeDimensions(data);
+    const collapsed = data.umlClass?.collapsedFromHeight !== undefined;
+    const kind = data.umlClass?.kind;
+    const stereotype = kind && kind !== "class" ? classKindLabels[kind].toLowerCase() : undefined;
     const connectionHandles = getComponentConnectionHandles(data.shape);
     const updateNodeInternals = useUpdateNodeInternals();
 
     useEffect(() => {
         updateNodeInternals(id);
-    }, [data.shape, id, updateNodeInternals]);
+    }, [
+        data.shape,
+        collapsed,
+        data.appearance.borderStyle,
+        data.appearance.borderWidth,
+        id,
+        updateNodeInternals,
+    ]);
 
     function commitTitle() {
         const title = titleDraft.trim();
@@ -129,13 +143,16 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                         <motion.article
                             aria-label={data.title}
                             data-component-node-id={id}
-                            initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
-                            animate={{ opacity: 1, scale: 1 }}
+                            // React Flow measures handles during mount, before the entrance animation ends.
+                            initial={reduceMotion ? false : { opacity: 0 }}
+                            animate={{ opacity: 1 }}
                             transition={{ duration: 0.18, ease: "easeOut" }}
                             className={cn(
                                 "group/component-node relative flex size-full transition-[box-shadow,border-color] duration-150",
                                 shapeClasses[data.shape],
-                                vertical &&
+                                data.umlClass && "flex-col",
+                                !data.umlClass &&
+                                    vertical &&
                                     "flex-col items-center justify-center gap-2 p-3 text-center",
                                 data.layout === "horizontal" &&
                                     "items-center gap-3 px-4 py-3 text-left",
@@ -157,20 +174,25 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                 data-node-export-exclude
                                 className="pointer-events-none absolute inset-0 z-10 border-2 border-primary"
                             />
-                            {resizePositions.map((position) => (
-                                <NodeResizeControl
-                                    key={position}
-                                    position={position}
-                                    variant={ResizeControlVariant.Handle}
-                                    minWidth={minimumDimensions.width}
-                                    minHeight={minimumDimensions.height}
-                                    maxWidth={640}
-                                    maxHeight={480}
-                                    color="var(--primary)"
-                                    className="!z-20 !size-3 !rounded-none !border-2 !border-primary !bg-background"
-                                    onResizeStart={beginTransaction}
-                                />
-                            ))}
+                            {resizePositions
+                                .filter(
+                                    (position) =>
+                                        !collapsed || position === "left" || position === "right",
+                                )
+                                .map((position) => (
+                                    <NodeResizeControl
+                                        key={position}
+                                        position={position}
+                                        variant={ResizeControlVariant.Handle}
+                                        minWidth={minimumDimensions.width}
+                                        minHeight={minimumDimensions.height}
+                                        maxWidth={640}
+                                        maxHeight={data.umlClass ? undefined : 480}
+                                        color="var(--primary)"
+                                        className="!z-20 !size-3 !rounded-none !border-2 !border-primary !bg-background"
+                                        onResizeStart={beginTransaction}
+                                    />
+                                ))}
                         </>
                     )}
 
@@ -180,16 +202,19 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                             id={handle.id}
                             type="source"
                             position={handle.position}
-                            style={handle.style}
+                            style={{
+                                ...handle.style,
+                                [handle.position]: -Number(appearance.surfaceStyle.borderWidth),
+                            }}
                             className={cn(
-                                "size-2.5! border-2! border-background! bg-primary! opacity-0 transition-opacity",
+                                "z-1 size-2.5! border-2! border-background! bg-primary! opacity-0 transition-opacity",
                                 !selected && "group-hover/component-node:opacity-100",
                                 selected && "pointer-events-none! opacity-0!",
                             )}
                         />
                     ))}
 
-                    {!textOnly && (
+                    {!data.umlClass && !textOnly && (
                         <span
                             data-slot="component-node-icon"
                             className={cn(
@@ -216,7 +241,57 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                     )}
 
                     {!iconOnly && (
-                        <div className={cn("min-w-0", vertical || textOnly ? "w-full" : "flex-1")}>
+                        <div
+                            className={cn(
+                                "min-w-0",
+                                vertical || textOnly ? "w-full" : "flex-1",
+                                data.umlClass &&
+                                    "relative grid shrink-0 content-center items-center bg-current/5 px-10 text-center",
+                                data.umlClass &&
+                                    (collapsed
+                                        ? "h-full rounded-[inherit]"
+                                        : stereotype
+                                          ? "h-17 rounded-t-[inherit]"
+                                          : "h-12 rounded-t-[inherit]"),
+                            )}
+                        >
+                            {data.umlClass && !data.locked && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon-xs"
+                                    data-node-export-exclude
+                                    aria-expanded={!collapsed}
+                                    aria-label={collapsed ? "Expand class" : "Collapse class"}
+                                    className="nodrag nopan absolute left-3 size-5 rounded-sm border-current/30 bg-transparent shadow-none"
+                                    onClick={(event) => {
+                                        event.stopPropagation();
+                                        if (!data.umlClass) return;
+                                        updateComponentNode(id, {
+                                            ...data,
+                                            umlClass: {
+                                                ...data.umlClass,
+                                                collapsedFromHeight: collapsed
+                                                    ? undefined
+                                                    : (height ?? minimumDimensions.height),
+                                            },
+                                        });
+                                    }}
+                                >
+                                    {collapsed ? <Plus /> : <Minus />}
+                                </Button>
+                            )}
+                            {data.umlClass && selected && !data.locked && (
+                                <ClassTypePicker
+                                    data={data.umlClass}
+                                    onChange={(umlClass) =>
+                                        updateComponentNode(id, { ...data, umlClass })
+                                    }
+                                />
+                            )}
+                            {stereotype && (
+                                <span className="text-xs font-medium opacity-75">{`<<${stereotype}>>`}</span>
+                            )}
                             {editingTitle ? (
                                 <Input
                                     autoFocus
@@ -266,6 +341,13 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                 </Tooltip>
                             )}
                         </div>
+                    )}
+                    {data.umlClass && !collapsed && (
+                        <ClassMembers
+                            members={data.umlClass}
+                            editable={selected && !data.locked}
+                            onChange={(umlClass) => updateComponentNode(id, { ...data, umlClass })}
+                        />
                     )}
                 </ContextMenuTrigger>
                 <ComponentNodeContextMenu nodeId={id} locked={data.locked} />
