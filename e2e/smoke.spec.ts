@@ -1905,3 +1905,130 @@ test("adds text and shapes, edits them, and keeps them after a reload", async ({
     await expect(page.locator(".react-flow__node-shape")).toHaveCount(5);
     await expect(page.getByLabel("Rectangle: Retry queue")).toBeVisible();
 });
+
+test("builds database tables and links them with crow's foot markers", async ({ page }) => {
+    await page.setViewportSize({ width: 1900, height: 1000 });
+    await createProject(page, "Database workspace");
+    await page.getByRole("textbox", { name: "Search nodes" }).fill("Table");
+    const item = page.getByRole("button", { name: "Add Table", exact: true });
+    const canvas = page.locator(".react-flow");
+    await item.dragTo(canvas, { targetPosition: { x: 200, y: 300 } });
+    await dropNearFirstNode(page, item, { x: 480, y: 0 });
+    const tables = page.locator(".react-flow__node-component");
+    await expect(tables).toHaveCount(2);
+    const users = tables.nth(0);
+    await expect(users).toContainText("id");
+    await expect(users.getByLabel("Primary key")).toBeVisible();
+
+    // rename from the inspector, then add a column with a type picked from the menu
+    await users.getByText("Table", { exact: true }).click();
+    const tableName = page.getByLabel("Table name");
+    await tableName.fill("users");
+    await tableName.press("Enter");
+    await expect(users).toContainText("users");
+
+    await users.getByRole("button", { name: "Add column" }).click();
+    let dialog = page.getByRole("dialog", { name: "Add column" });
+    await dialog.getByLabel("Column name", { exact: true }).fill("email");
+    await dialog.getByRole("button", { name: "Choose column type" }).click();
+    await page.getByRole("menuitem", { name: "varchar(255)" }).click();
+    await expect(dialog.getByLabel("Column type", { exact: true })).toHaveValue("varchar(255)");
+    await dialog.getByRole("button", { name: "Not null" }).click();
+    await dialog.getByRole("button", { name: "Unique" }).click();
+    await dialog.getByRole("button", { name: "Add column" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(users).toContainText("email");
+    await expect(users).toContainText("varchar(255)");
+    await expect(users).toContainText("NN");
+    await expect(users).toContainText("UQ");
+
+    // a type that is not in the menu can be typed by hand
+    await users.getByRole("button", { name: "Add column" }).click();
+    dialog = page.getByRole("dialog", { name: "Add column" });
+    await dialog.getByLabel("Column name", { exact: true }).fill("location");
+    await dialog.getByLabel("Column type", { exact: true }).fill("geography(Point)");
+    await dialog.getByRole("button", { name: "Foreign key" }).click();
+    await dialog.getByLabel("Column name", { exact: true }).press("Enter");
+    await expect(users).toContainText("geography(Point)");
+    await expect(users.getByLabel("Foreign key")).toBeVisible();
+
+    // rename a column inline, then fold the table to its header and open it again
+    await users.getByText("location", { exact: true }).dblclick();
+    const inline = users.getByLabel("Inline column name");
+    await inline.fill("home");
+    await inline.press("Enter");
+    await expect(users.getByText("home", { exact: true })).toBeVisible();
+    const expanded = (await users.boundingBox())!.height;
+    await users.getByRole("button", { name: "Collapse table" }).click();
+    await expect(users.getByText("email")).toHaveCount(0);
+    await users.getByRole("button", { name: "Expand table" }).click();
+    await expect(users.getByText("email")).toBeVisible();
+    expect(Math.round((await users.boundingBox())!.height)).toBe(Math.round(expanded));
+
+    // a connection runs from a column row to a column row, as in a physical ERD
+    await page.locator(".react-flow__pane").click({ position: { x: 420, y: 840 } });
+    const row = (table: typeof users, name: string) =>
+        table.locator("[data-column-id]").filter({ hasText: name });
+    const idRow = row(users, "id").first();
+    const otherRow = row(tables.nth(1), "created_at");
+    await idRow.hover();
+    const from = (await idRow.locator(".react-flow__handle-right").boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await otherRow.hover();
+    const to = (await otherRow.locator(".react-flow__handle-left").boundingBox())!;
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+    await page.mouse.up();
+    const edge = page.locator(".react-flow__edge");
+    await expect(edge).toHaveCount(1);
+    const path = edge.locator(".react-flow__edge-path");
+    // the line leaves level with the id row and arrives level with the created_at row
+    const expectOnRows = async () => {
+        const line = (await path.boundingBox())!;
+        const [a, b] = [(await idRow.boundingBox())!, (await otherRow.boundingBox())!];
+        const top = Math.min(a.y + a.height / 2, b.y + b.height / 2);
+        const bottom = Math.max(a.y + a.height / 2, b.y + b.height / 2);
+        // the box includes the crow's feet (8px either side); rows are 28px apart
+        expect(Math.abs(line.y - top)).toBeLessThanOrEqual(12);
+        expect(Math.abs(line.y + line.height - bottom)).toBeLessThanOrEqual(12);
+    };
+    await expectOnRows();
+
+    // one user has zero or many rows in the other table
+    await edge.locator(".react-flow__edge-interaction").dispatchEvent("click");
+    await page.getByRole("combobox", { name: "Start marker" }).click();
+    await page.getByRole("option", { name: "One and only one" }).click();
+    await page.getByRole("combobox", { name: "End marker" }).click();
+    await page.getByRole("option", { name: "Zero or many" }).click();
+    await expect(path).toHaveAttribute("marker-start", /url\(#/);
+    await expect(path).toHaveAttribute("marker-end", /url\(#/);
+    await expect(edge.locator('marker[viewBox="0 0 24 16"]')).toHaveCount(2);
+
+    // moving the id column down takes the connection along
+    await users.getByText("users", { exact: true }).click();
+    await users.getByRole("button", { name: "Move column id" }).focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(users.locator("[data-column-id]").nth(1)).toContainText("id");
+    await page.locator(".react-flow__pane").click({ position: { x: 420, y: 840 } });
+    await expectOnRows();
+
+    await page.waitForTimeout(750);
+    await page.reload();
+    await expect(page.locator(".react-flow__node-component").first()).toContainText("users");
+    await expect(page.locator(".react-flow__node-component").first()).toContainText(
+        "geography(Point)",
+    );
+    // both ends still draw crow's feet: they are the only 24 x 16 markers
+    await expect(page.locator('.react-flow__edge marker[viewBox="0 0 24 16"]')).toHaveCount(2);
+    await expectOnRows();
+
+    // a folded table keeps the connection; deleting the column removes it
+    await users.getByRole("button", { name: "Collapse table" }).click();
+    await expect(edge).toHaveCount(1);
+    await users.getByRole("button", { name: "Expand table" }).click();
+    await expectOnRows();
+    await users.getByText("users", { exact: true }).click();
+    await idRow.hover();
+    await users.getByRole("button", { name: "Delete column id" }).click();
+    await expect(edge).toHaveCount(0);
+});
