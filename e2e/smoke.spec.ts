@@ -199,6 +199,164 @@ function diagramSwitcher(page: import("@playwright/test").Page) {
     return page.locator('header [data-slot="dropdown-menu-trigger"]:visible');
 }
 
+test("keeps arrowheads outside class borders after insertion", async ({ page }) => {
+    await page.setViewportSize({ width: 1900, height: 1000 });
+    await createProject(page, "Class connections");
+    await page.getByRole("textbox", { name: "Search nodes" }).fill("Class");
+    const item = page.getByRole("button", { name: "Add Class", exact: true });
+    const canvas = page.locator(".react-flow");
+    await item.dragTo(canvas, { targetPosition: { x: 170, y: 420 } });
+    await item.dragTo(canvas, { targetPosition: { x: 995, y: 220 } });
+    const nodes = page.locator(".react-flow__node-component");
+    await expect(nodes).toHaveCount(2);
+    await expect(async () => {
+        await page.locator(".react-flow__pane").click({ position: { x: 420, y: 520 } });
+        await expect(nodes.locator(".react-flow__resize-control")).toHaveCount(0, { timeout: 500 });
+    }).toPass({ timeout: 5000 });
+    await nodes.first().hover();
+    await nodes
+        .first()
+        .locator('[data-handleid="right"]')
+        .dragTo(nodes.last().locator('[data-handleid="left"]'));
+    const path = page.locator(".react-flow__edge-path");
+    await expect(path).toHaveCount(1);
+    await page.mouse.move(500, 600);
+    const start = await nodes.first().boundingBox();
+    const end = await nodes.last().boundingBox();
+    const line = await path.boundingBox();
+    expect(line!.x - (start!.x + start!.width)).toBeGreaterThan(2);
+    expect(end!.x - (line!.x + line!.width)).toBeGreaterThan(2);
+    const target = nodes.last();
+    await target.getByRole("button", { name: "Collapse class" }).click();
+    await expect.poll(async () => (await path.boundingBox())!.y).toBeLessThan(line!.y - 20);
+    await target.getByRole("button", { name: "Expand class" }).click();
+    await expect.poll(async () => (await path.boundingBox())!.y).toBeCloseTo(line!.y, 0);
+});
+
+test("edits UML enumeration values and folds sections on the node", async ({ page }) => {
+    await createProject(page, "Enumeration diagram");
+    await page.getByRole("textbox", { name: "Search nodes" }).fill("Class");
+    await page.getByRole("button", { name: "Add Class", exact: true }).click();
+    const node = page.locator("[data-component-node-id]");
+    const choose = async (name: string) => {
+        await node.getByRole("button", { name: "Edit class type" }).click();
+        await page.getByRole("dialog").getByRole("button", { name, exact: true }).click();
+    };
+    await expect(page.getByRole("combobox", { name: "Class type" })).toHaveCount(0);
+    await choose("Enum");
+    await expect(node).toContainText("<<enum>>");
+    await node.getByRole("button", { name: "Add value" }).click();
+    await page.getByLabel("value signature").fill("PENDING");
+    await page.getByLabel("value signature").press("Enter");
+    await expect(node).toContainText("PENDING");
+    await choose("Interface");
+    await expect(node).not.toContainText("PENDING");
+    await choose("Enum");
+    await expect(node).toContainText("PENDING");
+    const height = await node.evaluate((el) => el.clientHeight);
+    await node.getByRole("button", { name: "Collapse Values" }).click();
+    await expect(node).toContainText("Values (1)");
+    await expect(node).not.toContainText("PENDING");
+    await expect.poll(() => node.evaluate((el) => el.clientHeight)).toBe(height - 28);
+    await node.getByRole("button", { name: "Collapse Fields" }).click();
+    await expect(node).toContainText("Fields (0)");
+    await expect(node.getByRole("button", { name: "Add method" })).toBeVisible();
+    await node.getByRole("button", { name: "Expand Values" }).click();
+    await expect(node).not.toContainText("Values (1)");
+    await expect(node).toContainText("PENDING");
+    await expect(node.getByRole("button", { name: "Expand Fields" })).toBeVisible();
+    await page.locator(".react-flow__pane").click({ position: { x: 450, y: 80 } });
+    await expect(node).toContainText("Fields (0)");
+});
+
+test("edits UML class members on the canvas and persists them", async ({ page }) => {
+    await createProject(page, "Class diagram");
+    await page.getByRole("textbox", { name: "Search nodes" }).fill("Class");
+    await page.getByRole("button", { name: "Add Class", exact: true }).click();
+    const node = page.locator("[data-component-node-id]");
+    await page.getByLabel("Class name").fill("Customer");
+    await page.getByLabel("Class name").press("Enter");
+    await expect(node).toContainText("Customer");
+    await node.getByRole("button", { name: "Edit class type" }).click();
+    await page.getByRole("button", { name: "Abstract", exact: true }).click();
+    await expect(node).toContainText("<<abstract>>");
+    for (const [kind, signature] of [
+        ["field", "id: string"],
+        ["method", "save(): void"],
+    ]) {
+        await node
+            .getByRole("button", { name: kind === "field" ? "More field" : "Add method" })
+            .click();
+        const dialog = page.getByRole("dialog", {
+            name: kind === "field" ? "More field" : "Add method",
+        });
+        await dialog.getByLabel("Private", { exact: true }).hover();
+        await expect(page.getByText("Private", { exact: true })).toBeVisible();
+        const input = page.getByLabel(kind + " signature");
+        const modifier = kind === "field" ? "static" : "abstract";
+        await dialog.getByRole("button", { name: modifier, exact: true }).click();
+        await input.fill(signature);
+        await input.press("Enter");
+        await expect(node).toContainText(signature);
+    }
+    const fieldText = node.getByText("static id: string", { exact: true });
+    const methodText = node.getByText("abstract save(): void", { exact: true });
+    const memberBounds = () => Promise.all([fieldText.boundingBox(), methodText.boundingBox()]);
+    const selectedBounds = await memberBounds();
+    await page.locator(".react-flow__pane").click({ position: { x: 450, y: 80 } });
+    await expect(node.getByRole("button", { name: "More field" })).toHaveCount(0);
+    expect(await memberBounds()).toEqual(selectedBounds);
+    await node.getByText("Customer", { exact: true }).click();
+    await node.getByRole("button", { name: "Edit field id: string" }).click();
+    await page.getByLabel("field signature").fill("email: string");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(node).toContainText("email: string");
+    await node.getByRole("button", { name: "Edit method save(): void" }).click();
+    await page.getByRole("button", { name: "Delete method", exact: true }).click();
+    await expect(node).not.toContainText("save(): void");
+    await page.keyboard.press("Control+z");
+    await expect(node).toContainText("save(): void");
+    const expandedHeight = await node.evaluate((element) => element.clientHeight);
+    await node.getByRole("button", { name: "Collapse class" }).click();
+    await expect(node).not.toContainText("email: string");
+    await expect(node).toContainText("Customer");
+    await expect
+        .poll(() => node.evaluate((element) => element.clientHeight))
+        .toBeLessThan(expandedHeight);
+    await page.getByRole("link", { name: "Done" }).click();
+    await expect(page).toHaveURL("/projects");
+    await page.getByText("Class diagram", { exact: true }).first().click();
+    await node.getByRole("button", { name: "Expand class" }).click();
+    await expect.poll(() => node.evaluate((element) => element.clientHeight)).toBe(expandedHeight);
+    await expect(node).toContainText("email: string");
+    await expect(node).toContainText("save(): void");
+    await expect(node).toContainText("static email: string");
+    await expect(node).toContainText("abstract save(): void");
+    await node.getByText("static email: string", { exact: true }).dblclick();
+    const inline = node.getByLabel("Inline field");
+    await inline.fill("draft: string");
+    await inline.press("Shift+Enter");
+    await expect(inline).toBeFocused();
+    await expect(inline).toHaveValue("draft: string");
+    await inline.press("Escape");
+    await expect(node).toContainText("static email: string");
+    await node.getByRole("button", { name: "More field" }).click();
+    const field = page.getByLabel("field signature");
+    await field.fill("id: number");
+    await field.press("Shift+Enter");
+    await expect(field).toBeFocused();
+    await field.press("Enter");
+    await expect(node).toContainText("id: number");
+    await node.getByRole("button", { name: "Move field id: number" }).press("ArrowUp");
+    await expect(node).toHaveText(/id: number.*email: string/);
+    await node.getByText("id: number", { exact: true }).hover();
+    await node.getByRole("button", { name: "Delete field id: number" }).click();
+    await expect(node).not.toContainText("id: number");
+    await expect(node).toContainText("email: string");
+    await page.keyboard.press("Control+z");
+    await expect(node).toHaveText(/id: number.*email: string/);
+});
+
 test("creates a project and opens the empty React Flow canvas", async ({ page }) => {
     await createProject(page, "Commerce platform");
 
