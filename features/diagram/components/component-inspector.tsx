@@ -74,6 +74,8 @@ import {
 import { EditorPanelHeader } from "./editor-panel-header";
 import { ConnectionInspector } from "./connection-inspector";
 import { GroupInspector } from "./group-inspector";
+import { ShapeInspector } from "./shape-inspector";
+import { TooltipToggleGroupItem, capitalize } from "./tooltip-toggle";
 
 const openSections = ["content", "layout", "background", "border", "icon", "typography"];
 const multiSelectionOpenSections = ["arrange", "background", "border", "icon", "typography"];
@@ -182,10 +184,11 @@ function AppearanceSections({
                         }}
                     >
                         {componentColorPresets.map((preset) => (
-                            <ToggleGroupItem
+                            <TooltipToggleGroupItem
                                 key={preset}
                                 value={preset}
                                 aria-label={`${preset} color preset`}
+                                tooltip={capitalize(preset)}
                                 className="size-9 rounded-lg p-0 data-pressed:border-foreground/20 data-pressed:bg-background data-pressed:shadow-xs"
                             >
                                 <span
@@ -194,7 +197,7 @@ function AppearanceSections({
                                         componentPresetSwatches[preset],
                                     )}
                                 />
-                            </ToggleGroupItem>
+                            </TooltipToggleGroupItem>
                         ))}
                     </ToggleGroup>
                 </Field>
@@ -562,11 +565,11 @@ function InspectorEditor({
                                     const LayoutIcon = option.icon;
 
                                     return (
-                                        <ToggleGroupItem
+                                        <TooltipToggleGroupItem
                                             key={option.value}
                                             value={option.value}
                                             aria-label={option.label}
-                                            title={option.label}
+                                            tooltip={option.label}
                                             className="h-14 flex-col gap-1 rounded-lg p-0 text-muted-foreground data-pressed:border-primary/30 data-pressed:bg-primary/8 data-pressed:text-primary"
                                             onPressedChange={(pressed) => {
                                                 if (pressed) changeLayout(option.value);
@@ -576,7 +579,7 @@ function InspectorEditor({
                                             <span className="text-[11px] leading-none font-medium">
                                                 {option.shortLabel}
                                             </span>
-                                        </ToggleGroupItem>
+                                        </TooltipToggleGroupItem>
                                     );
                                 })}
                             </ToggleGroup>
@@ -964,8 +967,14 @@ export function ComponentInspector({ onHide }: { onHide: () => void }) {
         selectedNodeIds.length === 1
             ? nodes.find((node) => node.id === selectedNodeIds[0] && node.type === "group")
             : undefined;
+    const selectedShape =
+        selectedNodeIds.length === 1
+            ? nodes.find((node) => node.id === selectedNodeIds[0] && node.type === "shape")
+            : undefined;
+    // Groups and shapes have no multi-edit panel, so any mix with them is only a count.
     const selectedGroupCount = nodes.filter(
-        (node) => node.type === "group" && selectedNodeIds.includes(node.id),
+        (node) =>
+            (node.type === "group" || node.type === "shape") && selectedNodeIds.includes(node.id),
     ).length;
     const selectedEdge = edges.find((edge) => selectedEdgeIds.includes(edge.id));
 
@@ -983,6 +992,8 @@ export function ComponentInspector({ onHide }: { onHide: () => void }) {
                 />
             ) : selectedGroup?.type === "group" ? (
                 <GroupInspector node={selectedGroup} onHide={onHide} />
+            ) : selectedShape?.type === "shape" ? (
+                <ShapeInspector node={selectedShape} onHide={onHide} />
             ) : selectedEdge ? (
                 <ConnectionInspector edge={selectedEdge} onHide={onHide} />
             ) : (

@@ -101,11 +101,14 @@ export function ColorControl({
     value,
     suggestedValue,
     onChange,
+    trailing,
 }: {
     label: string;
     value: `#${string}` | null;
     suggestedValue: string;
     onChange: (value: `#${string}` | null) => void;
+    /** Extra controls shown after the reset button, such as a bold toggle for a text color. */
+    trailing?: ReactNode;
 }) {
     return (
         <Field className="gap-1.5">
@@ -152,6 +155,7 @@ export function ColorControl({
                 >
                     <RotateCcw className="size-3.5" />
                 </Button>
+                {trailing}
             </div>
         </Field>
     );

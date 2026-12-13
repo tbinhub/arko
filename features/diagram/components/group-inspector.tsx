@@ -12,7 +12,7 @@ import { COMPONENT_DESCRIPTION_MAX_LENGTH } from "@/features/diagram/nodes/compo
 import { Switch } from "@/components/ui/switch";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ToggleGroup } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { groupColors, groupColorStyles } from "@/features/diagram/nodes/group/group-node.colors";
 import type { GroupNode } from "@/features/diagram/nodes/group/group-node.types";
@@ -23,10 +23,11 @@ import {
     inspectorSwitchClassName,
 } from "./editor-inspector-controls";
 import { EditorPanelHeader } from "./editor-panel-header";
+import { TooltipToggleGroupItem, capitalize } from "./tooltip-toggle";
 
 const openSections = ["content", "color"];
 
-function HeaderButton({
+export function HeaderButton({
     label,
     onClick,
     destructive = false,
@@ -77,7 +78,7 @@ export function GroupInspector({ node, onHide }: { node: GroupNode; onHide: () =
         <div className={inspectorPanelClassName}>
             <div className="border-b">
                 <EditorPanelHeader
-                    title="Group"
+                    title="Configuration"
                     actions={
                         <>
                             <div className="flex items-center gap-0.5">
@@ -184,10 +185,11 @@ export function GroupInspector({ node, onHide }: { node: GroupNode; onHide: () =
                                 }}
                             >
                                 {groupColors.map((color) => (
-                                    <ToggleGroupItem
+                                    <TooltipToggleGroupItem
                                         key={color}
                                         value={color}
                                         aria-label={`${color} group color`}
+                                        tooltip={capitalize(color)}
                                         className="size-9 rounded-lg p-0 data-pressed:border-foreground/20 data-pressed:bg-background data-pressed:shadow-xs"
                                     >
                                         <span
@@ -196,7 +198,7 @@ export function GroupInspector({ node, onHide }: { node: GroupNode; onHide: () =
                                                 groupColorStyles[color].swatch,
                                             )}
                                         />
-                                    </ToggleGroupItem>
+                                    </TooltipToggleGroupItem>
                                 ))}
                             </ToggleGroup>
                         </Field>
