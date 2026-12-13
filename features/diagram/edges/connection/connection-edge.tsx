@@ -3,7 +3,6 @@
 import {
     BaseEdge,
     EdgeLabelRenderer,
-    EdgeText,
     getBezierPath,
     getStraightPath,
     useReactFlow,
@@ -23,6 +22,12 @@ import { getComponentIcon } from "@/features/diagram/nodes/component/component-n
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { connectionPresetColorValues } from "./connection-edge-appearance";
 import {
+    measureLabel,
+    placeLabelAlongPath,
+    placeLabelOnRoute,
+    samplePath,
+} from "./connection-label-placement";
+import {
     CONNECTION_BEND_POINT_LIMIT,
     CONNECTION_LABEL_MAX_LENGTH,
 } from "./connection-edge.constants";
@@ -38,6 +43,9 @@ import type {
     ConnectionMarker,
     ConnectionShape,
 } from "./connection-edge.types";
+
+const LABEL_FONT_SIZE = 12;
+const LABEL_FONT_WEIGHT = 600;
 
 // One dash cycle, so the line flows at about the same pace as the icon or text carrier.
 const dashFlowDuration: Record<ConnectionAnimationSpeed, number> = {
@@ -161,6 +169,17 @@ export function ConnectionEdgeComponent({
           : data.line.style === "dotted"
             ? "2 6"
             : undefined;
+    // The label sits on the line and runs along it, like AvyDraw. Stepped routes only ever have
+    // horizontal and vertical runs, so their label stands on the vertical run (flat only when there is none).
+    const labelWidth = data.label
+        ? measureLabel(data.label, LABEL_FONT_SIZE, LABEL_FONT_WEIGHT).width
+        : 0;
+    const labelPlacement = !data.label
+        ? { center: { x: labelX, y: labelY }, angle: 0 }
+        : data.line.shape === "smooth-step"
+          ? placeLabelOnRoute(smoothStepRoute.points)
+          : placeLabelAlongPath(samplePath(path), labelWidth);
+    const labelCenter = labelPlacement.center;
     const animationIcon = getComponentIcon(data.animation.icon);
     const animationText = data.animation.text || "DATA";
     const textCarrierWidth = Math.min(144, Math.max(38, animationText.length * 7 + 18));
@@ -384,15 +403,25 @@ export function ConnectionEdgeComponent({
                 </g>
             ) : null}
             {data.label && !editingLabel ? (
-                <EdgeText
+                <text
+                    x={labelCenter.x}
+                    y={labelCenter.y}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill={labelColor}
+                    fontSize={LABEL_FONT_SIZE}
+                    fontWeight={LABEL_FONT_WEIGHT}
+                    transform={`rotate(${labelPlacement.angle} ${labelCenter.x} ${labelCenter.y})`}
+                    // A halo in the canvas color keeps the text readable where it crosses the line.
+                    stroke="var(--background)"
+                    strokeWidth={4}
+                    strokeLinejoin="round"
+                    paintOrder="stroke"
+                    className="cursor-text select-none"
                     onDoubleClick={startEditingLabel}
-                    x={labelX}
-                    // sits just above the line instead of crossing it
-                    y={labelY - 14}
-                    label={data.label}
-                    labelStyle={{ fill: labelColor, fontSize: 12, fontWeight: 600 }}
-                    labelShowBg={false}
-                />
+                >
+                    {data.label}
+                </text>
             ) : null}
             {editingLabel ? (
                 <EdgeLabelRenderer>
