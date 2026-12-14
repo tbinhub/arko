@@ -1,13 +1,33 @@
 import { PreviewStructure, previewBackgroundClassName, previewBox } from "./structure-preview";
 
-// The schema template in miniature, in a 520 x 280 viewBox: four tables in a row joined by
-// straight lines between level key rows, and two side tables on mirrored curves.
+// The schema template in miniature, in a 520 x 280 viewBox: six tables in one row, each line
+// straight between two level key rows. In an 80-high box the first two rows sit 28.9 and 42.2
+// below its top, so a table moves by whole rows of 13.3 to line its key up.
+const TOP = 86;
+const ROW = 13.3;
+const tables = [
+    { x: 18, rows: 0, keyRows: 1, widths: [0.35, 0.6, 0.7, 0.5] },
+    { x: 102, rows: 1, keyRows: 1, widths: [0.35, 0.75, 0.6, 0.7] },
+    { x: 186, rows: 0, keyRows: 1, widths: [0.35, 0.6, 0.7, 0.5] },
+    { x: 270, rows: 0, keyRows: 2, widths: [0.6, 0.7, 0.5, 0.65] },
+    { x: 354, rows: 1, keyRows: 1, widths: [0.35, 0.7, 0.75, 0.6] },
+    { x: 438, rows: 2, keyRows: 1, widths: [0.35, 0.6, 0.55, 0.7] },
+] as const;
+const WIDTH = 64;
+const rowY = (table: number, row: number) => TOP + tables[table].rows * ROW + 28.9 + row * ROW;
+
+/** Each line from the right edge of one table to the left edge of the next, at one height. */
 const lines = [
-    "M108 67H148",
-    "M240 51H280",
-    "M372 67H412",
-    "M16 67C-20 67 20 211 56 211",
-    "M504 83C540 83 500 211 464 211",
+    // addresses.user_id -> users.id
+    { from: 0, y: rowY(0, 1), left: "many", right: "one" },
+    // users.id <- orders.user_id
+    { from: 1, y: rowY(1, 0), left: "one", right: "many" },
+    // orders.id <- order_items.order_id
+    { from: 2, y: rowY(2, 0), left: "one", right: "many" },
+    // order_items.product_id -> products.id
+    { from: 3, y: rowY(3, 1), left: "many", right: "one" },
+    // products.category_id -> categories.id
+    { from: 4, y: rowY(4, 1), left: "many", right: "one" },
 ] as const;
 
 /** Crow's foot "many" end meeting a table at (x, y), opening toward it. */
@@ -36,53 +56,30 @@ export function ErdTemplatePreview() {
                 strokeWidth="1.5"
                 preserveAspectRatio="none"
             >
-                {lines.map((d) => (
-                    <path key={d} d={d} />
-                ))}
-                <One x={108} y={67} toward={-1} />
-                <Many x={148} y={67} toward={1} />
-                <One x={240} y={51} toward={-1} />
-                <Many x={280} y={51} toward={1} />
-                <Many x={372} y={67} toward={-1} />
-                <One x={412} y={67} toward={1} />
+                {lines.map(({ from, y, left, right }) => {
+                    const start = tables[from].x + WIDTH;
+                    const end = tables[from + 1].x;
+                    const Left = left === "many" ? Many : One;
+                    const Right = right === "many" ? Many : One;
+                    return (
+                        <g key={from}>
+                            <path d={`M${start} ${y}H${end}`} />
+                            <Left x={start} y={y} toward={-1} />
+                            <Right x={end} y={y} toward={1} />
+                        </g>
+                    );
+                })}
             </svg>
 
-            <PreviewStructure
-                style={previewBox(16, 42, 92, 80)}
-                tone="slate"
-                keyRows={1}
-                sections={[[0.35, 0.75, 0.6, 0.7]]}
-            />
-            <PreviewStructure
-                style={previewBox(148, 26, 92, 80)}
-                tone="slate"
-                keyRows={1}
-                sections={[[0.35, 0.6, 0.7, 0.5]]}
-            />
-            <PreviewStructure
-                style={previewBox(280, 26, 92, 80)}
-                tone="slate"
-                keyRows={2}
-                sections={[[0.6, 0.7, 0.5, 0.65]]}
-            />
-            <PreviewStructure
-                style={previewBox(412, 42, 92, 80)}
-                tone="slate"
-                keyRows={1}
-                sections={[[0.35, 0.7, 0.75, 0.6]]}
-            />
-            <PreviewStructure
-                style={previewBox(56, 170, 92, 80)}
-                tone="slate"
-                keyRows={1}
-                sections={[[0.35, 0.6, 0.7, 0.5]]}
-            />
-            <PreviewStructure
-                style={previewBox(372, 170, 92, 80)}
-                tone="slate"
-                keyRows={1}
-                sections={[[0.35, 0.6, 0.55, 0.7]]}
-            />
+            {tables.map((table) => (
+                <PreviewStructure
+                    key={table.x}
+                    style={previewBox(table.x, TOP + table.rows * ROW, WIDTH, 80)}
+                    tone="slate"
+                    keyRows={table.keyRows}
+                    sections={[table.widths]}
+                />
+            ))}
         </div>
     );
 }

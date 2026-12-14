@@ -37,13 +37,23 @@ export function createErdTemplateDocument(diagramId: string): DiagramDocument {
     // A fresh timestamp is applied when a user creates a project from this document.
     const timestamp = "2026-01-01T00:00:00.000Z";
 
-    // A shop's schema, symmetric about its centre. The order chain runs along the top, users,
-    // orders, order lines and products, each foreign key row level with the key it references so
-    // those lines are dead straight. Addresses and categories hang below the two outer tables,
-    // mirrored, on curved lines. A column row sits 28px below the one above it, so a table is
-    // raised or lowered by whole rows to line its key up.
+    // A shop's schema in one row, left to right: addresses, users, orders, order lines, products
+    // and categories. Every foreign key points at a neighbour, and each table is raised or lowered
+    // by whole rows so the two rows a line joins sit level, which keeps every line dead straight.
+    // A column row sits 28px below the one above it.
     const ROW = 28;
     const tables = [
+        table(
+            "addresses",
+            columns(
+                "addresses",
+                "id uuid pk",
+                "user_id uuid fk nn",
+                "line1 varchar(120) nn",
+                "city varchar(80) nn",
+                "country char(2) nn",
+            ),
+        ),
         table(
             "users",
             columns("users", "id uuid pk", "email varchar(255) nn uq", "name varchar(120) nn", [
@@ -87,50 +97,22 @@ export function createErdTemplateDocument(diagramId: string): DiagramDocument {
                 ["stock integer nn", { defaultValue: "0" }],
             ),
         ),
+        table(
+            "categories",
+            columns("categories", "id uuid pk", "name varchar(80) nn uq", "slug varchar(80) nn uq"),
+        ),
     ];
-    // Equal gaps between the top tables; users and products sit one row lower than the middle
-    // pair, because their keys meet the second row of orders and of order_items.
+    // Equal gaps along the row. A key in the first row meets a foreign key in the second, so the
+    // table holding the key sits one row lower than its neighbour.
     const GAP = 160;
     const TOP = 40;
-    const offsets = [ROW, 0, 0, ROW];
+    const offsets = [0, ROW, 0, 0, ROW, 2 * ROW];
     let x = 40;
-    const top = tables.map((node, index) => {
+    const nodes: ComponentNode[] = tables.map((node, index) => {
         const placed = { ...node, position: { x, y: TOP + offsets[index] } };
         x += (node.width ?? 0) + GAP;
         return placed;
     });
-    const [users, , , products] = top;
-    const lowest = Math.max(...top.map((node) => node.position.y + (node.height ?? 0)));
-    const below = lowest + 120;
-    const addresses = table(
-        "addresses",
-        columns(
-            "addresses",
-            "id uuid pk",
-            "user_id uuid fk nn",
-            "line1 varchar(120) nn",
-            "city varchar(80) nn",
-            "country char(2) nn",
-        ),
-    );
-    const categories = table(
-        "categories",
-        columns("categories", "id uuid pk", "name varchar(80) nn uq", "slug varchar(80) nn uq"),
-    );
-    // Addresses sit under users and categories under products, each moved the same distance in
-    // toward the middle, so the lines out to the outer side bow into two mirrored curves.
-    const INSET = 160;
-    const nodes: ComponentNode[] = [
-        ...top,
-        { ...addresses, position: { x: users.position.x + INSET, y: below } },
-        {
-            ...categories,
-            position: {
-                x: products.position.x + (products.width ?? 0) - (categories.width ?? 0) - INSET,
-                y: below,
-            },
-        },
-    ];
 
     const column = (id: string) => {
         const tableId = id.split(".")[0];
@@ -148,7 +130,6 @@ export function createErdTemplateDocument(diagramId: string): DiagramDocument {
         fromSide: "left" | "right",
         to: string,
         toSide: "left" | "right",
-        shape: "straight" | "bezier" = "straight",
     ): ConnectionEdge => {
         const { startMarker, endMarker } = inferColumnRelationship(column(from), column(to));
         return relation({
@@ -159,23 +140,15 @@ export function createErdTemplateDocument(diagramId: string): DiagramDocument {
             targetHandle: columnHandleId(to, toSide),
             startMarker,
             endMarker,
-            shape,
         });
     };
 
     const edges: ConnectionEdge[] = [
+        reference("addresses-user", "addresses.user_id", "right", "users.id", "left"),
         reference("orders-user", "orders.user_id", "left", "users.id", "right"),
         reference("items-order", "order_items.order_id", "left", "orders.id", "right"),
         reference("items-product", "order_items.product_id", "right", "products.id", "left"),
-        reference("addresses-user", "addresses.user_id", "left", "users.id", "left", "bezier"),
-        reference(
-            "products-category",
-            "products.category_id",
-            "right",
-            "categories.id",
-            "right",
-            "bezier",
-        ),
+        reference("products-category", "products.category_id", "right", "categories.id", "left"),
     ];
 
     return {

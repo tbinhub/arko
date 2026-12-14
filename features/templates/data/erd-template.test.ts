@@ -44,23 +44,18 @@ describe("erd template", () => {
         for (const node of document.nodes) {
             expect(normalizeComponentNode(node)?.data).toEqual(node.data);
         }
-        expect(document.nodes.map((node) => node.id)).toEqual([
-            "users",
-            "orders",
-            "order_items",
-            "products",
-            "addresses",
-            "categories",
-        ]);
+        expect(document.nodes.map((node) => node.id)).toEqual(order);
     });
 
-    it("lays the order chain out straight and the side tables as mirror images", () => {
+    const order = ["addresses", "users", "orders", "order_items", "products", "categories"];
+
+    it("lays every table out in one row joined by straight lines", () => {
         const edges = new Map(document.edges.map((edge) => [edge.id, edge]));
-        const straight = ["orders-user", "items-order", "items-product"];
-        for (const id of straight) expect(edges.get(id)!.data.line.shape).toBe("straight");
-        expect(edges.get("addresses-user")!.data.line.shape).toBe("bezier");
-        expect(edges.get("products-category")!.data.line.shape).toBe("bezier");
-        expect(document.edges.every((edge) => edge.data.line.shape !== "smooth-step")).toBe(true);
+        for (const edge of document.edges) {
+            expect(edge.data.line.shape).toBe("straight");
+            // every line joins two neighbours in the row
+            expect(Math.abs(order.indexOf(edge.source) - order.indexOf(edge.target))).toBe(1);
+        }
 
         const node = (id: string) => document.nodes.find((item) => item.id === id)!;
         const rowCentre = (tableId: string, columnId: string) => {
@@ -72,18 +67,16 @@ describe("erd template", () => {
             return table.position.y + index * 28;
         };
         // each straight line joins two rows at the same height
-        for (const id of straight) {
-            const edge = edges.get(id)!;
+        for (const edge of edges.values()) {
             expect(rowCentre(edge.source, parseColumnHandle(edge.sourceHandle)!.columnId)).toBe(
                 rowCentre(edge.target, parseColumnHandle(edge.targetHandle)!.columnId),
             );
         }
-        // equal gaps along the top row, and both side tables on one line
-        const top = ["users", "orders", "order_items", "products"].map(node);
-        const gaps = top
+        // equal gaps along the row
+        const row = order.map(node);
+        const gaps = row
             .slice(1)
-            .map((table, index) => table.position.x - top[index].position.x - top[index].width!);
+            .map((table, index) => table.position.x - row[index].position.x - row[index].width!);
         expect(new Set(gaps).size).toBe(1);
-        expect(node("addresses").position.y).toBe(node("categories").position.y);
     });
 });
