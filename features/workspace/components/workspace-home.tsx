@@ -12,6 +12,7 @@ import { HeroDiagramNotes } from "@/features/workspace/components/hero-diagram-n
 import { WorkflowTemplatePreview } from "@/features/workspace/components/workflow-template-preview";
 import { MicroservicesTemplatePreview } from "@/features/templates/components/microservices-template-preview";
 import { AwsTemplatePreview } from "@/features/templates/components/aws-template-preview";
+import { GcpTemplatePreview } from "@/features/templates/components/gcp-template-preview";
 
 export function WorkspaceHome() {
     return (
@@ -154,7 +155,7 @@ export function WorkspaceHome() {
                         </p>
                     </Reveal>
 
-                    <div className="mt-8 grid gap-5 sm:grid-cols-2">
+                    <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                         <Reveal delay={0.08}>
                             <Link
                                 href={"/templates/microservices" as Route}
@@ -166,7 +167,7 @@ export function WorkspaceHome() {
                                     </div>
                                     <CardContent className="p-5 sm:p-6">
                                         <h3 className="font-heading text-xl font-semibold tracking-tight">
-                                            Microservices Architecture
+                                            Microservices
                                         </h3>
                                         <p className="mt-2 text-sm leading-6 text-muted-foreground">
                                             API gateway with storage and notification.
@@ -186,10 +187,30 @@ export function WorkspaceHome() {
                                     </div>
                                     <CardContent className="p-5 sm:p-6">
                                         <h3 className="font-heading text-xl font-semibold tracking-tight">
-                                            AWS Architecture
+                                            AWS
                                         </h3>
                                         <p className="mt-2 text-sm leading-6 text-muted-foreground">
                                             Web Application in AWS architecture
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                            </Link>
+                        </Reveal>
+                        <Reveal delay={0.24}>
+                            <Link
+                                href={"/templates/gcp" as Route}
+                                className="group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                            >
+                                <Card className="gap-0 overflow-hidden py-0 shadow-none transition-[transform,border-color,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:border-primary/35 group-hover:shadow-lg">
+                                    <div className="h-64 border-b bg-muted/20">
+                                        <GcpTemplatePreview />
+                                    </div>
+                                    <CardContent className="p-5 sm:p-6">
+                                        <h3 className="font-heading text-xl font-semibold tracking-tight">
+                                            Google Cloud
+                                        </h3>
+                                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                                            Web Application in Google Cloud architecture
                                         </p>
                                     </CardContent>
                                 </Card>

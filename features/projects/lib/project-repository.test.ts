@@ -41,8 +41,8 @@ describe("project repository", () => {
     it("creates an editable project from a template", async () => {
         const { project, document } = await createProjectFromTemplate("microservices");
 
-        expect(project.name).toBe("Microservices Architecture");
-        expect(document.title).toBe("Microservices Architecture");
+        expect(project.name).toBe("Microservices");
+        expect(document.title).toBe("Microservices");
         expect(document.nodes.length).toBeGreaterThanOrEqual(10);
         expect(document.edges.some((edge) => edge.data.animation.enabled)).toBe(true);
         expect(await getProjectDiagrams(project.id)).toHaveLength(1);

@@ -168,7 +168,7 @@ export function createMicroservicesTemplateDocument(diagramId: string): DiagramD
     return {
         schemaVersion: diagramSchemaVersion,
         id: diagramId,
-        title: "Microservices Architecture",
+        title: "Microservices",
         createdAt: timestamp,
         updatedAt: timestamp,
         viewport: { x: 0, y: 0, zoom: 1 },
@@ -179,7 +179,7 @@ export function createMicroservicesTemplateDocument(diagramId: string): DiagramD
 
 export const microservicesTemplate: DiagramTemplate = {
     id: "microservices",
-    title: "Microservices Architecture",
+    title: "Microservices",
     category: "Software architecture",
     createDocument: createMicroservicesTemplateDocument,
 };
