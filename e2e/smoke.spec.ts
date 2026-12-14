@@ -154,17 +154,15 @@ test("previews and uses the Class Architecture template", async ({ page }) => {
     for (let index = 0; index < 9; index += 1) {
         await expect(previewNodes.nth(index)).toBeInViewport();
     }
-    await expect(preview).toContainText("«interface»");
-    await expect(preview).toContainText("«enumeration»");
+    await expect(preview).toContainText("<<interface>>");
+    await expect(preview).toContainText("<<enum>>");
 
     await page.getByRole("button", { name: "Use template" }).click();
     await expect(page).toHaveURL(/\/projects\/[^/]+\/diagrams\/[^/]+/);
-    await expect(page.locator(".react-flow__node-component")).toHaveCount(9);
-    await expect(page.locator(".react-flow__edge")).toHaveCount(8);
-    await expect(page.getByTestId("rf__node-user").getByText("User", { exact: true })).toHaveCSS(
-        "font-style",
-        "italic",
-    );
+    const editor = page.getByRole("application");
+    await expect(editor.locator(".react-flow__node-component")).toHaveCount(9);
+    await expect(editor.locator(".react-flow__edge")).toHaveCount(8);
+    await expect(editor.getByTestId("rf__node-user")).toContainText("<<abstract>>");
 });
 
 test("previews and uses the ERD Schema template", async ({ page }) => {
@@ -185,10 +183,11 @@ test("previews and uses the ERD Schema template", async ({ page }) => {
 
     await page.getByRole("button", { name: "Use template" }).click();
     await expect(page).toHaveURL(/\/projects\/[^/]+\/diagrams\/[^/]+/);
-    await expect(page.locator(".react-flow__node-component")).toHaveCount(6);
-    await expect(page.locator(".react-flow__edge")).toHaveCount(5);
+    const editor = page.getByRole("application");
+    await expect(editor.locator(".react-flow__node-component")).toHaveCount(6);
+    await expect(editor.locator(".react-flow__edge")).toHaveCount(5);
     await expect(
-        page.locator(".react-flow__node-component").filter({ hasText: "order_items" }),
+        editor.locator(".react-flow__node-component").filter({ hasText: "order_items" }),
     ).toContainText("unit_price");
 });
 
@@ -316,7 +315,7 @@ test("edits UML enumeration values and folds sections on the node", async ({ pag
     };
     await expect(page.getByRole("combobox", { name: "Class type" })).toHaveCount(0);
     await choose("Enum");
-    await expect(node).toContainText("«enumeration»");
+    await expect(node).toContainText("<<enum>>");
     await node.getByRole("button", { name: "Add value" }).click();
     const value = node.getByLabel("New value");
     await value.fill("PENDING");
@@ -346,6 +345,20 @@ test("edits UML enumeration values and folds sections on the node", async ({ pag
     await expect(node).toContainText("Fields (0)");
 });
 
+async function expectSingleRow(buttons: import("@playwright/test").Locator, count: number) {
+    await expect(buttons).toHaveCount(count);
+    await expect
+        .poll(async () => {
+            const boxes = await Promise.all(
+                (await buttons.all()).map((item) => item.boundingBox()),
+            );
+            if (boxes.length !== count || boxes.some((box) => !box)) return Infinity;
+            const tops = boxes.map((box) => box!.y);
+            return Math.max(...tops) - Math.min(...tops);
+        })
+        .toBeLessThan(1);
+}
+
 test("edits UML class members on the canvas and persists them", async ({ page }) => {
     await createProject(page, "Class diagram");
     await page.getByRole("textbox", { name: "Search nodes" }).fill("Class");
@@ -356,9 +369,8 @@ test("edits UML class members on the canvas and persists them", async ({ page })
     await expect(node).toContainText("Customer");
     await node.getByRole("button", { name: "Edit class type" }).click();
     await page.getByRole("button", { name: "Abstract", exact: true }).click();
-    // UML marks an abstract class by setting its name in italics
-    await expect(node.getByText("Customer", { exact: true })).toHaveCSS("font-style", "italic");
-    await expect(node).not.toContainText("abstract");
+    await expect(node).toContainText("<<abstract>>");
+    await expect(node.getByText("Customer", { exact: true })).toHaveCSS("font-style", "normal");
 
     // members are typed in one line, with an optional visibility symbol and keywords
     await node.getByRole("button", { name: "Add field" }).click();
@@ -373,11 +385,11 @@ test("edits UML class members on the canvas and persists them", async ({ page })
     await newMethod.press("Tab");
     await expect(newMethod).toHaveValue("");
     await newMethod.press("Escape");
-    // static members are underlined and abstract operations set in italics, not spelled out
-    const fieldText = node.getByText("id: string", { exact: true });
-    const methodText = node.getByText("save(): void", { exact: true });
-    await expect(fieldText).toHaveCSS("text-decoration-line", "underline");
-    await expect(methodText).toHaveCSS("font-style", "italic");
+    // the static and abstract keywords stay written out in lowercase
+    const fieldText = node.getByText("static id: string", { exact: true });
+    const methodText = node.getByText("abstract save(): void", { exact: true });
+    await expect(fieldText).toHaveCSS("text-decoration-line", "none");
+    await expect(methodText).toHaveCSS("font-style", "normal");
     await expect(fieldText.locator("..")).toContainText("-");
     await expect(methodText.locator("..")).toContainText("+");
     const memberBounds = () => Promise.all([fieldText.boundingBox(), methodText.boundingBox()]);
@@ -390,16 +402,34 @@ test("edits UML class members on the canvas and persists them", async ({ page })
     await node.getByText("Customer", { exact: true }).click();
     await node.getByRole("button", { name: "Edit field id: string" }).click();
     const dialog = page.getByRole("dialog", { name: "Edit field" });
+    await expect(dialog).toBeVisible();
+    await expect
+        .poll(async () => {
+            const frame = (await node.boundingBox())!;
+            const popup = (await dialog.boundingBox())!;
+            return Math.max(popup.x - frame.x - frame.width, frame.x - popup.x - popup.width);
+        })
+        .toBeGreaterThan(0);
+    await expect
+        .poll(async () => {
+            const frame = (await node.boundingBox())!;
+            const popup = (await dialog.boundingBox())!;
+            return Math.abs(frame.y + frame.height / 2 - popup.y - popup.height / 2);
+        })
+        .toBeLessThan(2);
+    await expectSingleRow(dialog.getByText(/^(static|constant)$/), 2);
+    await expect(dialog.getByText(/^(readonly|final|const)$/)).toHaveCount(0);
     await dialog.getByLabel("Private", { exact: true }).hover();
     await expect(page.getByText("Private", { exact: true })).toBeVisible();
+    await dialog.getByText("constant", { exact: true }).click();
     await page.getByLabel("field signature").fill("email: string");
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(node).toContainText("email: string");
+    await expect(node).toContainText("static constant email: string");
     await node.getByRole("button", { name: "Edit method save(): void" }).click();
     await page.getByRole("button", { name: "Delete method", exact: true }).click();
     await expect(node).not.toContainText("save(): void");
     await page.keyboard.press("Control+z");
-    await expect(node).toContainText("save(): void");
+    await expect(node).toContainText("abstract save(): void");
     const expandedHeight = await node.evaluate((element) => element.clientHeight);
     await node.getByRole("button", { name: "Collapse class" }).click();
     await expect(node).not.toContainText("email: string");
@@ -412,22 +442,19 @@ test("edits UML class members on the canvas and persists them", async ({ page })
     await page.getByText("Class diagram", { exact: true }).first().click();
     await node.getByRole("button", { name: "Expand class" }).click();
     await expect.poll(() => node.evaluate((element) => element.clientHeight)).toBe(expandedHeight);
-    await expect(node.getByText("email: string", { exact: true })).toHaveCSS(
-        "text-decoration-line",
-        "underline",
-    );
-    await expect(node.getByText("save(): void", { exact: true })).toHaveCSS("font-style", "italic");
+    await expect(node).toContainText("static constant email: string");
+    await expect(node).toContainText("abstract save(): void");
 
     // inline editing shows the whole line; Shift+Enter never ends it
-    await node.getByText("email: string", { exact: true }).dblclick();
+    await node.getByText("static constant email: string", { exact: true }).dblclick();
     const inline = node.getByLabel("Inline field");
-    await expect(inline).toHaveValue("- static email: string");
+    await expect(inline).toHaveValue("- static constant email: string");
     await inline.fill("draft: string");
     await inline.press("Shift+Enter");
     await expect(inline).toBeFocused();
     await expect(inline).toHaveValue("draft: string");
     await inline.press("Escape");
-    await expect(node.getByText("email: string", { exact: true })).toBeVisible();
+    await expect(node.getByText("static constant email: string", { exact: true })).toBeVisible();
     await node.getByRole("button", { name: "Add field" }).click();
     const field = node.getByLabel("New field");
     await field.fill("id: number");
@@ -1973,6 +2000,103 @@ test("adds text and shapes, edits them, and keeps them after a reload", async ({
     await expect(page.getByLabel("Rectangle: Retry queue")).toBeVisible();
 });
 
+test("advanced diagram table constraints and a self reference survive reload", async ({ page }) => {
+    await page.setViewportSize({ width: 1800, height: 1000 });
+    await createProject(page, "Reporting tree");
+    await page.getByRole("textbox", { name: "Search nodes" }).fill("Table");
+    await page.getByRole("button", { name: "Add Table", exact: true }).click();
+    const table = page.locator(".react-flow__node-component");
+    await table.getByRole("button", { name: "Add column" }).click();
+    await table.getByLabel("New column").fill("parent_id uuid");
+    await table.getByLabel("New column").press("Enter");
+    await table.getByLabel("New column").press("Escape");
+    await expect(page.getByRole("button", { name: "Indexes", exact: true })).toHaveCount(0);
+    const indexes = table.getByRole("button", { name: "Manage indexes" });
+    await indexes.click();
+    await page.getByRole("button", { name: "Add index" }).click();
+    const create = page.getByRole("dialog", { name: "Create index" });
+    await page.getByLabel("Index name").fill("idx_parent");
+    await expect(create.getByRole("button", { name: "Save" })).toBeDisabled();
+    await create.getByRole("combobox", { name: "Index columns" }).click();
+    await page.getByRole("option", { name: "parent_id", exact: true }).click();
+    await page.getByRole("option", { name: "id", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await create.getByRole("switch", { name: "Unique" }).click();
+    await create.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("parent_id, id", { exact: true })).toBeVisible();
+    const edit = page.getByRole("button", { name: "Edit index idx_parent" });
+    await edit.click();
+    const editor = page.getByRole("dialog", { name: "Edit index" });
+    await editor.getByLabel("Index name").fill("discarded");
+    await editor.getByRole("button", { name: "Cancel" }).click();
+    await expect(edit).toBeVisible();
+    await page
+        .getByRole("dialog", { name: "Indexes" })
+        .getByRole("button", { name: "Close" })
+        .click();
+    await page.locator(".react-flow__pane").click({ position: { x: 460, y: 740 } });
+    const rows = table.locator("[data-column-id]");
+    const start = rows.filter({ hasText: "parent_id" });
+    await start.hover();
+    const handle = start.locator(".react-flow__handle-right");
+    await handle.hover();
+    await page.mouse.down();
+    await rows.first().hover();
+    await rows.first().locator(".react-flow__handle-right").hover();
+    await page.mouse.up();
+    const edge = page.locator(".react-flow__edge");
+    await expect(edge).toHaveCount(1);
+    await edge.locator(".react-flow__edge-interaction").dispatchEvent("click");
+    await page.getByLabel("Foreign key name").fill("fk_parent");
+    await page.getByRole("combobox", { name: "On delete" }).click();
+    await page.getByRole("option", { name: "Set null" }).click();
+    await page.waitForTimeout(850);
+    await page.reload();
+    await expect(edge).toHaveCount(1);
+    await edge.locator(".react-flow__edge-interaction").dispatchEvent("click");
+    await expect(page.getByLabel("Foreign key name")).toHaveValue("fk_parent");
+    await expect(page.getByRole("combobox", { name: "On delete" })).toContainText("Set null");
+    await table.getByText("Table", { exact: true }).click();
+    await page.getByRole("button", { name: "Hide configuration panel" }).click();
+    await indexes.click();
+    await edit.click();
+    await expect(editor.getByLabel("Index name")).toHaveValue("idx_parent");
+    await expect(editor.getByRole("switch", { name: "Unique" })).toBeChecked();
+    await editor.getByRole("button", { name: "Remove id", exact: true }).click();
+    await editor.getByLabel("Index name").fill("idx_tree");
+    await editor.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Delete index idx_tree" }).click();
+    await expect(page.getByText("No indexes yet.")).toBeVisible();
+});
+
+test("advanced diagram structured methods with generic parameters", async ({ page }) => {
+    await createProject(page, "Generic types");
+    await page.getByRole("textbox", { name: "Search nodes" }).fill("Class");
+    await page.getByRole("button", { name: "Add Class", exact: true }).click();
+    const node = page.locator("[data-component-node-id]");
+    await expect(page.getByLabel("Class name")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Validation/ })).toHaveCount(0);
+    await expect(page.getByText("Class definition", { exact: true })).toHaveCount(0);
+    await node.getByRole("button", { name: "Add method" }).click();
+    await node.getByLabel("New method").fill("find(): T");
+    await node.getByLabel("New method").press("Enter");
+    await node.getByLabel("New method").press("Escape");
+    await node.getByText("find(): T").hover();
+    await node.getByRole("button", { name: "Edit method find" }).click();
+    const editor = page.getByRole("dialog", { name: "Edit method" });
+    await editor.getByText("Edit structured fields").click();
+    await editor.getByLabel("Generic types").fill("T, K");
+    await editor.getByText("Add parameter").click();
+    await editor.getByLabel("Parameter 1 name").fill("key");
+    await editor.getByLabel("Parameter 1 type").fill("K");
+    await editor.getByText("async", { exact: true }).click();
+    await editor.getByText("Save", { exact: true }).click();
+    await expect(node).toContainText("async find<T, K>(key: K): T");
+    await page.waitForTimeout(850);
+    await page.reload();
+    await expect(node).toContainText("async find<T, K>(key: K): T");
+});
+
 test("builds database tables and links them with crow's foot markers", async ({ page }) => {
     await page.setViewportSize({ width: 1900, height: 1000 });
     await createProject(page, "Database workspace");
@@ -1992,6 +2116,8 @@ test("builds database tables and links them with crow's foot markers", async ({ 
     // rename from the inspector, then add a column with a type picked from the menu
     await users.getByText("Table", { exact: true }).click();
     const tableName = page.getByLabel("Table name");
+    await expect(tableName).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Validation|Primary key)$/ })).toHaveCount(0);
     await tableName.fill("users");
     await tableName.press("Enter");
     await expect(users).toContainText("users");
@@ -2016,10 +2142,36 @@ test("builds database tables and links them with crow's foot markers", async ({ 
     await row(users, "email").hover();
     await users.getByRole("button", { name: "Edit column email" }).click();
     const dialog = page.getByRole("dialog", { name: "Edit column" });
+    const generation = dialog.locator('[data-slot="toggle-group"][aria-label="Generation"]');
+    const choices = generation.getByRole("button");
+    await expectSingleRow(choices, 5);
+    for (const name of ["Identity", "Auto increment", "Sequence", "Generated column", "None"]) {
+        const option = generation.getByRole("button", { name, exact: true });
+        await option.click();
+        await expect(option).toHaveAttribute("aria-pressed", "true");
+        await expect(dialog.getByLabel("Generation options")).toHaveCount(name === "None" ? 0 : 1);
+    }
+    await expect(dialog).toBeVisible();
+    await expect
+        .poll(async () => {
+            const table = await users.boundingBox();
+            const editor = await dialog.boundingBox();
+            return (
+                table &&
+                editor &&
+                (editor.x >= table.x + table.width || editor.x + editor.width <= table.x)
+            );
+        })
+        .toBe(true);
+    await dialog.getByLabel("Column name").fill("discarded");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+    await users.getByRole("button", { name: "Edit column email" }).click();
+    await expect(dialog.getByLabel("Column name")).toHaveValue("email");
     await dialog.getByRole("button", { name: "Choose column type" }).click();
     await page.getByRole("menuitem", { name: "varchar(255)" }).click();
     await expect(dialog.getByLabel("Column type", { exact: true })).toHaveValue("varchar(255)");
-    await dialog.getByLabel("Default value").fill("''");
+    await dialog.getByLabel("Value", { exact: true }).fill("''");
     await dialog.getByLabel("Column note").fill("Used to sign in.");
     await dialog.getByLabel("Column note").press("Enter");
     await expect(dialog).toHaveCount(0);
