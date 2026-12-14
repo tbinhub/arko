@@ -142,12 +142,12 @@ test("previews and uses the RAG architecture template", async ({ page }) => {
     ).toBeVisible();
 });
 
-test("previews and uses the Class Architecture template", async ({ page }) => {
+test("previews and uses the Class Schema template", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: /Class Architecture/ }).click();
+    await page.getByRole("link", { name: /Class Schema/ }).click();
 
     await expect(page).toHaveURL("/templates/uml-class");
-    const preview = page.getByLabel("Class Architecture template preview");
+    const preview = page.getByLabel("Class Schema template preview");
     await expect(preview).toBeVisible();
     const previewNodes = preview.locator(".react-flow__node-component");
     await expect(previewNodes).toHaveCount(9);
@@ -163,6 +163,25 @@ test("previews and uses the Class Architecture template", async ({ page }) => {
     await expect(editor.locator(".react-flow__node-component")).toHaveCount(9);
     await expect(editor.locator(".react-flow__edge")).toHaveCount(8);
     await expect(editor.getByTestId("rf__node-user")).toContainText("<<abstract>>");
+});
+
+test("opens the AWS architecture preview and copies its three tiers into a project", async ({
+    page,
+}) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: /AWS Architecture/ }).click();
+    await expect(page).toHaveURL("/templates/aws");
+    const preview = page.getByLabel("AWS Architecture template preview");
+    await expect(preview.locator(".react-flow__node-component")).toHaveCount(6);
+    await expect(preview.locator(".react-flow__node.draggable")).toHaveCount(0);
+    await expect(preview.locator('[data-cloud-icon="aws-ecs"]')).toHaveCount(2);
+    await expect(preview.locator('[data-cloud-icon="aws-rds"]')).toHaveCount(2);
+    await page.getByRole("button", { name: "Use template" }).click();
+    await expect(page).toHaveURL(/\/projects\/[^/]+\/diagrams\/[^/]+/);
+    const editor = page.getByRole("application");
+    await expect(editor.locator(".react-flow__node-group")).toHaveCount(3);
+    await expect(editor.locator(".react-flow__node-component")).toHaveCount(6);
+    await expect(editor.locator(".react-flow__edge")).toHaveCount(6);
 });
 
 test("previews and uses the ERD Schema template", async ({ page }) => {
@@ -1923,6 +1942,66 @@ test("exports the diagram as PNG, SVG and PDF", async ({ page }) => {
         expect(content.startsWith(signature)).toBe(true);
         if (extension === "pdf") expect(content).toContain("/DCTDecode");
     }
+});
+
+test("keeps cylinder rims stable when extending the body", async ({ page }) => {
+    await page.setViewportSize({ width: 1800, height: 1000 });
+    await createProject(page, "Cylinder geometry");
+    for (const [name, axis, handle] of [
+        ["Database", "height", ".bottom:not(.left,.right)"],
+        ["Queue shape", "width", ".right:not(.top,.bottom)"],
+    ] as const) {
+        await page.getByRole("button", { name: `Add ${name}`, exact: true }).click();
+        const node = page.locator(".react-flow__node-shape.selected");
+        const rim = node.locator("svg g path").last();
+        const initial = (await node.boundingBox())![axis];
+        const depth = (await rim.boundingBox())![axis];
+        const grip = (await node.locator(`.react-flow__resize-control${handle}`).boundingBox())!;
+        const x = grip.x + grip.width / 2;
+        const y = grip.y + grip.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + (axis === "width" ? 300 : 0), y + (axis === "height" ? 300 : 0), {
+            steps: 12,
+        });
+        await page.mouse.up();
+        await expect
+            .poll(async () => (await node.boundingBox())![axis])
+            .toBeGreaterThan(initial * 2);
+        await expect.poll(async () => (await rim.boundingBox())![axis]).toBeCloseTo(depth, 0);
+        await page.keyboard.press("Delete");
+        await expect(node).toHaveCount(0);
+    }
+});
+
+test("adds database and queue cylinders from Advance and restores their labels", async ({
+    page,
+}) => {
+    await createProject(page, "Storage shapes");
+    const search = page.getByLabel("Search nodes");
+    for (const [kind, name] of [
+        ["Database", "Orders"],
+        ["Queue", "Events"],
+    ]) {
+        await search.fill(kind);
+        const add = page.getByRole("button", {
+            name: kind === "Queue" ? "Add Queue shape" : "Add Database",
+            exact: true,
+        });
+        await add.click();
+        const shape = page.locator(".react-flow__node-shape").getByLabel(kind, { exact: true });
+        await expect(shape.locator("svg > g > path")).toHaveCount(2);
+        await shape.dblclick();
+        const input = page.getByLabel(`${kind} text`);
+        await input.fill(name);
+        await input.blur();
+        await expect(page.getByLabel(`${kind}: ${name}`)).toBeVisible();
+    }
+    // Allow the editor's debounced save to finish before reloading.
+    await page.waitForTimeout(800);
+    await page.reload();
+    await expect(page.getByLabel("Database: Orders")).toBeVisible();
+    await expect(page.getByLabel("Queue: Events")).toBeVisible();
 });
 
 test("adds text and shapes, edits them, and keeps them after a reload", async ({ page }) => {
