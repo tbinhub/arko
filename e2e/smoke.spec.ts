@@ -92,16 +92,14 @@ test("exposes application metadata", async ({ page, request }) => {
 
 test("previews and uses the microservices template", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: /Microservices Architecture/ }).click();
+    await page.getByRole("link", { name: /Microservices/ }).click();
 
     await expect(page).toHaveURL("/templates/microservices");
-    await expect(
-        page.locator("header").filter({ hasText: "Microservices Architecture" }),
-    ).toBeVisible();
-    await expect(page.getByLabel("Microservices architecture template preview")).toBeVisible();
+    await expect(page.locator("header").filter({ hasText: "Microservices" })).toBeVisible();
+    await expect(page.getByLabel("Microservices template preview")).toBeVisible();
     await expect(page.locator(".react-flow__edge-connection animateMotion")).not.toHaveCount(0);
     const previewNodes = page
-        .getByLabel("Microservices architecture template preview")
+        .getByLabel("Microservices template preview")
         .locator(".react-flow__node-component");
     await expect(previewNodes).toHaveCount(12);
     for (let index = 0; index < 12; index += 1) {
@@ -119,117 +117,41 @@ test("previews and uses the microservices template", async ({ page }) => {
     ).toBeVisible();
 });
 
-test("previews and uses the RAG architecture template", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("link", { name: /RAG Architecture/ }).click();
-
-    await expect(page).toHaveURL("/templates/rag");
-    await expect(page.locator("header").filter({ hasText: "RAG Architecture" })).toBeVisible();
-    const preview = page.getByLabel("RAG Architecture template preview");
-    await expect(preview).toBeVisible();
-    await expect(page.locator(".react-flow__edge-connection animateMotion")).not.toHaveCount(0);
-    const previewNodes = preview.locator(".react-flow__node-component");
-    await expect(previewNodes).toHaveCount(8);
-    for (let index = 0; index < 8; index += 1) {
-        await expect(previewNodes.nth(index)).toBeInViewport();
-    }
-
-    await page.getByRole("button", { name: "Use template" }).click();
-    await expect(page).toHaveURL(/\/projects\/[^/]+\/diagrams\/[^/]+/);
-    await expect(page.locator(".react-flow__node-component")).toHaveCount(8);
-    await expect(
-        page.locator(".react-flow__node-component").filter({ hasText: "Vector Database" }),
-    ).toBeVisible();
-});
-
-test("previews and uses the Class Schema template", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("link", { name: /Class Schema/ }).click();
-
-    await expect(page).toHaveURL("/templates/uml-class");
-    const preview = page.getByLabel("Class Schema template preview");
-    await expect(preview).toBeVisible();
-    const previewNodes = preview.locator(".react-flow__node-component");
-    await expect(previewNodes).toHaveCount(9);
-    for (let index = 0; index < 9; index += 1) {
-        await expect(previewNodes.nth(index)).toBeInViewport();
-    }
-    await expect(preview).toContainText("<<interface>>");
-    await expect(preview).toContainText("<<enum>>");
-
-    await page.getByRole("button", { name: "Use template" }).click();
-    await expect(page).toHaveURL(/\/projects\/[^/]+\/diagrams\/[^/]+/);
-    const editor = page.getByRole("application");
-    await expect(editor.locator(".react-flow__node-component")).toHaveCount(9);
-    await expect(editor.locator(".react-flow__edge")).toHaveCount(8);
-    await expect(editor.getByTestId("rf__node-user")).toContainText("<<abstract>>");
-});
-
-test("opens the AWS architecture preview and copies its three tiers into a project", async ({
+test("opens the AWS architecture preview and copies the web application into a project", async ({
     page,
 }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: /AWS Architecture/ }).click();
+    await page.getByRole("link", { name: /AWS/ }).click();
     await expect(page).toHaveURL("/templates/aws");
-    const preview = page.getByLabel("AWS Architecture template preview");
-    await expect(preview.locator(".react-flow__node-component")).toHaveCount(6);
+    const preview = page.getByLabel("AWS template preview");
+    await expect(preview.locator(".react-flow__node-component")).toHaveCount(14);
     await expect(preview.locator(".react-flow__node.draggable")).toHaveCount(0);
     await expect(preview.locator('[data-cloud-icon="aws-ecs"]')).toHaveCount(2);
-    await expect(preview.locator('[data-cloud-icon="aws-rds"]')).toHaveCount(2);
+    await expect(preview.locator('[data-cloud-icon="aws-aurora"]')).toHaveCount(2);
     await page.getByRole("button", { name: "Use template" }).click();
     await expect(page).toHaveURL(/\/projects\/[^/]+\/diagrams\/[^/]+/);
     const editor = page.getByRole("application");
     await expect(editor.locator(".react-flow__node-group")).toHaveCount(3);
-    await expect(editor.locator(".react-flow__node-component")).toHaveCount(6);
-    await expect(editor.locator(".react-flow__edge")).toHaveCount(6);
+    await expect(editor.locator(".react-flow__node-component")).toHaveCount(14);
+    await expect(editor.locator(".react-flow__edge")).toHaveCount(15);
 });
 
-test("previews and uses the ERD Schema template", async ({ page }) => {
+test("opens the Google Cloud architecture preview and copies the web hosting path into a project", async ({
+    page,
+}) => {
     await page.goto("/");
-    await page.getByRole("link", { name: /ERD Schema/ }).click();
-
-    await expect(page).toHaveURL("/templates/erd");
-    const preview = page.getByLabel("ERD Schema template preview");
-    await expect(preview).toBeVisible();
-    const previewNodes = preview.locator(".react-flow__node-component");
-    await expect(previewNodes).toHaveCount(6);
-    for (let index = 0; index < 6; index += 1) {
-        await expect(previewNodes.nth(index)).toBeInViewport();
-    }
-    // every relationship ends in crow's feet at both tables
-    await expect(preview.locator('.react-flow__edge marker[viewBox="0 0 24 16"]')).toHaveCount(10);
-    await expect(preview).toContainText("addresses");
-
+    await page.getByRole("link", { name: /Google Cloud/ }).click();
+    await expect(page).toHaveURL("/templates/gcp");
+    const preview = page.getByLabel("Google Cloud template preview");
+    await expect(preview.locator(".react-flow__node-component")).toHaveCount(12);
+    await expect(preview.locator(".react-flow__node.draggable")).toHaveCount(0);
+    await expect(preview.locator('[data-cloud-icon="gcp-compute-engine"]')).toHaveCount(2);
+    await expect(preview.locator('[data-cloud-icon="gcp-cloud-armor"]')).toHaveCount(1);
     await page.getByRole("button", { name: "Use template" }).click();
     await expect(page).toHaveURL(/\/projects\/[^/]+\/diagrams\/[^/]+/);
     const editor = page.getByRole("application");
-    await expect(editor.locator(".react-flow__node-component")).toHaveCount(6);
-    await expect(editor.locator(".react-flow__edge")).toHaveCount(5);
-    await expect(
-        editor.locator(".react-flow__node-component").filter({ hasText: "order_items" }),
-    ).toContainText("unit_price");
-});
-
-test("previews and uses the Agent Architecture template", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("link", { name: /Agent Architecture/ }).click();
-
-    await expect(page).toHaveURL("/templates/agent-harness");
-    const preview = page.getByLabel("Agent Architecture template preview");
-    await expect(preview).toBeVisible();
-    await expect(page.locator(".react-flow__edge-connection animateMotion")).not.toHaveCount(0);
-    const previewNodes = preview.locator(".react-flow__node-component");
-    await expect(previewNodes).toHaveCount(20);
-    for (let index = 0; index < 20; index += 1) {
-        await expect(previewNodes.nth(index)).toBeInViewport();
-    }
-
-    await page.getByRole("button", { name: "Use template" }).click();
-    await expect(page).toHaveURL(/\/projects\/[^/]+\/diagrams\/[^/]+/);
-    await expect(page.locator(".react-flow__node-component")).toHaveCount(20);
-    await expect(
-        page.locator(".react-flow__node-component").filter({ hasText: "Agent Loop" }),
-    ).toBeVisible();
+    await expect(editor.locator(".react-flow__node-component")).toHaveCount(12);
+    await expect(editor.locator(".react-flow__edge")).toHaveCount(11);
 });
 
 test("opens the local projects workspace", async ({ page }) => {
