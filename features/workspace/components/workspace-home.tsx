@@ -14,6 +14,7 @@ import { AgentHarnessTemplatePreview } from "@/features/templates/components/age
 import { MicroservicesTemplatePreview } from "@/features/templates/components/microservices-template-preview";
 import { RagTemplatePreview } from "@/features/templates/components/rag-template-preview";
 import { UmlClassTemplatePreview } from "@/features/templates/components/uml-class-template-preview";
+import { AwsTemplatePreview } from "@/features/templates/components/aws-template-preview";
 import { ErdTemplatePreview } from "@/features/templates/components/erd-template-preview";
 
 export function WorkspaceHome() {
@@ -239,6 +240,26 @@ export function WorkspaceHome() {
                             </Link>
                         </Reveal>
                         <Reveal delay={0.4}>
+                            <Link
+                                href={"/templates/aws" as Route}
+                                className="group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                            >
+                                <Card className="gap-0 overflow-hidden py-0 shadow-none transition-[transform,border-color,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:border-primary/35 group-hover:shadow-lg">
+                                    <div className="h-64 border-b bg-muted/20">
+                                        <AwsTemplatePreview />
+                                    </div>
+                                    <CardContent className="p-5 sm:p-6">
+                                        <h3 className="font-heading text-xl font-semibold tracking-tight">
+                                            AWS Architecture
+                                        </h3>
+                                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                                            Web Application in AWS architecture
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                            </Link>
+                        </Reveal>
+                        <Reveal delay={0.48}>
                             <Link
                                 href={"/templates/erd" as Route}
                                 className="group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"

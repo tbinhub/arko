@@ -1,3 +1,4 @@
+import { awsTemplate } from "./aws-template";
 import { agentHarnessTemplate } from "./agent-harness-template";
 import { erdTemplate } from "./erd-template";
 import { microservicesTemplate } from "./microservices-template";
@@ -9,6 +10,7 @@ export const diagramTemplates = [
     ragTemplate,
     agentHarnessTemplate,
     umlClassTemplate,
+    awsTemplate,
     erdTemplate,
 ] as const;
 
