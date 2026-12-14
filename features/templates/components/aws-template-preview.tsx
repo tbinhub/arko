@@ -2,7 +2,6 @@ import { svg as ecs } from "@thesvg/icons/aws-amazon-elastic-container-service";
 import { svg as rds } from "@thesvg/icons/aws-amazon-rds";
 import { svg as alb } from "@thesvg/icons/aws-elastic-load-balancing";
 import { createRawSvgIcon } from "@/features/diagram/nodes/component/component-icon-renderer";
-import { previewBackgroundClassName } from "./structure-preview";
 
 const LoadBalancer = createRawSvgIcon(alb, "preview-alb");
 const Task = createRawSvgIcon(ecs, "preview-ecs");
@@ -17,7 +16,10 @@ const nodes = [
 
 export function AwsTemplatePreview() {
     return (
-        <div className={previewBackgroundClassName} aria-hidden="true">
+        <div
+            className="relative h-full min-h-60 overflow-hidden bg-[radial-gradient(color-mix(in_oklch,var(--border),transparent_14%)_1px,transparent_1px)] bg-size-[17px_17px]"
+            aria-hidden="true"
+        >
             <div className="absolute -top-28 -left-20 size-72 rounded-full bg-orange-400/12 blur-3xl" />
             <div className="absolute -right-20 -bottom-32 size-72 rounded-full bg-blue-400/12 blur-3xl" />
             <svg

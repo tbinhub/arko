@@ -10,12 +10,8 @@ import { CreateDiagramButton } from "@/features/workspace/components/create-diag
 import { DiagramPreview } from "@/features/workspace/components/diagram-preview";
 import { HeroDiagramNotes } from "@/features/workspace/components/hero-diagram-notes";
 import { WorkflowTemplatePreview } from "@/features/workspace/components/workflow-template-preview";
-import { AgentHarnessTemplatePreview } from "@/features/templates/components/agent-harness-template-preview";
 import { MicroservicesTemplatePreview } from "@/features/templates/components/microservices-template-preview";
-import { RagTemplatePreview } from "@/features/templates/components/rag-template-preview";
-import { UmlClassTemplatePreview } from "@/features/templates/components/uml-class-template-preview";
 import { AwsTemplatePreview } from "@/features/templates/components/aws-template-preview";
-import { ErdTemplatePreview } from "@/features/templates/components/erd-template-preview";
 
 export function WorkspaceHome() {
     return (
@@ -158,7 +154,7 @@ export function WorkspaceHome() {
                         </p>
                     </Reveal>
 
-                    <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="mt-8 grid gap-5 sm:grid-cols-2">
                         <Reveal delay={0.08}>
                             <Link
                                 href={"/templates/microservices" as Route}
@@ -181,66 +177,6 @@ export function WorkspaceHome() {
                         </Reveal>
                         <Reveal delay={0.16}>
                             <Link
-                                href={"/templates/rag" as Route}
-                                className="group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                            >
-                                <Card className="gap-0 overflow-hidden py-0 shadow-none transition-[transform,border-color,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:border-primary/35 group-hover:shadow-lg">
-                                    <div className="h-64 border-b bg-muted/20">
-                                        <RagTemplatePreview />
-                                    </div>
-                                    <CardContent className="p-5 sm:p-6">
-                                        <h3 className="font-heading text-xl font-semibold tracking-tight">
-                                            RAG Architecture
-                                        </h3>
-                                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                                            Get context and ground answers for user.
-                                        </p>
-                                    </CardContent>
-                                </Card>
-                            </Link>
-                        </Reveal>
-                        <Reveal delay={0.24}>
-                            <Link
-                                href={"/templates/agent-harness" as Route}
-                                className="group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                            >
-                                <Card className="gap-0 overflow-hidden py-0 shadow-none transition-[transform,border-color,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:border-primary/35 group-hover:shadow-lg">
-                                    <div className="h-64 border-b bg-muted/20">
-                                        <AgentHarnessTemplatePreview />
-                                    </div>
-                                    <CardContent className="p-5 sm:p-6">
-                                        <h3 className="font-heading text-xl font-semibold tracking-tight">
-                                            Agent Architecture
-                                        </h3>
-                                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                                            Agent loop with tools and guardrails.
-                                        </p>
-                                    </CardContent>
-                                </Card>
-                            </Link>
-                        </Reveal>
-                        <Reveal delay={0.32}>
-                            <Link
-                                href={"/templates/uml-class" as Route}
-                                className="group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                            >
-                                <Card className="gap-0 overflow-hidden py-0 shadow-none transition-[transform,border-color,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:border-primary/35 group-hover:shadow-lg">
-                                    <div className="h-64 border-b bg-muted/20">
-                                        <UmlClassTemplatePreview />
-                                    </div>
-                                    <CardContent className="p-5 sm:p-6">
-                                        <h3 className="font-heading text-xl font-semibold tracking-tight">
-                                            Class Schema
-                                        </h3>
-                                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                                            Class Schema design with Arko.
-                                        </p>
-                                    </CardContent>
-                                </Card>
-                            </Link>
-                        </Reveal>
-                        <Reveal delay={0.4}>
-                            <Link
                                 href={"/templates/aws" as Route}
                                 className="group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                             >
@@ -254,26 +190,6 @@ export function WorkspaceHome() {
                                         </h3>
                                         <p className="mt-2 text-sm leading-6 text-muted-foreground">
                                             Web Application in AWS architecture
-                                        </p>
-                                    </CardContent>
-                                </Card>
-                            </Link>
-                        </Reveal>
-                        <Reveal delay={0.48}>
-                            <Link
-                                href={"/templates/erd" as Route}
-                                className="group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                            >
-                                <Card className="gap-0 overflow-hidden py-0 shadow-none transition-[transform,border-color,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:border-primary/35 group-hover:shadow-lg">
-                                    <div className="h-64 border-b bg-muted/20">
-                                        <ErdTemplatePreview />
-                                    </div>
-                                    <CardContent className="p-5 sm:p-6">
-                                        <h3 className="font-heading text-xl font-semibold tracking-tight">
-                                            ERD Schema
-                                        </h3>
-                                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                                            ERD Schema design with Arko
                                         </p>
                                     </CardContent>
                                 </Card>
