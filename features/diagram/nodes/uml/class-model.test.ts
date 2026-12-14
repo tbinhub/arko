@@ -2,6 +2,7 @@ import { moveRow } from "../shared/move-row";
 import { describe, it, expect } from "vitest";
 import {
     classStereotype,
+    formatMember,
     formatMemberInput,
     parseMemberInput,
     classWidth,
@@ -33,7 +34,7 @@ describe("UML class", () => {
     it("limits width and ignores hidden values", () => {
         const long = { ...data, values: ["A".repeat(160)] };
         expect(classWidth(long)).toBe(640);
-        expect(classWidth({ ...long, collapsedSections: { values: true } })).toBe(280);
+        expect(classWidth({ ...long, collapsedSections: { values: true } })).toBe(240);
     });
     it("moves values without mutating fields or the original order", () => {
         const rows = getRows(data, "values");
@@ -53,7 +54,10 @@ describe("UML class", () => {
         );
         expect(
             normalizeComponentNode({ ...node, data: collapsed, height: 74 })?.data.umlClass,
-        ).toEqual(collapsed.umlClass);
+        ).toMatchObject(collapsed.umlClass);
+        expect(
+            normalizeComponentNode({ ...node, data: collapsed })?.data.umlClass?.fields[0],
+        ).toMatchObject({ id: "fields-0", structure: { name: "id", type: "number" } });
     });
 
     it("reads a member typed on one line, with its visibility and keywords", () => {
@@ -97,13 +101,35 @@ describe("UML class", () => {
         expect(formatMemberInput({ visibility: "+", signature: "PAID" }, "value")).toBe("PAID");
     });
 
-    it("names interfaces and enumerations in guillemets and leaves abstract classes to italics", () => {
-        expect(classStereotype("interface")).toBe("«interface»");
-        expect(classStereotype("enumeration")).toBe("«enumeration»");
-        expect(classStereotype("abstract")).toBeNull();
+    it("names every kind but a plain class in a <<keyword>> above the name", () => {
+        expect(classStereotype("abstract")).toBe("<<abstract>>");
+        expect(classStereotype("interface")).toBe("<<interface>>");
+        expect(classStereotype("enumeration")).toBe("<<enum>>");
+        expect(classStereotype("class")).toBeNull();
         expect(classStereotype(undefined)).toBeNull();
         expect(classHeight({ kind: "abstract", fields: [], methods: [] })).toBe(
-            classHeight({ fields: [], methods: [] }),
+            classHeight({ fields: [], methods: [] }) + 20,
         );
+    });
+
+    it("writes the static and abstract keywords out in lowercase", () => {
+        expect(
+            formatMember({
+                visibility: "+",
+                static: true,
+                abstract: true,
+                signature: "load(): void",
+            }),
+        ).toBe("static abstract load(): void");
+        expect(formatMember({ visibility: "-", signature: "id: string" })).toBe("id: string");
+    });
+
+    it("reads visibility words in a typed line", () => {
+        expect(parseMemberInput("private static count: int", "field", "+")).toEqual({
+            visibility: "-",
+            static: true,
+            signature: "count: int",
+        });
+        expect(parseMemberInput("protected save(): void", "method", "+")?.visibility).toBe("#");
     });
 });
