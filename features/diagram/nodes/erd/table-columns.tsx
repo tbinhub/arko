@@ -1,3 +1,4 @@
+import { moveRow } from "../shared/move-row";
 import { useState, type ReactNode } from "react";
 import { Handle, Position } from "@xyflow/react";
 import { KeyRound, Link2, MessageSquareText, Pencil, Plus, Trash2 } from "lucide-react";
@@ -5,9 +6,8 @@ import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
-import { moveRow } from "../uml/class-model";
-import { InlineRowInput, type InlineRowEnd } from "../uml/inline-row-input";
-import { MemberGrip, type Drag } from "../uml/member-grip";
+import { InlineRowInput, type InlineRowEnd } from "../shared/inline-row-input";
+import { MemberGrip, type Drag } from "../shared/member-grip";
 import { ColumnEditor } from "./column-editor";
 import {
     TABLE_COLUMN_NAME_MAX_LENGTH,

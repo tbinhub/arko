@@ -1,3 +1,4 @@
+import { moveRow } from "../shared/move-row";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,15 +10,14 @@ import {
     getRows,
     parseMemberInput,
     setRows,
-    moveRow,
     type MemberKind,
     type SectionKey,
     type Member,
     type UmlClass,
 } from "./class-model";
-import { InlineRowInput, type InlineRowEnd } from "./inline-row-input";
+import { InlineRowInput, type InlineRowEnd } from "../shared/inline-row-input";
 import { addLabels } from "./member-editor";
-import { MemberGrip, type Drag } from "./member-grip";
+import { MemberGrip, type Drag } from "../shared/member-grip";
 import { MemberRow } from "./member-row";
 
 /** What each new row shows before anything is typed: the syntax it reads. */

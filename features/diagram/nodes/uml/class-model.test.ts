@@ -1,3 +1,4 @@
+import { moveRow } from "../shared/move-row";
 import { describe, it, expect } from "vitest";
 import {
     classStereotype,
@@ -5,7 +6,6 @@ import {
     parseMemberInput,
     classWidth,
     classHeight,
-    moveRow,
     getRows,
     setRows,
     umlClassSchema,
