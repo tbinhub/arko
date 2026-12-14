@@ -185,7 +185,7 @@ export function createUmlClassTemplateDocument(diagramId: string): DiagramDocume
     return {
         schemaVersion: diagramSchemaVersion,
         id: diagramId,
-        title: "Class Architecture",
+        title: "Class Schema",
         createdAt: timestamp,
         updatedAt: timestamp,
         viewport: { x: 0, y: 0, zoom: 1 },
@@ -196,7 +196,7 @@ export function createUmlClassTemplateDocument(diagramId: string): DiagramDocume
 
 export const umlClassTemplate: DiagramTemplate = {
     id: "uml-class",
-    title: "Class Architecture",
+    title: "Class Schema",
     category: "Software design",
     createDocument: createUmlClassTemplateDocument,
 };

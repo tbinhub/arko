@@ -229,10 +229,10 @@ export function WorkspaceHome() {
                                     </div>
                                     <CardContent className="p-5 sm:p-6">
                                         <h3 className="font-heading text-xl font-semibold tracking-tight">
-                                            Class Architecture
+                                            Class Schema
                                         </h3>
                                         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                                            Class diagram with inheritance and composition.
+                                            Class Schema design with Arko.
                                         </p>
                                     </CardContent>
                                 </Card>
@@ -252,7 +252,7 @@ export function WorkspaceHome() {
                                             ERD Schema
                                         </h3>
                                         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                                            ERD Schema joined column to column by their keys.
+                                            ERD Schema design with Arko
                                         </p>
                                     </CardContent>
                                 </Card>

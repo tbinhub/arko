@@ -1,33 +1,19 @@
 import { PreviewStructure, previewBackgroundClassName, previewBox } from "./structure-preview";
 
-// The schema template in miniature, in a 520 x 280 viewBox: six tables in one row, each line
-// straight between two level key rows. In an 80-high box the first two rows sit 28.9 and 42.2
-// below its top, so a table moves by whole rows of 13.3 to line its key up.
-const TOP = 86;
-const ROW = 13.3;
 const tables = [
-    { x: 18, rows: 0, keyRows: 1, widths: [0.35, 0.6, 0.7, 0.5] },
-    { x: 102, rows: 1, keyRows: 1, widths: [0.35, 0.75, 0.6, 0.7] },
-    { x: 186, rows: 0, keyRows: 1, widths: [0.35, 0.6, 0.7, 0.5] },
-    { x: 270, rows: 0, keyRows: 2, widths: [0.6, 0.7, 0.5, 0.65] },
-    { x: 354, rows: 1, keyRows: 1, widths: [0.35, 0.7, 0.75, 0.6] },
-    { x: 438, rows: 2, keyRows: 1, widths: [0.35, 0.6, 0.55, 0.7] },
+    { x: 48, y: 60, keyRows: 1, widths: [0.35, 0.6, 0.7, 0.5] },
+    { x: 212, y: 24, keyRows: 1, widths: [0.35, 0.75, 0.6, 0.7] },
+    { x: 376, y: 60, keyRows: 1, widths: [0.35, 0.6, 0.7, 0.5] },
+    { x: 376, y: 152, keyRows: 2, widths: [0.6, 0.7, 0.5, 0.65] },
+    { x: 212, y: 188, keyRows: 1, widths: [0.35, 0.7, 0.75, 0.6] },
+    { x: 48, y: 152, keyRows: 1, widths: [0.35, 0.6, 0.55, 0.7] },
 ] as const;
-const WIDTH = 64;
-const rowY = (table: number, row: number) => TOP + tables[table].rows * ROW + 28.9 + row * ROW;
 
-/** Each line from the right edge of one table to the left edge of the next, at one height. */
 const lines = [
-    // addresses.user_id -> users.id
-    { from: 0, y: rowY(0, 1), left: "many", right: "one" },
-    // users.id <- orders.user_id
-    { from: 1, y: rowY(1, 0), left: "one", right: "many" },
-    // orders.id <- order_items.order_id
-    { from: 2, y: rowY(2, 0), left: "one", right: "many" },
-    // order_items.product_id -> products.id
-    { from: 3, y: rowY(3, 1), left: "many", right: "one" },
-    // products.category_id -> categories.id
-    { from: 4, y: rowY(4, 1), left: "many", right: "one" },
+    { x: 144, y: 96, end: 49, left: Many, right: One },
+    { x: 308, y: 49, end: 96, left: One, right: Many },
+    { x: 144, y: 177, end: 224, left: One, right: Many },
+    { x: 308, y: 213, end: 188, left: One, right: Many },
 ] as const;
 
 /** Crow's foot "many" end meeting a table at (x, y), opening toward it. */
@@ -56,25 +42,27 @@ export function ErdTemplatePreview() {
                 strokeWidth="1.5"
                 preserveAspectRatio="none"
             >
-                {lines.map(({ from, y, left, right }) => {
-                    const start = tables[from].x + WIDTH;
-                    const end = tables[from + 1].x;
-                    const Left = left === "many" ? Many : One;
-                    const Right = right === "many" ? Many : One;
+                {lines.map(({ x, y, end, left: Left, right: Right }) => {
+                    const radius = Math.sign(end - y) * 8;
                     return (
-                        <g key={from}>
-                            <path d={`M${start} ${y}H${end}`} />
-                            <Left x={start} y={y} toward={-1} />
-                            <Right x={end} y={y} toward={1} />
+                        <g key={y}>
+                            <path
+                                d={`M${x} ${y}h26q8 0 8 ${radius}V${end - radius}q0 ${radius} 8 ${radius}h26`}
+                            />
+                            <Left x={x} y={y} toward={-1} />
+                            <Right x={x + 68} y={end} toward={1} />
                         </g>
                     );
                 })}
+                <path d="M472 85h18q10 0 10 10v72q0 10 -10 10h-18" />
+                <One x={472} y={85} toward={-1} />
+                <Many x={472} y={177} toward={-1} />
             </svg>
 
             {tables.map((table) => (
                 <PreviewStructure
-                    key={table.x}
-                    style={previewBox(table.x, TOP + table.rows * ROW, WIDTH, 80)}
+                    key={table.y + "-" + table.x}
+                    style={previewBox(table.x, table.y, 96, 68)}
                     tone="slate"
                     keyRows={table.keyRows}
                     sections={[table.widths]}

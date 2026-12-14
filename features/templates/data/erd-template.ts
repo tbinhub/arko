@@ -1,5 +1,4 @@
 import type { ConnectionEdge } from "@/features/diagram/edges/connection/connection-edge.types";
-import type { ComponentNode } from "@/features/diagram/nodes/component/component-node.types";
 import {
     columnHandleId,
     inferColumnRelationship,
@@ -22,14 +21,15 @@ function columns(table: string, ...lines: (string | [string, Partial<TableColumn
     });
 }
 
-function table(id: string, tableColumns: TableColumn[]): ComponentNode {
-    return component(id, 0, 0, {
+function table<T extends string>(id: T, tableColumns: TableColumn[]) {
+    const node = component(id, 0, 0, {
         title: id,
         icon: "database",
         layout: "vertical",
         appearance: { preset: "slate", shadow: true },
         dbTable: { columns: tableColumns },
     });
+    return { ...node, id };
 }
 
 export function createErdTemplateDocument(diagramId: string): DiagramDocument {
@@ -37,11 +37,6 @@ export function createErdTemplateDocument(diagramId: string): DiagramDocument {
     // A fresh timestamp is applied when a user creates a project from this document.
     const timestamp = "2026-01-01T00:00:00.000Z";
 
-    // A shop's schema in one row, left to right: addresses, users, orders, order lines, products
-    // and categories. Every foreign key points at a neighbour, and each table is raised or lowered
-    // by whole rows so the two rows a line joins sit level, which keeps every line dead straight.
-    // A column row sits 28px below the one above it.
-    const ROW = 28;
     const tables = [
         table(
             "addresses",
@@ -102,16 +97,27 @@ export function createErdTemplateDocument(diagramId: string): DiagramDocument {
             columns("categories", "id uuid pk", "name varchar(80) nn uq", "slug varchar(80) nn uq"),
         ),
     ];
-    // Equal gaps along the row. A key in the first row meets a foreign key in the second, so the
-    // table holding the key sits one row lower than its neighbour.
-    const GAP = 160;
-    const TOP = 40;
-    const offsets = [0, ROW, 0, 0, ROW, 2 * ROW];
-    let x = 40;
-    const nodes: ComponentNode[] = tables.map((node, index) => {
-        const placed = { ...node, position: { x, y: TOP + offsets[index] } };
-        x += (node.width ?? 0) + GAP;
-        return placed;
+    // Centre the two hubs on a shared axis. Align the outer pairs by their centres
+    // so a different column count doesn't shift either side of the diagram.
+    const width = Math.max(...tables.map((table) => table.width ?? 0));
+    const stride = width + 128;
+    const gap = Math.max(...tables.map((table) => table.height ?? 0)) + 72;
+    const inset = 104;
+    const centres = {
+        users: { x: 0, y: -inset },
+        addresses: { x: -stride, y: 0 },
+        orders: { x: stride, y: 0 },
+        categories: { x: -stride, y: gap },
+        order_items: { x: stride, y: gap },
+        products: { x: 0, y: gap + inset },
+    };
+    const nodes = tables.map((node) => {
+        const { x, y } = centres[node.id];
+        return {
+            ...node,
+            width,
+            position: { x: x - width / 2, y: y - (node.height ?? 0) / 2 },
+        };
     });
 
     const column = (id: string) => {
@@ -138,6 +144,7 @@ export function createErdTemplateDocument(diagramId: string): DiagramDocument {
             target: to.split(".")[0],
             sourceHandle: columnHandleId(from, fromSide),
             targetHandle: columnHandleId(to, toSide),
+            shape: "smooth-step",
             startMarker,
             endMarker,
         });
@@ -146,9 +153,9 @@ export function createErdTemplateDocument(diagramId: string): DiagramDocument {
     const edges: ConnectionEdge[] = [
         reference("addresses-user", "addresses.user_id", "right", "users.id", "left"),
         reference("orders-user", "orders.user_id", "left", "users.id", "right"),
-        reference("items-order", "order_items.order_id", "left", "orders.id", "right"),
-        reference("items-product", "order_items.product_id", "right", "products.id", "left"),
-        reference("products-category", "products.category_id", "right", "categories.id", "left"),
+        reference("items-order", "order_items.order_id", "right", "orders.id", "right"),
+        reference("items-product", "order_items.product_id", "left", "products.id", "right"),
+        reference("products-category", "products.category_id", "left", "categories.id", "right"),
     ];
 
     return {
