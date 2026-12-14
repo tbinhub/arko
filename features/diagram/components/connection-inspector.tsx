@@ -66,7 +66,8 @@ import {
 import { EditorPanelHeader } from "./editor-panel-header";
 import { TooltipToggleGroupItem, capitalize } from "./tooltip-toggle";
 
-const openSections = ["content", "line", "animation"];
+import { ForeignKeySettings } from "./foreign-key-settings";
+const openSections = ["foreign", "content", "line", "animation"];
 const shapeIcons = {
     straight: Minus,
     "smooth-step": GitBranch,
@@ -390,6 +391,12 @@ export function ConnectionInspector({
                         />
                     </InspectorSection>
 
+                    {relationshipKind === "erd" && (
+                        <ForeignKeySettings
+                            edge={edge}
+                            onChange={(foreignKey) => change({ foreignKey })}
+                        />
+                    )}
                     <InspectorSection value="line" title="Line Style" icon={GitBranch}>
                         {relationshipKind && (
                             <InspectorSelect
