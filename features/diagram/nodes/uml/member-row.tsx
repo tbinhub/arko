@@ -1,11 +1,11 @@
-import type { ReactNode } from "react";
+import { type RefObject, type ReactNode } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "cn";
-import { formatMemberInput, type Member, type MemberKind } from "./class-model";
+import { formatMember, formatMemberInput, type Member, type MemberKind } from "./class-model";
 import { MemberEditor } from "./member-editor";
 export function MemberRow({
+    anchor,
     member,
     kind,
     editable,
@@ -15,6 +15,7 @@ export function MemberRow({
     onSave,
     onRemove,
 }: {
+    anchor: RefObject<HTMLElement | null>;
     member: Member;
     kind: MemberKind;
     editable: boolean;
@@ -26,23 +27,12 @@ export function MemberRow({
 }) {
     // The full line, keywords written out, for tooltips and screen readers.
     const signature = formatMemberInput(member, kind);
-    // UML underlines static members and sets abstract operations in italics.
     const content = (
         <>
             {kind !== "value" && (
                 <span className="w-4 shrink-0 text-center opacity-65">{member.visibility}</span>
             )}
-            <span
-                data-member-static={member.static || undefined}
-                data-member-abstract={member.abstract || undefined}
-                className={cn(
-                    "truncate",
-                    member.static && "underline underline-offset-2",
-                    member.abstract && "italic",
-                )}
-            >
-                {member.signature}
-            </span>
+            <span className="truncate">{formatMember(member)}</span>
         </>
     );
     const rowClass = "flex h-7 w-full items-center gap-2 pr-16 font-mono text-xs";
@@ -79,6 +69,7 @@ export function MemberRow({
                 <TooltipContent className="font-mono wrap-anywhere">{signature}</TooltipContent>
             </Tooltip>
             <MemberEditor
+                anchor={anchor}
                 kind={kind}
                 member={member}
                 trigger={

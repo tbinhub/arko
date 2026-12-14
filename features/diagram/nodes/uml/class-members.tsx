@@ -1,5 +1,6 @@
+import { nanoid } from "nanoid";
 import { moveRow } from "../shared/move-row";
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -34,10 +35,12 @@ const defaultVisibility: Record<MemberKind, Member["visibility"]> = {
 };
 
 export function ClassMembers({
+    anchor,
     members,
     editable,
     onChange,
 }: {
+    anchor: RefObject<HTMLElement | null>;
     members: UmlClass;
     editable: boolean;
     onChange: (members: UmlClass) => void;
@@ -80,7 +83,7 @@ export function ClassMembers({
                                     end === "escape"
                                         ? null
                                         : parseMemberInput(value, kind, defaultVisibility[kind]);
-                                if (next) update([...rows, next]);
+                                if (next) update([...rows, { ...next, id: nanoid() }]);
                                 // Enter or Tab on a typed member opens the next one, so a class
                                 // can be filled in without reaching for the mouse.
                                 if (next && (end === "enter" || end === "tab"))
@@ -115,7 +118,7 @@ export function ClassMembers({
                                         >
                                             <Plus />
                                         </TooltipTrigger>
-                                        <TooltipContent side="bottom">
+                                        <TooltipContent side="top">
                                             {addLabels[kind]}, e.g.{" "}
                                             <span className="font-mono">{examples[kind]}</span>
                                         </TooltipContent>
@@ -166,7 +169,9 @@ export function ClassMembers({
                                                 formatMemberInput(member, kind)
                                         ) {
                                             update(
-                                                rows.map((row, i) => (i === index ? next : row)),
+                                                rows.map((row, i) =>
+                                                    i === index ? { ...next, id: row.id } : row,
+                                                ),
                                             );
                                         }
                                         if (end !== "tab" && end !== "back-tab") {
@@ -199,7 +204,8 @@ export function ClassMembers({
 
                         return (
                             <MemberRow
-                                key={index}
+                                anchor={anchor}
+                                key={member.id ?? index}
                                 member={member}
                                 kind={kind}
                                 editable={editable}
@@ -217,7 +223,11 @@ export function ClassMembers({
                                 }
                                 onEdit={() => setEditing({ section: key, index })}
                                 onSave={(next) =>
-                                    update(rows.map((row, i) => (i === index ? next : row)))
+                                    update(
+                                        rows.map((row, i) =>
+                                            i === index ? { ...next, id: row.id } : row,
+                                        ),
+                                    )
                                 }
                                 onRemove={() => update(rows.filter((_, i) => i !== index))}
                             />

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { memo, useEffect, useState, type ComponentProps } from "react";
+import { memo, useEffect, useRef, useState, type ComponentProps } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Copy, Database, Minus, Plus, Trash2 } from "lucide-react";
 import {
@@ -28,7 +28,7 @@ import { getMinimumComponentNodeDimensions } from "./component-node-sizing";
 import type { ComponentNode } from "./component-node.types";
 import { CollapsedColumnHandles, TableColumns } from "../erd/table-columns";
 import { ClassMembers } from "../uml/class-members";
-import { classStereotype } from "../uml/class-model";
+import { classStereotype, classTitle } from "../uml/class-model";
 import { ClassTypePicker } from "../uml/class-type-picker";
 
 const resizePositions = [
@@ -63,6 +63,7 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
     const selectComponentNode = useDiagramStore((state) => state.selectComponentNode);
     const [, setContextMenuOpen] = useState(false);
     const [editingTitle, setEditingTitle] = useState(false);
+    const frameRef = useRef<HTMLElement>(null);
     const [titleDraft, setTitleDraft] = useState(data.title);
     const reduceMotion = useReducedMotion();
     const Icon = getComponentIcon(data.icon);
@@ -75,7 +76,7 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
     const structure = data.umlClass ?? data.dbTable;
     const collapsed = structure?.collapsedFromHeight !== undefined;
     const kind = data.umlClass?.kind;
-    const stereotype = classStereotype(kind);
+    const stereotype = classStereotype(kind, data.umlClass?.stereotype);
     const connectionHandles = data.dbTable
         ? getTableConnectionHandles(collapsed)
         : getComponentConnectionHandles(data.shape);
@@ -150,6 +151,7 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                 <ContextMenuTrigger
                     render={
                         <motion.article
+                            ref={frameRef}
                             aria-label={data.title}
                             data-component-node-id={id}
                             // React Flow measures handles during mount, before the entrance animation ends.
@@ -312,7 +314,12 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                 />
                             )}
                             {stereotype && (
-                                <span className="text-xs font-medium opacity-75">{stereotype}</span>
+                                <span
+                                    title={stereotype ?? undefined}
+                                    className="max-w-full truncate text-xs font-medium opacity-75"
+                                >
+                                    {stereotype}
+                                </span>
                             )}
                             {editingTitle ? (
                                 <Input
@@ -344,8 +351,6 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                                 className={cn(
                                                     "line-clamp-2 leading-snug wrap-break-word select-none",
                                                     appearance.textClassName,
-                                                    // UML sets the name of an abstract class in italics.
-                                                    kind === "abstract" && "italic",
                                                 )}
                                                 style={appearance.textStyle}
                                                 onDoubleClick={(event) => {
@@ -357,7 +362,7 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                             />
                                         }
                                     >
-                                        {data.title}
+                                        {classTitle(data.title, data.umlClass)}
                                     </TooltipTrigger>
                                     <TooltipContent side="bottom">
                                         Double-click to rename
@@ -380,6 +385,7 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                     )}
                     {data.umlClass && !collapsed && (
                         <ClassMembers
+                            anchor={frameRef}
                             members={data.umlClass}
                             editable={selected && !data.locked}
                             onChange={(umlClass) => updateComponentNode(id, { ...data, umlClass })}
