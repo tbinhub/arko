@@ -118,7 +118,6 @@ import { svg as azureAzureDatabasePostgresqlServerSvg } from "@thesvg/icons/azur
 import { svg as azureAzureDatabaseMysqlServerSvg } from "@thesvg/icons/azure-azure-database-mysql-server";
 import { svg as azureCacheRedisSvg } from "@thesvg/icons/azure-cache-redis";
 import { svg as azureStorageAccountsSvg } from "@thesvg/icons/azure-storage-accounts";
-import { svg as azureBlobSvg } from "@thesvg/icons/azure-blob";
 import { svg as azureAzureServiceBusSvg } from "@thesvg/icons/azure-azure-service-bus";
 import { svg as azureEventHubsSvg } from "@thesvg/icons/azure-event-hubs";
 import { svg as azureApiManagementServicesSvg } from "@thesvg/icons/azure-api-management-services";
@@ -313,7 +312,6 @@ export const azureIconRegistry = {
     ),
     "azure:cache-redis": createRawSvgIcon(azureCacheRedisSvg, "azure-cache-redis"),
     "azure:storage-accounts": createRawSvgIcon(azureStorageAccountsSvg, "azure-storage-accounts"),
-    "azure:blob": createRawSvgIcon(azureBlobSvg, "azure-blob"),
     "azure:service-bus": createRawSvgIcon(azureAzureServiceBusSvg, "azure-service-bus"),
     "azure:event-hubs": createRawSvgIcon(azureEventHubsSvg, "azure-event-hubs"),
     "azure:api-management-services": createRawSvgIcon(
@@ -472,7 +470,6 @@ export const brandIconLabels: Record<
     "azure:database-mysql-server": "Azure Database for MySQL",
     "azure:cache-redis": "Azure Cache for Redis",
     "azure:storage-accounts": "Azure Storage Account",
-    "azure:blob": "Azure Blob Storage",
     "azure:service-bus": "Azure Service Bus",
     "azure:event-hubs": "Azure Event Hubs",
     "azure:api-management-services": "Azure API Management",
