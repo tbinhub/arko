@@ -1,17 +1,39 @@
-import { svg as ecs } from "@thesvg/icons/aws-amazon-elastic-container-service";
-import { svg as rds } from "@thesvg/icons/aws-amazon-rds";
+import { svg as cloudfront } from "@thesvg/icons/aws-amazon-cloudfront";
 import { svg as alb } from "@thesvg/icons/aws-elastic-load-balancing";
+import { svg as ecs } from "@thesvg/icons/aws-amazon-elastic-container-service";
+import { svg as elasticache } from "@thesvg/icons/aws-amazon-elasticache";
+import { svg as aurora } from "@thesvg/icons/aws-amazon-aurora";
 import { createRawSvgIcon } from "@/features/diagram/nodes/component/component-icon-renderer";
 
-const LoadBalancer = createRawSvgIcon(alb, "preview-alb");
-const Task = createRawSvgIcon(ecs, "preview-ecs");
-const Database = createRawSvgIcon(rds, "preview-rds");
+const CloudFront = createRawSvgIcon(cloudfront, "preview-aws-cloudfront");
+const LoadBalancer = createRawSvgIcon(alb, "preview-aws-alb");
+const Task = createRawSvgIcon(ecs, "preview-aws-ecs");
+const Cache = createRawSvgIcon(elasticache, "preview-aws-elasticache");
+const Aurora = createRawSvgIcon(aurora, "preview-aws-aurora");
 
+// A close-up of the template's application tier, in a 500 x 250 viewBox: CloudFront and the
+// load balancer on the middle row, an ECS service in each Availability Zone above and below it,
+// the shared cache between them and the Aurora writer and reader on the right.
+const TOP = 62;
+const MIDDLE = 125;
+const BOTTOM = 188;
 const nodes = [
-    { icon: LoadBalancer, x: 16, y: 50 },
-    { icon: Task, x: 50, y: 26 },
-    { icon: Task, x: 50, y: 74 },
-    { icon: Database, x: 84, y: 50 },
+    { icon: CloudFront, x: 50, y: MIDDLE },
+    { icon: LoadBalancer, x: 140, y: MIDDLE },
+    { icon: Task, x: 250, y: TOP },
+    { icon: Task, x: 250, y: BOTTOM },
+    { icon: Cache, x: 345, y: MIDDLE },
+    { icon: Aurora, x: 445, y: TOP },
+    { icon: Aurora, x: 445, y: BOTTOM },
+];
+const lines = [
+    { d: `M50 ${MIDDLE}H140`, color: "stroke-violet-500" },
+    ...[TOP, BOTTOM].flatMap((y) => [
+        { d: `M140 ${MIDDLE}C195 ${MIDDLE} 195 ${y} 250 ${y}`, color: "stroke-orange-500" },
+        { d: `M250 ${y}C298 ${y} 298 ${MIDDLE} 345 ${MIDDLE}`, color: "stroke-blue-500" },
+        { d: `M250 ${y}H445`, color: "stroke-blue-500" },
+    ]),
+    { d: `M445 ${TOP}V${BOTTOM}`, color: "stroke-blue-500" },
 ];
 
 export function AwsTemplatePreview() {
@@ -21,7 +43,7 @@ export function AwsTemplatePreview() {
             aria-hidden="true"
         >
             <div className="absolute -top-28 -left-20 size-72 rounded-full bg-orange-400/12 blur-3xl" />
-            <div className="absolute -right-20 -bottom-32 size-72 rounded-full bg-blue-400/12 blur-3xl" />
+            <div className="absolute -right-20 -bottom-32 size-72 rounded-full bg-violet-400/12 blur-3xl" />
             <svg
                 className="absolute inset-0 size-full"
                 viewBox="0 0 500 250"
@@ -30,28 +52,18 @@ export function AwsTemplatePreview() {
                 strokeWidth="2"
                 strokeLinecap="round"
             >
-                {[65, 185].map((y) => (
-                    <g key={y}>
-                        <path
-                            d={`M80 125 C190 125 140 ${y} 250 ${y} S310 125 420 125`}
-                            className="stroke-border"
-                        />
-                        <path
-                            d={`M80 125 C190 125 140 ${y} 250 ${y}`}
-                            className="arko-edge-flow stroke-orange-500"
-                        />
-                        <path
-                            d={`M250 ${y} C360 ${y} 310 125 420 125`}
-                            className="arko-edge-flow stroke-blue-500"
-                        />
+                {lines.map(({ d, color }) => (
+                    <g key={d}>
+                        <path d={d} className="stroke-border" />
+                        <path d={d} className={"arko-edge-flow " + color} />
                     </g>
                 ))}
             </svg>
             {nodes.map(({ icon: Icon, x, y }) => (
                 <span
                     key={x + "-" + y}
-                    style={{ left: x + "%", top: y + "%" }}
-                    className="absolute grid aspect-square w-[16%] max-w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl border bg-card shadow-sm transition-shadow group-hover:shadow-md"
+                    style={{ left: (x / 500) * 100 + "%", top: (y / 250) * 100 + "%" }}
+                    className="absolute grid aspect-square w-[13%] max-w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl border bg-card shadow-sm transition-shadow group-hover:shadow-md"
                 >
                     <Icon className="size-[54%] overflow-hidden rounded-md" />
                 </span>
