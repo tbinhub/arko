@@ -301,6 +301,32 @@ const sourceGroups: readonly NodeLibraryGroup[] = [
                 label: "Auth Service",
                 icon: "fingerprint",
             }),
+            defineNodeLibraryItem({ id: "webhook", label: "Webhook", icon: "webhook" }),
+            defineNodeLibraryItem({ id: "event-bus", label: "Event Bus", icon: "radio-tower" }),
+            defineNodeLibraryItem({ id: "rate-limiter", label: "Rate Limiter", icon: "gauge" }),
+            defineNodeLibraryItem({
+                id: "notification",
+                label: "Notification",
+                icon: "bell-ring",
+            }),
+            defineNodeLibraryItem({
+                id: "dead-letter-queue",
+                label: "Dead Letter Queue",
+                icon: "mail-warning",
+            }),
+            defineNodeLibraryItem({ id: "websocket", label: "WebSocket", icon: "cable" }),
+            defineNodeLibraryItem({ id: "backup", label: "Backup", icon: "database-backup" }),
+            defineNodeLibraryItem({ id: "retry", label: "Retry", icon: "list-restart" }),
+            defineNodeLibraryItem({
+                id: "service-discovery",
+                label: "Service Discovery",
+                icon: "route",
+            }),
+            defineNodeLibraryItem({
+                id: "event-store",
+                label: "Event Store",
+                icon: "database-zap",
+            }),
         ],
     },
     {
