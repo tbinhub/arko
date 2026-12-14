@@ -1,8 +1,15 @@
 "use client";
 
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Handle, NodeResizeControl, ResizeControlVariant, type NodeProps } from "@xyflow/react";
+import {
+    Handle,
+    Position,
+    useUpdateNodeInternals,
+    NodeResizeControl,
+    ResizeControlVariant,
+    type NodeProps,
+} from "@xyflow/react";
 import { cn } from "cn";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { SelectionContextMenu } from "@/features/diagram/components/selection-context-menu";
@@ -31,14 +38,47 @@ const fontLineHeights: Record<ShapeFontSize, number> = { sm: 16, md: 20, lg: 24,
 
 const alignClassNames = { left: "text-left", center: "text-center", right: "text-right" } as const;
 
-// Polygons live in a 100x100 box that stretches with the node.
-const polygonPoints: Partial<Record<ShapeKind, string>> = {
-    diamond: "50,1 99,50 50,99 1,50",
-    hexagon: "25,2 75,2 99,50 75,98 25,98 1,50",
+// The outer contour is closed. A separate arc draws the visible rim of a cylinder.
+const outlines: Partial<Record<ShapeKind, string>> = {
+    diamond: "M50 1L99 50 50 99 1 50Z",
+    hexagon: "M25 2H75L99 50 75 98H25L1 50Z",
 };
 
-// Where the text may sit, so it stays inside the outline of the pointed shapes.
+// At 25% and 75% of an ellipse, the rim is inset by this fraction of its depth.
+const quarterInset = 1 - Math.sqrt(0.75);
+const frameHandles = getComponentConnectionHandles("rectangle");
+function cylinderGeometry(kind: ShapeKind, width: number, height: number) {
+    if (kind !== "database" && kind !== "queue") return null;
+    const vertical = kind === "database";
+    const length = vertical ? height : width;
+    const diameter = vertical ? width : height;
+    // The cap follows the diameter. Only compress it when the body gets very short.
+    const depth = Math.min(diameter * (vertical ? 0.135 : 0.17), length * 0.15);
+    const r = (depth / length) * 100;
+    const handles = frameHandles.map((handle) => {
+        const { position, id, style } = handle;
+        const onCap = vertical
+            ? position === Position.Top || position === Position.Bottom
+            : position === Position.Left || position === Position.Right;
+        if (!onCap || id === position) return handle;
+        return { ...handle, style: { ...style, [position]: quarterInset * depth } };
+    });
+    return {
+        handles,
+        outline: vertical
+            ? `M0 ${r}A50 ${r} 0 0 1 100 ${r}V${100 - r}A50 ${r} 0 0 1 0 ${100 - r}Z`
+            : `M${r} 0H${100 - r}A${r} 50 0 0 1 ${100 - r} 100H${r}A${r} 50 0 0 1 ${r} 0Z`,
+        rim: vertical ? `M0 ${r}A50 ${r} 0 0 0 100 ${r}` : `M${r} 0A${r} 50 0 0 1 ${r} 100`,
+        textInset: vertical
+            ? { top: 2 * depth + 2, bottom: depth }
+            : { left: 2 * depth + 2, right: depth },
+    };
+}
+
+// Keep text clear of curved rims and pointed corners.
 const textInsets: Partial<Record<ShapeKind, string>> = {
+    database: "px-3",
+    queue: "py-2",
     ellipse: "px-[12%] py-[8%]",
     diamond: "px-[22%] py-[20%]",
     hexagon: "px-[16%] py-[8%]",
@@ -57,16 +97,22 @@ const resizePositions = [
     "left",
 ] as const;
 
-function ShapeBody({ data }: { data: ShapeNode["data"] }) {
+function ShapeBody({
+    data,
+    cylinder,
+}: {
+    data: ShapeNode["data"];
+    cylinder: ReturnType<typeof cylinderGeometry>;
+}) {
     const { kind, borderStyle } = data;
     const styles = shapePresetStyles[data.preset];
-    const points = polygonPoints[kind];
+    const outline = cylinder?.outline ?? outlines[kind];
     const borderWidth = borderStyle === "none" ? 0 : data.borderWidth;
     const fillColor = data.backgroundTransparent
         ? "transparent"
         : (data.backgroundColor ?? undefined);
 
-    if (points) {
+    if (outline) {
         return (
             <svg
                 aria-hidden="true"
@@ -77,8 +123,7 @@ function ShapeBody({ data }: { data: ShapeNode["data"] }) {
                     data.shadow && "drop-shadow-md",
                 )}
             >
-                <polygon
-                    points={points}
+                <g
                     strokeWidth={borderWidth}
                     strokeDasharray={
                         borderStyle === "dashed"
@@ -89,14 +134,22 @@ function ShapeBody({ data }: { data: ShapeNode["data"] }) {
                     }
                     strokeLinecap={borderStyle === "dotted" ? "round" : undefined}
                     strokeLinejoin="round"
-                    vectorEffect="non-scaling-stroke"
                     // Custom colors go in `style` so they win over the preset classes.
                     style={{ fill: fillColor, stroke: data.borderColor ?? undefined }}
                     className={cn(
                         data.backgroundTransparent ? "fill-transparent" : styles.fill,
                         styles.stroke,
                     )}
-                />
+                >
+                    <path d={outline} vectorEffect="non-scaling-stroke" />
+                    {cylinder && (
+                        <path
+                            d={cylinder.rim}
+                            style={{ fill: "none" }}
+                            vectorEffect="non-scaling-stroke"
+                        />
+                    )}
+                </g>
             </svg>
         );
     }
@@ -127,6 +180,8 @@ export const ShapeNodeComponent = memo(function ShapeNodeComponent({
     id,
     data,
     selected,
+    width,
+    height,
 }: NodeProps<ShapeNode>) {
     const reduceMotion = useReducedMotion();
     const [editingByUser, setEditing] = useState(false);
@@ -150,8 +205,20 @@ export const ShapeNodeComponent = memo(function ShapeNodeComponent({
     // Text that does not fit is cut with an ellipsis instead of spilling out of the shape.
     const maxLines = Math.max(1, Math.floor(textAreaHeight / fontLineHeights[data.fontSize]));
     const styles = shapePresetStyles[data.preset];
-    const connectionHandles =
-        data.kind === "text" ? [] : getComponentConnectionHandles("rectangle");
+    const cylinder = useMemo(
+        () =>
+            cylinderGeometry(
+                data.kind,
+                width || shapeKindDefinitions[data.kind].width,
+                height || shapeKindDefinitions[data.kind].height,
+            ),
+        [data.kind, width, height],
+    );
+    const connectionHandles = cylinder?.handles ?? frameHandles;
+    const updateNodeInternals = useUpdateNodeInternals();
+    useEffect(() => {
+        updateNodeInternals(id);
+    }, [id, data.kind, updateNodeInternals]);
     const label = shapeKindDefinitions[data.kind].label;
     const textClassName = cn(
         "w-full min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap",
@@ -184,9 +251,10 @@ export const ShapeNodeComponent = memo(function ShapeNodeComponent({
                     />
                 }
             >
-                <ShapeBody data={data} />
+                <ShapeBody data={data} cylinder={cylinder} />
                 <div
                     ref={textAreaRef}
+                    style={cylinder?.textInset}
                     className={cn("absolute inset-0 flex items-center", textInsets[data.kind])}
                 >
                     {editing ? (
@@ -232,19 +300,20 @@ export const ShapeNodeComponent = memo(function ShapeNodeComponent({
                         <p className={cn(textClassName, "text-muted-foreground")}>Content</p>
                     ) : null}
                 </div>
-                {connectionHandles.map((handle) => (
-                    <Handle
-                        key={handle.id}
-                        id={handle.id}
-                        type="source"
-                        position={handle.position}
-                        style={handle.style}
-                        className={cn(
-                            "pointer-events-auto! size-2.5! border-2! border-background! bg-primary! opacity-0 transition-opacity hover:opacity-100! group-hover/shape-node:opacity-100",
-                            selected && "pointer-events-none! opacity-0!",
-                        )}
-                    />
-                ))}
+                {data.kind !== "text" &&
+                    connectionHandles.map((handle) => (
+                        <Handle
+                            key={handle.id}
+                            id={handle.id}
+                            type="source"
+                            position={handle.position}
+                            style={handle.style}
+                            className={cn(
+                                "pointer-events-auto! size-2.5! border-2! border-background! bg-primary! opacity-0 transition-opacity hover:opacity-100! group-hover/shape-node:opacity-100",
+                                selected && "pointer-events-none! opacity-0!",
+                            )}
+                        />
+                    ))}
                 {selected &&
                     !data.locked &&
                     resizePositions.map((position) => (

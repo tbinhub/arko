@@ -55,7 +55,8 @@ import { ShapeGlyph } from "@/features/diagram/nodes/shape/shape-glyph";
 import {
     ARKO_SHAPE_DRAG_TYPE,
     shapeKindDefinitions,
-    shapeKinds,
+    advancedShapeKinds,
+    basicShapeKinds,
     type ShapeKind,
 } from "@/features/diagram/nodes/shape/shape-node.constants";
 import { isBrandedComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
@@ -157,13 +158,16 @@ function ShapeLibraryItem({ kind }: { kind: ShapeKind }) {
                         role="button"
                         tabIndex={0}
                         draggable
-                        aria-label={`Add ${label}`}
+                        aria-label={`Add ${label}${kind === "queue" ? " shape" : ""}`}
                         className="group flex aspect-square min-w-0 cursor-grab touch-none flex-col items-center justify-center gap-2 rounded-lg border bg-background p-2 text-center shadow-xs select-none transition-[border-color,box-shadow,background-color] duration-150 hover:border-foreground/20 hover:bg-accent/50 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none active:cursor-grabbing active:bg-accent"
                         onClick={addAtCanvasCenter}
                         onDragStart={(event) => {
                             event.dataTransfer.effectAllowed = "copy";
                             event.dataTransfer.setData(ARKO_SHAPE_DRAG_TYPE, kind);
-                            event.dataTransfer.setData("text/plain", kind);
+                            event.dataTransfer.setData(
+                                "text/plain",
+                                `${ARKO_SHAPE_DRAG_TYPE}:${kind}`,
+                            );
                         }}
                         onKeyDown={(event) => {
                             if (event.key === "Enter" || event.key === " ") {
@@ -345,18 +349,16 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
         };
         return [nodeLibraryGroups[0], customGroup, ...nodeLibraryGroups.slice(1)];
     }, [customIcons]);
+    const matches = (label: string) => label.toLowerCase().includes(deferredQuery);
+    const matchesShape = (kind: ShapeKind) => matches(shapeKindDefinitions[kind].label);
     const groups = libraryGroups
         .map((group) => ({
             ...group,
-            items: group.items.filter((item) => item.label.toLowerCase().includes(deferredQuery)),
+            items: group.items.filter((item) => matches(item.label)),
+            shapes: group.id === "advance" ? advancedShapeKinds.filter(matchesShape) : [],
         }))
-        .filter((group) => group.items.length > 0);
-    // Text has its own tool on the canvas toolbar.
-    const shapes = shapeKinds.filter(
-        (kind) =>
-            kind !== "text" &&
-            shapeKindDefinitions[kind].label.toLowerCase().includes(deferredQuery),
-    );
+        .filter((group) => group.items.length || group.shapes.length);
+    const shapes = basicShapeKinds.filter(matchesShape);
     const visibleGroupIds = [
         ...(shapes.length ? ["shapes"] : []),
         ...groups.map((group) => group.id),
@@ -495,6 +497,9 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
                                     <AccordionContent className="grid grid-cols-4 gap-2 px-0.5 pb-3">
                                         {group.items.map((item) => (
                                             <LibraryItem key={item.id} item={item} />
+                                        ))}
+                                        {group.shapes.map((kind) => (
+                                            <ShapeLibraryItem key={kind} kind={kind} />
                                         ))}
                                     </AccordionContent>
                                 </AccordionItem>

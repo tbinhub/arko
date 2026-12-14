@@ -217,7 +217,12 @@ export function DiagramCanvas() {
 
     function handleDrop(event: DragEvent<HTMLDivElement>) {
         event.preventDefault();
-        const shapeKind = event.dataTransfer.getData(ARKO_SHAPE_DRAG_TYPE);
+        // WebKit can strip the custom MIME type when dropping onto the canvas.
+        const text = event.dataTransfer.getData("text/plain");
+        const prefix = `${ARKO_SHAPE_DRAG_TYPE}:`;
+        const shapeKind =
+            event.dataTransfer.getData(ARKO_SHAPE_DRAG_TYPE) ||
+            (text.startsWith(prefix) ? text.slice(prefix.length) : "");
         if (shapeKind) {
             const kind = shapeKinds.find((candidate) => candidate === shapeKind);
             if (!kind) return;

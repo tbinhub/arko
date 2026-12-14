@@ -216,7 +216,7 @@ export function ShapeInspector({ node, onHide }: { node: ShapeNode; onHide: () =
                             <ToggleGroup
                                 value={[data.kind]}
                                 variant="outline"
-                                className="grid w-full grid-cols-4 gap-2"
+                                className="grid w-full grid-cols-6 gap-2"
                                 onValueChange={(values) => {
                                     const kind = values[0] as ShapeKind | undefined;
                                     if (kind) updateShape(node.id, { kind });

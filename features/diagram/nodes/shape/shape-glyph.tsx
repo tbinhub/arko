@@ -23,6 +23,11 @@ export function ShapeGlyph({ kind, className }: { kind: ShapeKind; className?: s
                 <rect x="3.5" y="6" width="17" height="12" rx="3.5" />
             ) : kind === "ellipse" ? (
                 <circle cx="12" cy="12" r="8" />
+            ) : kind === "database" || kind === "queue" ? (
+                <g transform={kind === "queue" ? "rotate(-90 12 12)" : undefined}>
+                    <ellipse cx="12" cy="6" rx="7" ry="3" />
+                    <path d="M5 6v12a7 3 0 0 0 14 0V6" />
+                </g>
             ) : kind === "diamond" ? (
                 <path d="M12 3.5 20.5 12 12 20.5 3.5 12z" />
             ) : (
