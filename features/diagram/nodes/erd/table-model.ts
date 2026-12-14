@@ -1,3 +1,4 @@
+import { indexSchema, checkSchema, generationModes } from "./constraints";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 
@@ -24,7 +25,10 @@ const columnSchema = z.object({
         .catch(() => createColumnId()),
     name: z.string().trim().min(1).max(TABLE_COLUMN_NAME_MAX_LENGTH),
     type: z.string().trim().max(TABLE_COLUMN_TYPE_MAX_LENGTH),
+    generation: z.enum(generationModes).optional(),
+    generationValue: z.string().optional(),
     primaryKey: z.boolean().optional(),
+    inferredForeignKey: z.boolean().optional(),
     foreignKey: z.boolean().optional(),
     notNull: z.boolean().optional(),
     unique: z.boolean().optional(),
@@ -35,6 +39,8 @@ const columnSchema = z.object({
 export const dbTableSchema = z.object({
     collapsedFromHeight: z.number().positive().optional(),
     columns: z.array(columnSchema),
+    indexes: z.array(indexSchema).optional(),
+    checks: z.array(checkSchema).optional(),
 });
 
 export type DbTable = z.infer<typeof dbTableSchema>;
@@ -62,19 +68,20 @@ export function tableHeight(table: DbTable) {
 }
 
 export function tableWidth(table: DbTable, title = "") {
-    let width = Math.max(280, 88 + title.length * 10);
+    let width = Math.max(240, 88 + title.length * 10);
     if (table.collapsedFromHeight === undefined) {
         for (const column of table.columns) {
             width = Math.max(
                 width,
-                150 +
-                    (column.name.length + column.type.length) * 8 +
+                72 +
+                    (column.name.length + column.type.length) * 7.5 +
                     columnTags(column).length * 26 +
+                    (column.primaryKey && column.foreignKey ? 14 : 0) +
                     (column.note ? 18 : 0),
             );
         }
     }
-    return Math.min(width, 640);
+    return Math.min(Math.ceil(width / 2) * 2, 640);
 }
 
 /** Short tags shown after a column's type; a primary key is already not null and unique. */
@@ -85,13 +92,34 @@ export function columnTags(column: TableColumn) {
     ].filter((tag): tag is string => Boolean(tag));
 }
 
-const flagWords = { pk: "primaryKey", fk: "foreignKey", nn: "notNull", uq: "unique" } as const;
-type FlagWord = keyof typeof flagWords;
+/** The flags a column line can end with, by their short word, and how each reads. */
+export const columnFlagWords = [
+    { word: "pk", key: "primaryKey", label: "primary key" },
+    { word: "fk", key: "foreignKey", label: "foreign key" },
+    { word: "nn", key: "notNull", label: "not null" },
+    { word: "uq", key: "unique", label: "unique" },
+] as const;
+type ColumnFlag = (typeof columnFlagWords)[number]["key"];
+/** Every word read as a flag: the short ones and the spelled-out ones people type instead. */
+const flagAliases: Record<string, ColumnFlag> = {
+    pk: "primaryKey",
+    primary: "primaryKey",
+    fk: "foreignKey",
+    foreign: "foreignKey",
+    ref: "foreignKey",
+    nn: "notNull",
+    notnull: "notNull",
+    "not-null": "notNull",
+    required: "notNull",
+    uq: "unique",
+    unique: "unique",
+};
 
 /**
  * Reads a column typed in one line, the way schema DSLs such as DBML write it:
  * "email varchar(255) nn uq" is a not null, unique email column. The first word is the name,
- * trailing pk / fk / nn / uq words are flags and everything between is the type.
+ * trailing pk / fk / nn / uq words are flags and everything between is the type. The flags may
+ * also be spelled out: primary, foreign or ref, notnull or required, unique.
  * Returns null without a name.
  */
 export function parseColumnInput(text: string): Omit<TableColumn, "id"> | null {
@@ -102,16 +130,16 @@ export function parseColumnInput(text: string): Omit<TableColumn, "id"> | null {
         name: name.slice(0, TABLE_COLUMN_NAME_MAX_LENGTH),
         type: "",
     };
-    while (words.length && words.at(-1)!.toLowerCase() in flagWords) {
-        column[flagWords[words.pop()!.toLowerCase() as FlagWord]] = true;
+    while (words.length && Object.hasOwn(flagAliases, words.at(-1)!.toLowerCase())) {
+        column[flagAliases[words.pop()!.toLowerCase()]] = true;
     }
-    column.type = words.join(" ").slice(0, TABLE_COLUMN_TYPE_MAX_LENGTH);
+    column.type = words.join(" ").slice(0, TABLE_COLUMN_TYPE_MAX_LENGTH) || "varchar(255)";
     return column;
 }
 
 /** The one-line form of a column, read back by `parseColumnInput`. */
 export function formatColumnInput(column: TableColumn) {
-    const flags = (Object.keys(flagWords) as FlagWord[]).filter((word) => column[flagWords[word]]);
+    const flags = columnFlagWords.filter(({ key }) => column[key]).map(({ word }) => word);
     return [column.name, column.type, ...flags].filter(Boolean).join(" ");
 }
 
@@ -134,7 +162,7 @@ export function inferColumnRelationship(source: TableColumn, target: TableColumn
     }
     if (!side) return { startMarker: "crow-one", endMarker: "crow-one", foreignKey: null } as const;
     const foreignKey = side === "source" ? source : target;
-    const one = foreignKey.notNull ? "crow-one" : "crow-zero-one";
+    const one = foreignKey.notNull || foreignKey.primaryKey ? "crow-one" : "crow-zero-one";
     const many = foreignKey.unique ? "crow-zero-one" : "crow-zero-many";
     return side === "source"
         ? ({ startMarker: many, endMarker: one, foreignKey: "source" } as const)

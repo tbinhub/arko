@@ -42,10 +42,10 @@ describe("database table", () => {
     });
 
     it("widens for long columns up to a limit, ignoring hidden ones", () => {
-        expect(tableWidth({ columns: [] }, "users")).toBe(280);
+        expect(tableWidth({ columns: [] }, "users")).toBe(240);
         const long: DbTable = { columns: [{ id: "c-long", name: "a".repeat(80), type: "text" }] };
         expect(tableWidth(long)).toBe(640);
-        expect(tableWidth({ ...long, collapsedFromHeight: 123 })).toBe(280);
+        expect(tableWidth({ ...long, collapsedFromHeight: 123 })).toBe(240);
     });
 
     it("tags not null and unique columns, but not a primary key that already implies both", () => {
@@ -188,7 +188,7 @@ describe("database table", () => {
         const [columnEdge, frameEdge] = store.getState().document.edges;
         // orders.user_id (nullable) -> users.id (primary key): many orders, at most one user
         expect(columnEdge.data.line).toMatchObject({
-            shape: "smooth-step",
+            shape: "bezier",
             startMarker: "crow-zero-many",
             endMarker: "crow-zero-one",
         });
@@ -234,7 +234,11 @@ describe("database table", () => {
             name: "price",
             type: "numeric(10, 2)",
         });
-        expect(parseColumnInput("id pk")).toEqual({ name: "id", type: "", primaryKey: true });
+        expect(parseColumnInput("id pk")).toEqual({
+            name: "id",
+            type: "varchar(255)",
+            primaryKey: true,
+        });
         expect(parseColumnInput("   ")).toBeNull();
         const column = { id: "x", name: "user_id", type: "uuid", foreignKey: true, notNull: true };
         expect(formatColumnInput(column)).toBe("user_id uuid fk nn");
@@ -259,5 +263,22 @@ describe("database table", () => {
             ],
         });
         expect(parsed.columns[0]).toMatchObject({ defaultValue: "now()", note: "UTC" });
+    });
+
+    it("reads spelled-out flags in a typed line", () => {
+        expect(parseColumnInput("email varchar(255) required unique")).toMatchObject({
+            name: "email",
+            type: "varchar(255)",
+            notNull: true,
+            unique: true,
+        });
+        expect(parseColumnInput("id uuid primary")).toMatchObject({
+            type: "uuid",
+            primaryKey: true,
+        });
+        expect(parseColumnInput("user_id uuid ref notnull")).toMatchObject({
+            foreignKey: true,
+            notNull: true,
+        });
     });
 });
