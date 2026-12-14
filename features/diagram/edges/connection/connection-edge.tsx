@@ -41,6 +41,7 @@ import {
     moveSmoothStepSegment,
     type SmoothStepSegment,
 } from "./smooth-step-route";
+import { selfLoop } from "./self-loop";
 import type {
     ConnectionBendPoint,
     ConnectionAnimationSpeed,
@@ -183,6 +184,8 @@ function EdgeMarkerDefinition({
 }
 
 export function ConnectionEdgeComponent({
+    source,
+    target,
     id,
     data,
     selected,
@@ -196,7 +199,7 @@ export function ConnectionEdgeComponent({
     const reduceMotion = useReducedMotion();
     const updateConnection = useDiagramStore((state) => state.updateConnectionEdge);
     const selectConnection = useDiagramStore((state) => state.selectConnectionEdge);
-    const { screenToFlowPosition } = useReactFlow();
+    const { getInternalNode, screenToFlowPosition } = useReactFlow();
     const { zoom } = useViewport();
     const [editingLabel, setEditingLabel] = useState(false);
     const [draftBendPoints, setDraftBendPoints] = useState(data.line.bendPoints);
@@ -233,13 +236,27 @@ export function ConnectionEdgeComponent({
         targetPosition,
     };
     const smoothStepRoute = getSmoothStepRoute(endpoints, draftBendPoints);
-    const [path, labelX, labelY] =
-        data.line.shape === "smooth-step"
-            ? [smoothStepRoute.path, smoothStepRoute.labelX, smoothStepRoute.labelY]
-            : getConnectionPath(data.line.shape, endpoints, {
-                  start: isCrowFootMarker(data.line.startMarker),
-                  end: isCrowFootMarker(data.line.endMarker),
-              });
+    const self = source === target ? getInternalNode(source) : undefined;
+    const [path, labelX, labelY] = self
+        ? selfLoop(
+              {
+                  ...self.internals.positionAbsolute,
+                  width: self.measured.width ?? self.width ?? 0,
+                  height: self.measured.height ?? self.height ?? 0,
+              },
+              sourcePosition,
+              targetPosition,
+              sourceX,
+              sourceY,
+              targetX,
+              targetY,
+          )
+        : data.line.shape === "smooth-step"
+          ? [smoothStepRoute.path, smoothStepRoute.labelX, smoothStepRoute.labelY]
+          : getConnectionPath(data.line.shape, endpoints, {
+                start: isCrowFootMarker(data.line.startMarker),
+                end: isCrowFootMarker(data.line.endMarker),
+            });
     const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "-");
     const startMarkerId = `connection-${safeId}-start`;
     const endMarkerId = `connection-${safeId}-end`;
@@ -259,7 +276,7 @@ export function ConnectionEdgeComponent({
         : 0;
     const labelPlacement = !data.label
         ? { center: { x: labelX, y: labelY }, angle: 0 }
-        : data.line.shape === "smooth-step"
+        : !self && data.line.shape === "smooth-step"
           ? placeLabelOnRoute(smoothStepRoute.points)
           : placeLabelAlongPath(samplePath(path), labelWidth);
     const labelCenter = labelPlacement.center;
@@ -566,7 +583,7 @@ export function ConnectionEdgeComponent({
                     />
                 </EdgeLabelRenderer>
             ) : null}
-            {selected && data.line.shape === "smooth-step"
+            {selected && !self && data.line.shape === "smooth-step"
                 ? smoothStepRoute.segments.map((segment, index) => (
                       <g
                           key={`${segment.index}-${segment.orientation}`}

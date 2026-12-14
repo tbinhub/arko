@@ -38,7 +38,14 @@ import {
     normalizeShapeNodeData,
 } from "@/features/diagram/nodes/shape/shape-node.factory";
 import { parseColumnHandle } from "@/features/diagram/nodes/erd/table-model";
-import { relateColumns } from "@/features/diagram/nodes/erd/table-relationship";
+import { columnHandleId } from "../nodes/erd/table-model";
+import {
+    canConnect,
+    reverseKey,
+    tableOf,
+    inferForeignKey,
+    syncRelationships,
+} from "@/features/diagram/nodes/erd/table-relationship";
 import type { ShapeKind } from "@/features/diagram/nodes/shape/shape-node.constants";
 import type { ShapeNodeData } from "@/features/diagram/nodes/shape/shape-node.types";
 import {
@@ -142,11 +149,28 @@ function cloneGraph(document: Pick<DiagramDocument, "nodes" | "edges">): GraphSn
     };
 }
 
+function keyForConnection(
+    nodes: DiagramNode[],
+    link: Pick<
+        DiagramDocument["edges"][number],
+        "source" | "target" | "sourceHandle" | "targetHandle"
+    >,
+) {
+    const a = tableOf(nodes.find((n) => n.id === link.source)),
+        b = tableOf(nodes.find((n) => n.id === link.target));
+    return a && b ? inferForeignKey(a, b, link) : undefined;
+}
 function withGraph(
     document: DiagramDocument,
     graph: GraphSnapshot,
-    { fit = true }: { fit?: boolean } = {},
+    { fit = true, tableChanged }: { fit?: boolean; tableChanged?: boolean } = {},
 ): DiagramDocument {
+    if (
+        tableChanged ||
+        graph.edges.length !== document.edges.length ||
+        graph.edges.some((e, i) => e.data.foreignKey !== document.edges[i]?.data.foreignKey)
+    )
+        graph = syncRelationships(graph);
     return {
         ...document,
         ...graph,
@@ -229,7 +253,7 @@ function cloneNodeForPaste(
 
 export function createDiagramStore(initialDocument: DiagramDocument) {
     return createStore<DiagramEditorState>()((set, get) => ({
-        document: structuredClone(initialDocument),
+        document: structuredClone({ ...initialDocument, ...syncRelationships(initialDocument) }),
         revision: 0,
         layoutRun: 0,
         layoutScope: null,
@@ -283,7 +307,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             if (
                 !connection.source ||
                 !connection.target ||
-                connection.source === connection.target
+                !canConnect(get().document.nodes, connection)
             ) {
                 return;
             }
@@ -291,12 +315,10 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             get().beginTransaction();
             set((state) => {
                 const edge = createConnectionEdge(connection);
-                const relation = relateColumns(state.document.nodes, connection);
-                if (relation)
-                    edge.data = { ...edge.data, line: { ...edge.data.line, ...relation.line } };
+                edge.data.foreignKey = keyForConnection(state.document.nodes, edge);
                 return {
                     document: withGraph(state.document, {
-                        nodes: relation?.nodes ?? state.document.nodes,
+                        nodes: state.document.nodes,
                         edges: [...state.document.edges, edge],
                     }),
                     revision: state.revision + 1,
@@ -307,13 +329,39 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
         updateConnectionEdge: (edgeId, data) => {
             if (!get().document.edges.some((edge) => edge.id === edgeId)) return;
             const normalizedData = normalizeConnectionEdgeData(data);
+            const pair = normalizedData.foreignKey?.pairs[0];
+            const previous = get().document.edges.find((item) => item.id === edgeId)?.data;
+            if (
+                previous?.foreignKey?.automatic &&
+                normalizedData.foreignKey?.automatic &&
+                (previous.line.startMarker !== normalizedData.line.startMarker ||
+                    previous.line.endMarker !== normalizedData.line.endMarker)
+            )
+                normalizedData.foreignKey.automatic = false;
             get().beginTransaction();
             set((state) => ({
                 document: withGraph(state.document, {
                     nodes: state.document.nodes,
                     edges: state.document.edges.map((edge) =>
                         edge.id === edgeId
-                            ? { ...edge, data: structuredClone(normalizedData) }
+                            ? {
+                                  ...edge,
+                                  ...(pair
+                                      ? {
+                                            sourceHandle: columnHandleId(
+                                                pair.source,
+                                                parseColumnHandle(edge.sourceHandle)?.side ??
+                                                    "right",
+                                            ),
+                                            targetHandle: columnHandleId(
+                                                pair.target,
+                                                parseColumnHandle(edge.targetHandle)?.side ??
+                                                    "left",
+                                            ),
+                                        }
+                                      : {}),
+                                  data: structuredClone(normalizedData),
+                              }
                             : edge,
                     ),
                 }),
@@ -340,7 +388,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
         reconnectConnectionEdge: (edgeId, connection) => {
             const { source, target } = connection;
             const { nodes, edges } = get().document;
-            if (!source || !target || source === target) return;
+            if (!source || !target || !canConnect(nodes, connection)) return;
             if (
                 !nodes.some((node) => node.id === source) ||
                 !nodes.some((node) => node.id === target)
@@ -358,6 +406,18 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 return;
             }
 
+            const inferred = keyForConnection(nodes, connection);
+            const old = current.data.foreignKey;
+            const nextKey =
+                old && inferred
+                    ? {
+                          ...old,
+                          pairs:
+                              current.source === source && current.target === target
+                                  ? [...inferred.pairs, ...old.pairs.slice(1)]
+                                  : inferred.pairs,
+                      }
+                    : inferred;
             get().beginTransaction();
             set((state) => ({
                 document: withGraph(state.document, {
@@ -373,6 +433,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                                   // The old route no longer fits the new endpoints.
                                   data: {
                                       ...edge.data,
+                                      foreignKey: nextKey,
                                       line: { ...edge.data.line, bendPoints: [] },
                                   },
                               }
@@ -399,8 +460,15 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                                   targetHandle: edge.sourceHandle,
                                   data: {
                                       ...edge.data,
+                                      foreignKey: reverseKey(edge.data.foreignKey),
                                       line: {
                                           ...edge.data.line,
+                                          ...(edge.data.foreignKey
+                                              ? {
+                                                    startMarker: edge.data.line.endMarker,
+                                                    endMarker: edge.data.line.startMarker,
+                                                }
+                                              : {}),
                                           bendPoints: [...edge.data.line.bendPoints].reverse(),
                                           startMultiplicity: edge.data.line.endMultiplicity,
                                           endMultiplicity: edge.data.line.startMultiplicity,
@@ -512,24 +580,33 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             };
             get().beginTransaction();
             set((state) => ({
-                document: withGraph(state.document, {
-                    nodes: state.document.nodes.map((node) =>
-                        node.id === nodeId && node.type === "component"
-                            ? {
-                                  ...node,
-                                  width: Math.max(node.width ?? 0, preferredWidth),
-                                  height: getUpdatedComponentHeight(node, normalizedData),
-                                  draggable: !normalizedData.locked,
-                                  data: structuredClone(normalizedData),
-                              }
-                            : node,
-                    ),
-                    edges: state.document.edges.filter(
-                        (edge) =>
-                            keepsEnd(edge.source, edge.sourceHandle) &&
-                            keepsEnd(edge.target, edge.targetHandle),
-                    ),
-                }),
+                document: withGraph(
+                    state.document,
+                    {
+                        nodes: state.document.nodes.map((node) =>
+                            node.id === nodeId && node.type === "component"
+                                ? {
+                                      ...node,
+                                      width: Math.max(node.width ?? 0, preferredWidth),
+                                      height: getUpdatedComponentHeight(node, normalizedData),
+                                      draggable: !normalizedData.locked,
+                                      data: structuredClone(normalizedData),
+                                  }
+                                : node,
+                        ),
+                        edges: state.document.edges.filter(
+                            (edge) =>
+                                keepsEnd(edge.source, edge.sourceHandle) &&
+                                keepsEnd(edge.target, edge.targetHandle) &&
+                                !edge.data.foreignKey?.pairs.some(
+                                    (pair) =>
+                                        (edge.source === nodeId && !columnIds.has(pair.source)) ||
+                                        (edge.target === nodeId && !columnIds.has(pair.target)),
+                                ),
+                        ),
+                    },
+                    { tableChanged: !!normalizedData.dbTable },
+                ),
                 revision: state.revision + 1,
             }));
         },

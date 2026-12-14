@@ -1,3 +1,4 @@
+import type { ForeignKey } from "../../nodes/erd/constraints";
 import type { Edge } from "@xyflow/react";
 import type { ComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
 
@@ -65,6 +66,7 @@ export type ConnectionBendPoint = {
 };
 
 export type ConnectionEdgeData = {
+    foreignKey?: ForeignKey;
     label: string;
     metadata: string;
     preset: ConnectionColorPreset;

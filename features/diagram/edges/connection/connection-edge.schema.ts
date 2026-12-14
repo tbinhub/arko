@@ -1,3 +1,4 @@
+import { foreignKeySchema } from "../../nodes/erd/constraints";
 import { z } from "zod";
 import {
     isComponentIconName,
@@ -34,6 +35,7 @@ const iconSchema = z.custom<ComponentIconName>(
 );
 
 export const connectionEdgeDataSchema = z.object({
+    foreignKey: foreignKeySchema.optional(),
     label: z.string().trim().max(CONNECTION_LABEL_MAX_LENGTH),
     metadata: z.string().trim().max(CONNECTION_METADATA_MAX_LENGTH),
     preset: z.enum(connectionColorPresets),
