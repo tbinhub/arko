@@ -1,10 +1,10 @@
 import { PreviewStructure, previewBackgroundClassName, previewBox } from "./structure-preview";
 
 // The class template in miniature, in a 520 x 280 viewBox: an abstract parent with two
-// subclasses on mirrored curves, and the order row joined by straight lines.
+// subclasses on mirrored elbows, and the order row joined by straight lines.
 const lines = [
-    { d: "M110 88C110 60 160 44 207 44", dashed: false },
-    { d: "M410 88C410 60 360 44 313 44", dashed: false },
+    { d: "M110 88V52Q110 44 118 44H207", dashed: false },
+    { d: "M410 88V52Q410 44 402 44H313", dashed: false },
     { d: "M110 140V164", dashed: false },
     { d: "M410 140V170", dashed: true },
     { d: "M167 214H215", dashed: false },

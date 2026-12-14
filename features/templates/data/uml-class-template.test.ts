@@ -31,11 +31,11 @@ describe("uml class template", () => {
         expect(relationship("order-has-items")).toBe("composition");
         expect(relationship("item-of-product")).toBe("association");
         expect(document.edges.every((edge) => !edge.data.animation.enabled)).toBe(true);
-        // straight lines between neighbours, curves only for the mirrored inheritance lines
-        expect(document.edges.every((edge) => edge.data.line.shape !== "smooth-step")).toBe(true);
+        // straight lines between neighbours, elbows only for the mirrored inheritance lines
+        expect(document.edges.every((edge) => edge.data.line.shape !== "bezier")).toBe(true);
         expect(
             document.edges
-                .filter((edge) => edge.data.line.shape === "bezier")
+                .filter((edge) => edge.data.line.shape === "smooth-step")
                 .map((edge) => edge.id),
         ).toEqual(["customer-is-user", "admin-is-user"]);
     });

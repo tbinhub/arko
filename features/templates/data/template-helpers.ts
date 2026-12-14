@@ -117,8 +117,8 @@ export type TemplateRelation = Pick<
     style?: ConnectionEdgeData["line"]["style"];
     startMultiplicity?: ConnectionEdgeData["line"]["startMultiplicity"];
     endMultiplicity?: ConnectionEdgeData["line"]["endMultiplicity"];
-    /** Straight between ends laid out level, curved otherwise; templates use no elbows. */
-    shape?: Exclude<ConnectionEdgeData["line"]["shape"], "smooth-step">;
+    /** Straight between ends laid out level; an elbow or a curve otherwise. */
+    shape?: ConnectionEdgeData["line"]["shape"];
 };
 
 /**

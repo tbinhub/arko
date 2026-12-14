@@ -38,7 +38,7 @@ export function createUmlClassTemplateDocument(diagramId: string): DiagramDocume
     // An online shop's domain on a three-column grid, centred on one axis: the account hierarchy
     // on top, the order aggregate across the middle, and the order status and the payment port
     // below. Every class shares its column's centre line and its row's, so the relationships
-    // between neighbours run dead straight; only the two inheritance lines curve, mirrored.
+    // between neighbours run dead straight; only the two inheritance lines bend, as mirrored elbows.
     const user = umlClass("user", "User", "blue", {
         kind: "abstract",
         fields: members("- id: UUID", "- email: string", "# createdAt: Date"),
@@ -102,7 +102,7 @@ export function createUmlClassTemplateDocument(diagramId: string): DiagramDocume
             targetHandle: "left",
             startMarker: "none",
             endMarker: "triangle-open",
-            shape: "bezier",
+            shape: "smooth-step",
         }),
         relation({
             id: "admin-is-user",
@@ -112,7 +112,7 @@ export function createUmlClassTemplateDocument(diagramId: string): DiagramDocume
             targetHandle: "right",
             startMarker: "none",
             endMarker: "triangle-open",
-            shape: "bezier",
+            shape: "smooth-step",
         }),
         relation({
             id: "customer-places-orders",
