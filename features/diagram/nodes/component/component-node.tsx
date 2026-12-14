@@ -376,6 +376,7 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                     )}
                     {data.dbTable && !collapsed && (
                         <TableColumns
+                            anchor={frameRef}
                             nodeId={id}
                             table={data.dbTable}
                             borderWidth={borderWidth}

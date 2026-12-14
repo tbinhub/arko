@@ -1,14 +1,16 @@
 import { moveRow } from "../shared/move-row";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { Handle, Position } from "@xyflow/react";
 import { KeyRound, Link2, MessageSquareText, Pencil, Plus, Trash2 } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
+
 import { InlineRowInput, type InlineRowEnd } from "../shared/inline-row-input";
 import { MemberGrip, type Drag } from "../shared/member-grip";
 import { ColumnEditor } from "./column-editor";
+import { TableIndexes } from "./table-indexes";
 import {
     TABLE_COLUMN_NAME_MAX_LENGTH,
     TABLE_COLUMN_TYPE_MAX_LENGTH,
@@ -37,6 +39,13 @@ function useSelectedColumnIds(nodeId: string) {
         const columns: string[] = [];
         for (const edge of state.document.edges) {
             if (!selected.has(edge.id)) continue;
+            if (edge.data.foreignKey) {
+                for (const pair of edge.data.foreignKey.pairs) {
+                    if (edge.source === nodeId) columns.push(pair.source);
+                    if (edge.target === nodeId) columns.push(pair.target);
+                }
+                continue;
+            }
             for (const [end, handle] of [
                 [edge.source, edge.sourceHandle],
                 [edge.target, edge.targetHandle],
@@ -101,6 +110,13 @@ export function CollapsedColumnHandles({
 
 /** Key marker in front of a column: a key for a primary key, a link for a foreign key. */
 function KeyMark({ column }: { column: TableColumn }) {
+    if (column.primaryKey && column.foreignKey)
+        return (
+            <span className="flex shrink-0 gap-0.5">
+                <KeyRound className="size-3 text-amber-500" aria-label="Primary key" />
+                <Link2 className="size-3 text-sky-500" aria-label="Foreign key" />
+            </span>
+        );
     if (column.primaryKey) {
         return <KeyRound aria-label="Primary key" className="size-3.5 shrink-0 text-amber-500" />;
     }
@@ -121,7 +137,7 @@ function ColumnContent({ column }: { column: TableColumn }) {
             {column.note && (
                 <MessageSquareText aria-label="Has note" className="size-3 shrink-0 opacity-55" />
             )}
-            <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-2">
+            <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-2 group-hover/row:hidden group-has-[:focus-visible]/row:hidden">
                 <span className="truncate opacity-65">{column.type}</span>
                 {tags.map((tag) => (
                     <span
@@ -144,6 +160,9 @@ function columnLabel(column: TableColumn) {
 function columnDetails(column: TableColumn) {
     return [
         columnLabel(column),
+        column.generation &&
+            column.generation !== "none" &&
+            [column.generation, column.generationValue].filter(Boolean).join(": "),
         column.defaultValue && `default: ${column.defaultValue}`,
         column.note,
     ]
@@ -168,6 +187,7 @@ function ColumnRow({
     onSave: (column: TableColumn) => void;
     onRemove: () => void;
 }) {
+    const anchor = useRef<HTMLSpanElement>(null);
     const rowClass = "flex h-7 w-full min-w-0 items-center gap-2 font-mono text-xs";
     if (!editable) {
         return (
@@ -180,10 +200,16 @@ function ColumnRow({
     return (
         <div
             className={cn(
-                "nodrag nopan group/row relative flex h-7 items-center rounded-md hover:bg-current/5",
+                "nodrag nopan group/row relative flex h-7 items-center rounded-md hover:bg-current/5 has-[[aria-expanded=true]]:bg-primary/10",
                 targeted && "bg-primary/10 ring-1 ring-primary/40",
             )}
         >
+            <span
+                ref={anchor}
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0"
+                style={{ insetInline: -SECTION_PADDING }}
+            />
             {grip}
             <Tooltip>
                 <TooltipTrigger
@@ -212,6 +238,7 @@ function ColumnRow({
                 </TooltipContent>
             </Tooltip>
             <ColumnEditor
+                anchor={anchor}
                 column={column}
                 trigger={
                     <Button
@@ -246,12 +273,14 @@ function ColumnRow({
 }
 
 export function TableColumns({
+    anchor,
     nodeId,
     table,
     editable,
     borderWidth,
     onChange,
 }: {
+    anchor: RefObject<HTMLElement | null>;
     nodeId: string;
     table: DbTable;
     editable: boolean;
@@ -287,7 +316,13 @@ export function TableColumns({
         if (draft && value.trim() !== formatColumnInput(column)) {
             // The line holds the name, type and flags; the default and the note stay.
             const { defaultValue, note } = column;
-            const next: TableColumn = { ...draft, id: column.id };
+            const next: TableColumn = {
+                ...draft,
+                id: column.id,
+                inferredForeignKey: column.inferredForeignKey,
+                generation: column.generation,
+                generationValue: column.generationValue,
+            };
             if (defaultValue) next.defaultValue = defaultValue;
             if (note) next.note = note;
             update(columns.map((item, i) => (i === index ? next : item)));
@@ -356,26 +391,30 @@ export function TableColumns({
                         Columns
                     </span>
                     {editable && (
-                        <Tooltip>
-                            <TooltipTrigger
-                                render={
-                                    <Button
-                                        data-node-export-exclude
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon-xs"
-                                        aria-label="Add column"
-                                        className="nodrag nopan text-primary"
-                                        onClick={() => setEditing("new")}
-                                    />
-                                }
-                            >
-                                <Plus />
-                            </TooltipTrigger>
-                            <TooltipContent side="bottom">
-                                Add column, e.g. <span className="font-mono">email text nn uq</span>
-                            </TooltipContent>
-                        </Tooltip>
+                        <div className="nodrag nopan flex items-center gap-1.5">
+                            <TableIndexes anchor={anchor} table={table} onChange={onChange} />
+                            <Tooltip>
+                                <TooltipTrigger
+                                    render={
+                                        <Button
+                                            data-node-export-exclude
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-xs"
+                                            aria-label="Add column"
+                                            className="nodrag nopan text-primary"
+                                            onClick={() => setEditing("new")}
+                                        />
+                                    }
+                                >
+                                    <Plus />
+                                </TooltipTrigger>
+                                <TooltipContent side="bottom">
+                                    Add column, e.g.{" "}
+                                    <span className="font-mono">email text nn uq</span>
+                                </TooltipContent>
+                            </Tooltip>
+                        </div>
                     )}
                 </div>
             )}
