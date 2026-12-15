@@ -137,6 +137,9 @@ import {
     type ComponentIcon,
 } from "./component-icon-renderer";
 
+// The logo is drawn in white for dark backgrounds; on a light canvas it takes its dark blue.
+const grpcLightSvg = grpcSvg.replaceAll("#fff", "#244c5a");
+
 export const aiIconRegistry = {
     "ai:openai": createThemedSvgIcon(openaiVariants.light, openaiVariants.dark, "ai-openai"),
     "ai:anthropic": createThemedSvgIcon(
@@ -277,7 +280,7 @@ export const devIconRegistry = {
     "dev:django": createRawSvgIcon(djangoSvg, "dev-django"),
     "dev:nestjs": createRawSvgIcon(nestjsSvg, "dev-nestjs"),
     "dev:graphql": createRawSvgIcon(graphqlSvg, "dev-graphql"),
-    "dev:grpc": createRawSvgIcon(grpcSvg, "dev-grpc"),
+    "dev:grpc": createThemedSvgIcon(grpcLightSvg, grpcSvg, "dev-grpc"),
     "dev:react": createThemedSvgIcon(reactVariants.light, reactVariants.dark, "dev-react"),
     "dev:tailwindcss": createRawSvgIcon(tailwindSvg, "dev-tailwindcss"),
     "dev:vite": createRawSvgIcon(viteSvg, "dev-vite"),
