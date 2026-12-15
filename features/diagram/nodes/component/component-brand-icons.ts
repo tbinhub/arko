@@ -100,7 +100,6 @@ import { svg as fastapiSvg } from "@thesvg/icons/fastapi";
 import { svg as djangoSvg } from "@thesvg/icons/django";
 import { svg as nestjsSvg } from "@thesvg/icons/nestjs";
 import { svg as graphqlSvg } from "@thesvg/icons/graphql";
-import { svg as grpcSvg } from "@thesvg/icons/grpc";
 import { variants as reactVariants } from "@thesvg/icons/react";
 import { svg as typescriptSvg } from "@thesvg/icons/typescript";
 import { svg as javascriptSvg } from "@thesvg/icons/javascript";
@@ -131,11 +130,61 @@ import { svg as azureApplicationInsightsSvg } from "@thesvg/icons/azure-applicat
 import { svg as azureLogAnalyticsWorkspacesSvg } from "@thesvg/icons/azure-log-analytics-workspaces";
 import { svg as azureAzureDevopsSvg } from "@thesvg/icons/azure-azure-devops";
 import { svg as azureAzureOpenaiSvg } from "@thesvg/icons/azure-azure-openai";
+import { svg as memcachedSvg } from "@thesvg/icons/memcached";
+import { variants as oracleVariants } from "@thesvg/icons/oracle";
+import { svg as sqlServerSvg } from "@thesvg/icons/microsoft-sql-server";
+import { svg as cockroachdbSvg } from "@thesvg/icons/cockroachdb";
+import { svg as influxdbSvg } from "@thesvg/icons/influxdb";
+import { svg as timescaledbSvg } from "@thesvg/icons/timescale";
+import { svg as natsSvg } from "@thesvg/icons/nats";
+import { svg as apachePulsarSvg } from "@thesvg/icons/apache-pulsar";
+import { svg as apacheFlinkSvg } from "@thesvg/icons/apache-flink";
+import { svg as apacheHadoopSvg } from "@thesvg/icons/apache-hadoop";
+import { svg as dbtSvg } from "@thesvg/icons/dbt";
+import { svg as airbyteSvg } from "@thesvg/icons/airbyte";
+import { svg as couchdbSvg } from "@thesvg/icons/couchdb";
+import { svg as scylladbSvg } from "@thesvg/icons/scylladb";
+import { svg as opensearchSvg } from "@thesvg/icons/opensearch";
+import { svg as tidbSvg } from "@thesvg/icons/tidb";
+import { svg as etcdSvg } from "@thesvg/icons/etcd";
+import { svg as zookeeperSvg } from "@thesvg/icons/apache-zookeeper";
+import { svg as haproxySvg } from "@thesvg/icons/haproxy";
+import { svg as traefikSvg } from "@thesvg/icons/traefik";
+import { svg as apacheHttpSvg } from "@thesvg/icons/apache";
+import { svg as caddySvg } from "@thesvg/icons/caddy";
+import { svg as jaegerSvg } from "@thesvg/icons/jaeger";
+import { svg as lokiSvg } from "@thesvg/icons/grafana-loki";
+import { svg as kibanaSvg } from "@thesvg/icons/kibana";
+import { svg as logstashSvg } from "@thesvg/icons/logstash";
+import { svg as newRelicSvg } from "@thesvg/icons/new-relic";
+import { svg as pagerdutySvg } from "@thesvg/icons/pagerduty";
+import { svg as splunkSvg } from "@thesvg/icons/splunk";
+import { svg as consulSvg } from "@thesvg/icons/consul";
+import { svg as nomadSvg } from "@thesvg/icons/nomad";
+import { svg as pulumiSvg } from "@thesvg/icons/pulumi";
+import { variants as circleciVariants } from "@thesvg/icons/circleci";
+import { svg as bitbucketSvg } from "@thesvg/icons/bitbucket";
+import { svg as auth0Svg } from "@thesvg/icons/auth0";
+import { svg as oktaSvg } from "@thesvg/icons/okta";
+import { svg as slackSvg } from "@thesvg/icons/slack";
+import { svg as twilioSvg } from "@thesvg/icons/twilio";
+import { svg as expressSvg } from "@thesvg/icons/express";
+import { variants as flaskVariants } from "@thesvg/icons/flask";
+import { svg as laravelSvg } from "@thesvg/icons/laravel";
+import { svg as railsSvg } from "@thesvg/icons/ruby-on-rails";
+import { svg as svelteSvg } from "@thesvg/icons/svelte";
+import { svg as flutterSvg } from "@thesvg/icons/flutter";
+import { svg as kotlinSvg } from "@thesvg/icons/kotlin";
+import { svg as swiftSvg } from "@thesvg/icons/swift";
+import { svg as androidSvg } from "@thesvg/icons/android";
+import { svg as iosSvg } from "@thesvg/icons/ios";
+import { svg as linuxSvg } from "@thesvg/icons/linux";
 import {
     createRawSvgIcon,
     createThemedSvgIcon,
     type ComponentIcon,
 } from "./component-icon-renderer";
+import { svg as grpcSvg } from "@thesvg/icons/grpc";
 
 // The logo is drawn in white for dark backgrounds; on a light canvas it takes its dark blue.
 const grpcLightSvg = grpcSvg.replaceAll("#fff", "#244c5a");
@@ -237,6 +286,24 @@ export const dataIconRegistry = {
     "data:dagster": createRawSvgIcon(dagsterSvg, "data-dagster", { invertOnDark: true }),
     "data:prefect": createRawSvgIcon(prefectSvg, "data-prefect", { invertOnDark: true }),
     "data:temporal": createRawSvgIcon(temporalSvg, "data-temporal", { invertOnDark: true }),
+    "data:memcached": createRawSvgIcon(memcachedSvg, "data-memcached"),
+    "data:oracle": createRawSvgIcon(oracleVariants.icon, "data-oracle"),
+    "data:sql-server": createRawSvgIcon(sqlServerSvg, "data-sql-server"),
+    "data:cockroachdb": createRawSvgIcon(cockroachdbSvg, "data-cockroachdb"),
+    "data:influxdb": createRawSvgIcon(influxdbSvg, "data-influxdb"),
+    "data:timescaledb": createRawSvgIcon(timescaledbSvg, "data-timescaledb"),
+    "data:nats": createRawSvgIcon(natsSvg, "data-nats"),
+    "data:apache-pulsar": createRawSvgIcon(apachePulsarSvg, "data-apache-pulsar"),
+    "data:apache-flink": createRawSvgIcon(apacheFlinkSvg, "data-apache-flink"),
+    "data:apache-hadoop": createRawSvgIcon(apacheHadoopSvg, "data-apache-hadoop"),
+    "data:dbt": createRawSvgIcon(dbtSvg, "data-dbt"),
+    "data:airbyte": createRawSvgIcon(airbyteSvg, "data-airbyte"),
+    "data:couchdb": createRawSvgIcon(couchdbSvg, "data-couchdb"),
+    "data:scylladb": createRawSvgIcon(scylladbSvg, "data-scylladb"),
+    "data:opensearch": createRawSvgIcon(opensearchSvg, "data-opensearch"),
+    "data:tidb": createRawSvgIcon(tidbSvg, "data-tidb"),
+    "data:etcd": createRawSvgIcon(etcdSvg, "data-etcd"),
+    "data:zookeeper": createRawSvgIcon(zookeeperSvg, "data-zookeeper"),
 } satisfies Record<string, ComponentIcon>;
 
 export const opsIconRegistry = {
@@ -266,6 +333,30 @@ export const opsIconRegistry = {
     "ops:opentelemetry": createRawSvgIcon(opentelemetrySvg, "ops-opentelemetry", {
         invertOnDark: true,
     }),
+    "ops:haproxy": createRawSvgIcon(haproxySvg, "ops-haproxy"),
+    "ops:traefik": createRawSvgIcon(traefikSvg, "ops-traefik", { invertOnDark: true }),
+    "ops:apache-http": createRawSvgIcon(apacheHttpSvg, "ops-apache-http"),
+    "ops:caddy": createRawSvgIcon(caddySvg, "ops-caddy"),
+    "ops:jaeger": createRawSvgIcon(jaegerSvg, "ops-jaeger"),
+    "ops:loki": createRawSvgIcon(lokiSvg, "ops-loki"),
+    "ops:kibana": createRawSvgIcon(kibanaSvg, "ops-kibana"),
+    "ops:logstash": createRawSvgIcon(logstashSvg, "ops-logstash"),
+    "ops:new-relic": createRawSvgIcon(newRelicSvg, "ops-new-relic"),
+    "ops:pagerduty": createRawSvgIcon(pagerdutySvg, "ops-pagerduty"),
+    "ops:splunk": createRawSvgIcon(splunkSvg, "ops-splunk", { invertOnDark: true }),
+    "ops:consul": createRawSvgIcon(consulSvg, "ops-consul"),
+    "ops:nomad": createRawSvgIcon(nomadSvg, "ops-nomad"),
+    "ops:pulumi": createRawSvgIcon(pulumiSvg, "ops-pulumi"),
+    "ops:circleci": createThemedSvgIcon(
+        circleciVariants.light,
+        circleciVariants.dark,
+        "ops-circleci",
+    ),
+    "ops:bitbucket": createRawSvgIcon(bitbucketSvg, "ops-bitbucket"),
+    "ops:auth0": createRawSvgIcon(auth0Svg, "ops-auth0"),
+    "ops:okta": createRawSvgIcon(oktaSvg, "ops-okta", { invertOnDark: true }),
+    "ops:slack": createRawSvgIcon(slackSvg, "ops-slack"),
+    "ops:twilio": createRawSvgIcon(twilioSvg, "ops-twilio"),
 } satisfies Record<string, ComponentIcon>;
 
 export const devIconRegistry = {
@@ -289,6 +380,17 @@ export const devIconRegistry = {
     "dev:dotnet": createRawSvgIcon(dotnetSvg, "dev-dotnet"),
     "dev:vue": createRawSvgIcon(vueSvg, "dev-vue"),
     "dev:angular": createRawSvgIcon(angularSvg, "dev-angular"),
+    "dev:express": createRawSvgIcon(expressSvg, "dev-express", { invertOnDark: true }),
+    "dev:flask": createThemedSvgIcon(flaskVariants.light, flaskVariants.dark, "dev-flask"),
+    "dev:laravel": createRawSvgIcon(laravelSvg, "dev-laravel"),
+    "dev:rails": createRawSvgIcon(railsSvg, "dev-rails"),
+    "dev:svelte": createRawSvgIcon(svelteSvg, "dev-svelte"),
+    "dev:flutter": createRawSvgIcon(flutterSvg, "dev-flutter"),
+    "dev:kotlin": createRawSvgIcon(kotlinSvg, "dev-kotlin"),
+    "dev:swift": createRawSvgIcon(swiftSvg, "dev-swift"),
+    "dev:android": createRawSvgIcon(androidSvg, "dev-android"),
+    "dev:ios": createRawSvgIcon(iosSvg, "dev-ios", { invertOnDark: true }),
+    "dev:linux": createRawSvgIcon(linuxSvg, "dev-linux"),
 } satisfies Record<string, ComponentIcon>;
 
 export const azureIconRegistry = {
@@ -486,4 +588,53 @@ export const brandIconLabels: Record<
     "azure:log-analytics-workspaces": "Log Analytics Workspace",
     "azure:devops": "Azure DevOps",
     "azure:openai": "Azure OpenAI",
+    "data:memcached": "Memcached",
+    "data:oracle": "Oracle Database",
+    "data:sql-server": "SQL Server",
+    "data:cockroachdb": "CockroachDB",
+    "data:influxdb": "InfluxDB",
+    "data:timescaledb": "TimescaleDB",
+    "data:nats": "NATS",
+    "data:apache-pulsar": "Apache Pulsar",
+    "data:apache-flink": "Apache Flink",
+    "data:apache-hadoop": "Apache Hadoop",
+    "data:dbt": "dbt",
+    "data:airbyte": "Airbyte",
+    "data:couchdb": "Apache CouchDB",
+    "data:scylladb": "ScyllaDB",
+    "data:opensearch": "OpenSearch",
+    "data:tidb": "TiDB",
+    "data:etcd": "etcd",
+    "data:zookeeper": "Apache ZooKeeper",
+    "ops:haproxy": "HAProxy",
+    "ops:traefik": "Traefik",
+    "ops:apache-http": "Apache HTTP Server",
+    "ops:caddy": "Caddy",
+    "ops:jaeger": "Jaeger",
+    "ops:loki": "Grafana Loki",
+    "ops:kibana": "Kibana",
+    "ops:logstash": "Logstash",
+    "ops:new-relic": "New Relic",
+    "ops:pagerduty": "PagerDuty",
+    "ops:splunk": "Splunk",
+    "ops:consul": "Consul",
+    "ops:nomad": "Nomad",
+    "ops:pulumi": "Pulumi",
+    "ops:circleci": "CircleCI",
+    "ops:bitbucket": "Bitbucket",
+    "ops:auth0": "Auth0",
+    "ops:okta": "Okta",
+    "ops:slack": "Slack",
+    "ops:twilio": "Twilio",
+    "dev:express": "Express",
+    "dev:flask": "Flask",
+    "dev:laravel": "Laravel",
+    "dev:rails": "Ruby on Rails",
+    "dev:svelte": "Svelte",
+    "dev:flutter": "Flutter",
+    "dev:kotlin": "Kotlin",
+    "dev:swift": "Swift",
+    "dev:android": "Android",
+    "dev:ios": "iOS",
+    "dev:linux": "Linux",
 };
