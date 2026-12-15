@@ -67,34 +67,20 @@ const aiIconNames = [
     "tabler:ai-agent",
     "tabler:multi-agent",
     "tabler:language-model",
-    "tabler:model-gateway",
-    "tabler:prompt-template",
-    "tabler:embedding-model",
     "tabler:vector-database",
     "tabler:knowledge-base",
-    "tabler:rag-pipeline",
     "tabler:tool-server",
     "tabler:mcp-server",
-    "tabler:guardrail",
 ] satisfies readonly ComponentIconName[];
 
-const architectureIconNames = [
-    "tabler:orchestrator",
-    "tabler:circuit-breaker",
-] satisfies readonly ComponentIconName[];
+const architectureIconNames = ["tabler:orchestrator"] satisfies readonly ComponentIconName[];
 
-const dataIconNames = [
-    "tabler:stream-processor",
-    "tabler:etl-pipeline",
-    "tabler:event-consumer",
-    "tabler:event-producer",
-] satisfies readonly ComponentIconName[];
+const dataIconNames = ["tabler:stream-processor"] satisfies readonly ComponentIconName[];
 
 const infrastructureIconNames = [
     "tabler:cluster",
     "tabler:virtual-machine",
     "tabler:region",
-    "tabler:dns-server",
 ] satisfies readonly ComponentIconName[];
 
 function defineBrandLibraryItems(groupId: string) {
@@ -255,11 +241,6 @@ const sourceGroups: readonly NodeLibraryGroup[] = [
                 icon: "search",
             }),
             defineNodeLibraryItem({
-                id: "secrets-manager",
-                label: "Secrets Manager",
-                icon: "key",
-            }),
-            defineNodeLibraryItem({
                 id: "web-app",
                 label: "Web App",
                 icon: "app-window",
@@ -269,64 +250,23 @@ const sourceGroups: readonly NodeLibraryGroup[] = [
                 label: "Mobile App",
                 icon: "smartphone",
             }),
-            defineNodeLibraryItem({
-                id: "reverse-proxy",
-                label: "Reverse Proxy",
-                icon: "waypoints",
-            }),
             defineNodeLibraryItem({ id: "firewall", label: "Firewall", icon: "shield" }),
-            defineNodeLibraryItem({
-                id: "ci-cd",
-                label: "CI/CD",
-                icon: "git-pull-request",
-            }),
-            defineNodeLibraryItem({
-                id: "data-warehouse",
-                label: "Data Warehouse",
-                icon: "warehouse",
-            }),
-            defineNodeLibraryItem({
-                id: "ml-model",
-                label: "ML Model",
-                icon: "brain-circuit",
-            }),
             defineNodeLibraryItem({
                 id: "monitoring",
                 label: "Monitoring",
                 icon: "activity",
             }),
             defineNodeLibraryItem({ id: "logging", label: "Logging", icon: "logs" }),
-            defineNodeLibraryItem({
-                id: "auth-service",
-                label: "Auth Service",
-                icon: "fingerprint",
-            }),
-            defineNodeLibraryItem({ id: "webhook", label: "Webhook", icon: "webhook" }),
             defineNodeLibraryItem({ id: "event-bus", label: "Event Bus", icon: "radio-tower" }),
-            defineNodeLibraryItem({ id: "rate-limiter", label: "Rate Limiter", icon: "gauge" }),
             defineNodeLibraryItem({
                 id: "notification",
                 label: "Notification",
                 icon: "bell-ring",
             }),
-            defineNodeLibraryItem({
-                id: "dead-letter-queue",
-                label: "Dead Letter Queue",
-                icon: "mail-warning",
-            }),
-            defineNodeLibraryItem({ id: "websocket", label: "WebSocket", icon: "cable" }),
-            defineNodeLibraryItem({ id: "backup", label: "Backup", icon: "database-backup" }),
-            defineNodeLibraryItem({ id: "retry", label: "Retry", icon: "list-restart" }),
-            defineNodeLibraryItem({
-                id: "service-discovery",
-                label: "Service Discovery",
-                icon: "route",
-            }),
-            defineNodeLibraryItem({
-                id: "event-store",
-                label: "Event Store",
-                icon: "database-zap",
-            }),
+            defineNodeLibraryItem({ id: "browser", label: "Browser", icon: "globe" }),
+            defineNodeLibraryItem({ id: "desktop-app", label: "Desktop App", icon: "monitor" }),
+            defineNodeLibraryItem({ id: "monolith", label: "Monolith", icon: "layers" }),
+            defineNodeLibraryItem({ id: "topic", label: "Topic", icon: "hash" }),
         ],
     },
     {

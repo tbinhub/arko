@@ -193,6 +193,8 @@ import {
     Wifi,
     Workflow,
     Wrench,
+    Hash,
+    Monitor,
     Zap,
 } from "lucide-react";
 import {
@@ -279,6 +281,8 @@ const lucideIconRegistry = {
     wifi: Wifi,
     workflow: Workflow,
     wrench: Wrench,
+    hash: Hash,
+    monitor: Monitor,
     zap: Zap,
 } satisfies Record<string, ComponentIcon>;
 

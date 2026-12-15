@@ -7,7 +7,7 @@ describe("node library", () => {
         const serviceGroup = nodeLibraryGroups.find((group) => group.id === "service");
 
         expect(serviceGroup?.label).toBe("System");
-        expect(serviceGroup?.items.length).toBeGreaterThanOrEqual(50);
+        expect(serviceGroup?.items.length).toBeGreaterThanOrEqual(30);
     });
 
     it("keeps the service group first", () => {
@@ -72,7 +72,7 @@ describe("node library", () => {
         expect(find("agent", "ai-mastra")).toBe("ai:mastra");
         expect(find("agent", "ai-openrouter")).toBe("ai:openrouter");
         expect(find("service", "orchestrator")).toBe("tabler:orchestrator");
-        expect(find("service", "etl-pipeline")).toBe("tabler:etl-pipeline");
+        expect(find("service", "stream-processor")).toBe("tabler:stream-processor");
         expect(find("devops", "ops-docker")).toBe("ops:docker");
     });
 
