@@ -23,18 +23,52 @@ Most diagram tools are either too generic or too heavy. Arko is made for the dia
 - **Quick to use.** Add an icon, link it, and let auto layout tidy the rest.
 - **Easy to share.** Save as `png`, `svg` or `pdf`, or keep a file you can open again later.
 
+Open it, start drawing, and share your diagram when you are happy with it.
+
 ## What you get
 
-| Area        | What it offers                                                                                                         |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Icons       | Generic nodes plus icons for AWS, Google Cloud, Azure, `kubernetes`, databases, messaging, `devops` tools and AI tools |
-| Shapes      | Class diagram nodes with visibility, `static` and `abstract` marks, and table nodes with keys, indexes and relations   |
-| Connections | Smooth or elbow lines with labels, colors, line styles, arrowheads and moving flow                                     |
-| Arranging   | Alignment guides, snap to grid, groups, layers, locking and one click auto layout                                      |
-| Templates   | Starter diagrams for microservices, AWS and Google Cloud that you can copy and edit                                    |
-| Your work   | Many diagrams in one place, with automatic saving, undo and redo                                                       |
-| Sharing     | Save as `png`, `svg`, `pdf` or the `.arko` file format, and copy a selection as an image                               |
-| Comfort     | A light and dark theme, plus keyboard shortcuts                                                                        |
+<table width="100%">
+  <thead>
+    <tr>
+      <th width="20%" align="left">Area</th>
+      <th width="80%" align="left">What it offers</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Icons</td>
+      <td>Generic nodes plus icons for AWS, Google Cloud, Azure, <code>kubernetes</code>, databases, messaging, <code>devops</code> tools and AI tools</td>
+    </tr>
+    <tr>
+      <td>Shapes</td>
+      <td>Class diagram nodes with visibility, <code>static</code> and <code>abstract</code> marks, and table nodes with keys, indexes and relations</td>
+    </tr>
+    <tr>
+      <td>Connections</td>
+      <td>Smooth or elbow lines with labels, colors, line styles, arrowheads and moving flow</td>
+    </tr>
+    <tr>
+      <td>Arranging</td>
+      <td>Alignment guides, snap to grid, groups, layers, locking and one click auto layout</td>
+    </tr>
+    <tr>
+      <td>Templates</td>
+      <td>Starter diagrams for microservices, AWS and Google Cloud that you can copy and edit</td>
+    </tr>
+    <tr>
+      <td>Your work</td>
+      <td>Many diagrams in one place, with automatic saving, undo and redo</td>
+    </tr>
+    <tr>
+      <td>Sharing</td>
+      <td>Save as <code>png</code>, <code>svg</code>, <code>pdf</code> or the <code>.arko</code> file format, and copy a selection as an image</td>
+    </tr>
+    <tr>
+      <td>Comfort</td>
+      <td>A light and dark theme, plus keyboard shortcuts</td>
+    </tr>
+  </tbody>
+</table>
 
 <p align="center">
   <img src="docs/images/editor-dark.png" alt="Arko in dark mode showing a Google Cloud diagram" width="49%">
@@ -71,15 +105,19 @@ Open the library panel on the left. Take an icon from it and drop it on the canv
 
 Hover over a node and pull from one of its connection points to another node. A line appears, and you can change its style in the configuration panel on the right. With table nodes, you can link one column to another, and Arko draws the relation for you.
 
-### Customize
+### Configuration
 
 Click any node or line to edit it in the **Configuration** panel, including its label, description, layout, shape, color, icon, border and text style.
 
 ### Tidy up
 
+A few small steps keep a busy diagram easy to read.
+
 - Select several nodes and press `Ctrl+G` to group them.
 - Use the **Auto layout** button in the top bar to arrange the whole diagram. Choose a direction and spacing from the menu next to it.
 - Turn on **Snap to grid** from the toolbar to line things up as you drag.
+
+Together they turn a rough sketch into a clean picture.
 
 ### Export and share
 
@@ -89,17 +127,52 @@ Use **Export** in the top bar to get a `png`, `svg` or `pdf`. Choose **Arko file
 
 Use `Cmd` instead of `Ctrl` on a Mac.
 
-| Shortcut                  | What it does                 |
-| ------------------------- | ---------------------------- |
-| `Ctrl+Z`                  | Undo                         |
-| `Ctrl+Shift+Z` / `Ctrl+Y` | Step forward again           |
-| `Ctrl+D`                  | Make a copy of the selection |
-| `Ctrl+A`                  | Select everything            |
-| `Ctrl+G`                  | Group the selection          |
-| `Ctrl+Shift+G`            | Ungroup                      |
-| `Ctrl+Shift+L`            | Switch the lock on or off    |
-| `Ctrl+]` / `Ctrl+[`       | Move up or down one layer    |
-| `Delete` / `Backspace`    | Take out the selection       |
+<table width="100%">
+  <thead>
+    <tr>
+      <th width="50%" align="left">Shortcut</th>
+      <th width="50%" align="left">What it does</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>Ctrl+Z</code></td>
+      <td>Undo</td>
+    </tr>
+    <tr>
+      <td><code>Ctrl+Shift+Z</code> / <code>Ctrl+Y</code></td>
+      <td>Step forward again</td>
+    </tr>
+    <tr>
+      <td><code>Ctrl+D</code></td>
+      <td>Make a copy of the selection</td>
+    </tr>
+    <tr>
+      <td><code>Ctrl+A</code></td>
+      <td>Select everything</td>
+    </tr>
+    <tr>
+      <td><code>Ctrl+G</code></td>
+      <td>Group the selection</td>
+    </tr>
+    <tr>
+      <td><code>Ctrl+Shift+G</code></td>
+      <td>Ungroup</td>
+    </tr>
+    <tr>
+      <td><code>Ctrl+Shift+L</code></td>
+      <td>Switch the lock on or off</td>
+    </tr>
+    <tr>
+      <td><code>Ctrl+]</code> / <code>Ctrl+[</code></td>
+      <td>Move up or down one layer</td>
+    </tr>
+    <tr>
+      <td><code>Delete</code> / <code>Backspace</code></td>
+      <td>Take out the selection</td>
+    </tr>
+  </tbody>
+</table>
 
 ## Start with `docker`
 
@@ -118,20 +191,60 @@ ARKO_PORT=3000
 
 ## Configuration
 
-| Variable    | Must set | Meaning                                                                                             |
-| ----------- | -------- | --------------------------------------------------------------------------------------------------- |
-| `APP_URL`   | yes      | The public address of your site, with `https://`. Sets the links, sitemap and social preview image. |
-| `ARKO_PORT` | no       | The port that `docker compose` opens on your machine, with `3000` as the standard value.            |
+<table width="100%">
+  <thead>
+    <tr>
+      <th width="18%" align="left">Variable</th>
+      <th width="12%" align="left">Must set</th>
+      <th width="70%" align="left">Meaning</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>APP_URL</code></td>
+      <td>yes</td>
+      <td>The public address of your site, with <code>https://</code>. Sets the links, sitemap and social preview image.</td>
+    </tr>
+    <tr>
+      <td><code>ARKO_PORT</code></td>
+      <td>no</td>
+      <td>The port that <code>docker compose</code> opens on your machine, with <code>3000</code> as the standard value.</td>
+    </tr>
+  </tbody>
+</table>
 
-## Working on the code
+## Working
 
-| Command            | What it does                                           |
-| ------------------ | ------------------------------------------------------ |
-| `npm run dev`      | Starts the development server                          |
-| `npm run build`    | Makes a production build                               |
-| `npm run check`    | Checks formatting, lint, types and runs the unit tests |
-| `npm run test`     | Starts the unit tests                                  |
-| `npm run test:e2e` | Starts the browser tests with `playwright`             |
+<table width="100%">
+  <thead>
+    <tr>
+      <th width="30%" align="left">Command</th>
+      <th width="70%" align="left">What it does</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>npm run dev</code></td>
+      <td>Starts the development server</td>
+    </tr>
+    <tr>
+      <td><code>npm run build</code></td>
+      <td>Makes a production build</td>
+    </tr>
+    <tr>
+      <td><code>npm run check</code></td>
+      <td>Checks formatting, lint, types and runs the unit tests</td>
+    </tr>
+    <tr>
+      <td><code>npm run test</code></td>
+      <td>Starts the unit tests</td>
+    </tr>
+    <tr>
+      <td><code>npm run test:e2e</code></td>
+      <td>Starts the browser tests with <code>playwright</code></td>
+    </tr>
+  </tbody>
+</table>
 
 Arko is built with `next.js`, `react`, TypeScript, Tailwind CSS, `react flow`, Zustand and `dexie`.
 
