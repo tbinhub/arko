@@ -14,15 +14,6 @@ body {
     }
 }
 
-@keyframes arko-ambient-drift {
-    from {
-        transform: translate3d(0, 0, 0) scale(1);
-    }
-    to {
-        transform: translate3d(2.5rem, 1.25rem, 0) scale(1.06);
-    }
-}
-
 @keyframes arko-brand-wiggle {
     0%,
     100% {
@@ -44,13 +35,15 @@ body {
     animation: arko-edge-flow 1s linear infinite;
 }
 
-.arko-ambient-orb {
-    animation: arko-ambient-drift 14s ease-in-out infinite alternate;
-}
-
-.arko-ambient-orb--reverse {
-    animation-direction: alternate-reverse;
-    animation-duration: 18s;
+.arko-gradient-text {
+    background-image: linear-gradient(
+        100deg,
+        var(--primary) 20%,
+        color-mix(in oklch, var(--primary) 55%, var(--chart-2)) 90%
+    );
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
 }
 
 .arko-brand-icon {
@@ -203,7 +196,6 @@ body {
         animation: none;
     }
 
-    .arko-ambient-orb,
     .arko-hero-note-slot {
         animation: none;
         transition: none;

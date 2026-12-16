@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { CreateDiagramButton } from "@/features/workspace/components/create-diagram-button";
 import { DiagramPreview } from "@/features/workspace/components/diagram-preview";
 import { HeroDiagramNotes } from "@/features/workspace/components/hero-diagram-notes";
+import { HeroDotGrid } from "@/features/workspace/components/hero-dot-grid";
 import { WorkflowTemplatePreview } from "@/features/workspace/components/workflow-template-preview";
 import { MicroservicesTemplatePreview } from "@/features/templates/components/microservices-template-preview";
 import { AwsTemplatePreview } from "@/features/templates/components/aws-template-preview";
@@ -30,24 +31,13 @@ export function WorkspaceHome() {
             </header>
 
             <section className="relative isolate flex min-h-svh items-center overflow-hidden px-4 pt-20 pb-16 sm:px-6 sm:pt-24 sm:pb-20 lg:pt-24 lg:pb-24">
-                <div
-                    aria-hidden="true"
-                    className="arko-ambient-orb pointer-events-none absolute top-8 -left-52 -z-10 size-[32rem] rounded-full bg-primary/8 blur-3xl"
-                />
-                <div
-                    aria-hidden="true"
-                    className="arko-ambient-orb arko-ambient-orb--reverse pointer-events-none absolute top-0 -right-52 -z-10 size-[34rem] rounded-full bg-chart-2/8 blur-3xl"
-                />
-                <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[36rem] bg-[radial-gradient(color-mix(in_oklch,var(--border),transparent_38%)_1px,transparent_1px)] bg-size-[24px_24px] opacity-60 mask-[linear-gradient(to_bottom,black,transparent_90%)]"
-                />
+                <HeroDotGrid />
                 <Reveal className="mx-auto flex max-w-6xl flex-col items-center text-center">
                     <HeroDiagramNotes />
 
                     <h1 className="mt-5 max-w-5xl text-5xl leading-[0.95] font-medium tracking-[-0.04em] text-balance sm:text-6xl lg:text-[5.25rem]">
                         <span className="block">Visualize systems.</span>
-                        <span className="block text-primary">Simplify complexity.</span>
+                        <span className="arko-gradient-text block">Simplify complexity.</span>
                     </h1>
                     <p className="mt-7 max-w-2xl text-base leading-7 text-muted-foreground text-balance sm:text-lg">
                         Create a visual space for ideas, architecture, and system workflows.
@@ -141,7 +131,7 @@ export function WorkspaceHome() {
             >
                 <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -right-48 -bottom-56 -z-10 size-[34rem] rounded-full bg-primary/8 blur-3xl"
+                    className="pointer-events-none absolute -right-32 -bottom-56 -z-10 size-[28rem] rounded-full bg-primary/20 blur-3xl sm:-right-48 sm:size-[34rem]"
                 />
                 <div className="mx-auto max-w-6xl">
                     <Reveal className="max-w-xl">
