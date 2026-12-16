@@ -123,6 +123,18 @@ Together they turn a rough sketch into a clean picture.
 
 Use **Export** in the top bar to get a `png`, `svg` or `pdf`. Choose **Arko file** to save the diagram as a `.arko` file, and use **Import** to open it again, on this or any other computer.
 
+### Work with an ai agent
+
+Arko can read a short `.arko` file that an agent writes for you. The agent only says what the parts are and how they connect. Arko places every node, sizes every group and routes every line, so the result is tidy without any coordinates.
+
+1. Click the robot button in the top bar to copy the guide, then give it to your agent. It lists every icon Arko knows.
+2. Ask in plain words, for example "draw a three tier web app on aws with a database and a cache", or share an image of a diagram.
+3. Save the file the agent gives you and use **Import**.
+
+If the file has a mistake, Arko lists every problem with a hint, such as the closest icon name. Send the message back to the agent and it can fix the file.
+
+The same guide lives in the repository as a skill, in `skills/arko`, and is available from the app at `/agent.md`.
+
 ### Shortcuts
 
 Use `Cmd` instead of `Ctrl` on a Mac.
