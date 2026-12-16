@@ -2269,3 +2269,12 @@ test("builds database tables and links them with crow's foot markers", async ({ 
     await users.getByRole("button", { name: "Delete column id" }).click();
     await expect(edge).toHaveCount(0);
 });
+
+test("switches the theme from the home page", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/");
+
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+    await page.getByRole("button", { name: "Toggle theme" }).click();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+});

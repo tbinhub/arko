@@ -2,6 +2,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { LayoutTemplate } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Reveal } from "@/components/motion/reveal";
@@ -21,12 +22,15 @@ export function WorkspaceHome() {
             <header className="absolute inset-x-0 top-0 z-20">
                 <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
                     <BrandMark className="gap-2.5 [&_img]:size-7 [&_span]:text-lg" />
-                    <CreateDiagramButton
-                        showIcon={false}
-                        className="h-9 rounded-full px-5 text-sm shadow-none"
-                    >
-                        Get Started
-                    </CreateDiagramButton>
+                    <div className="flex items-center gap-2">
+                        <ThemeToggle className="rounded-full" />
+                        <CreateDiagramButton
+                            showIcon={false}
+                            className="h-9 rounded-full px-5 text-sm shadow-none"
+                        >
+                            Get Started
+                        </CreateDiagramButton>
+                    </div>
                 </div>
             </header>
 
