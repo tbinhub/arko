@@ -1516,6 +1516,37 @@ test("exports a diagram to a .arko file and imports it back", async ({ page }) =
     await expect(page.getByText("This file is not a valid Arko file.")).toBeVisible();
 });
 
+test("imports a short spec written by an agent and explains mistakes", async ({ page }) => {
+    await createProject(page, "Agent spec workspace");
+    const spec = {
+        format: "arko-spec",
+        version: 1,
+        title: "Agent diagram",
+        nodes: [
+            { id: "web", label: "Web", icon: "app-window" },
+            { id: "api", label: "Api", icon: "data:postgres-typo" },
+        ],
+        edges: [{ from: "web", to: "api" }],
+    };
+
+    // a wrong icon name is reported with a hint
+    await page.getByLabel("Import Arko file").setInputFiles({
+        name: "agent.arko",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify(spec)),
+    });
+    await expect(page.getByText(/does not exist/)).toBeVisible();
+
+    spec.nodes[1].icon = "data:postgresql";
+    await page.getByLabel("Import Arko file").setInputFiles({
+        name: "agent.arko",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify(spec)),
+    });
+    await expect(page.getByText(/Imported "Agent diagram"/)).toBeVisible();
+    await expect(page.locator(".react-flow__node")).toHaveCount(2);
+});
+
 test("arranges the diagram with one click on Auto layout", async ({ page }) => {
     await page.setViewportSize({ width: 1900, height: 1000 });
     await createProject(page, "Tidy workspace");
@@ -2211,13 +2242,17 @@ test("builds database tables and links them with crow's foot markers", async ({ 
     const path = edge.locator(".react-flow__edge-path");
     // the line leaves level with the id row and arrives level with the created_at row
     const expectOnRows = async () => {
-        const line = (await path.boundingBox())!;
-        const [a, b] = [(await idRow.boundingBox())!, (await otherRow.boundingBox())!];
-        const top = Math.min(a.y + a.height / 2, b.y + b.height / 2);
-        const bottom = Math.max(a.y + a.height / 2, b.y + b.height / 2);
-        // the box includes the crow's feet (8px either side); rows are 28px apart
-        expect(Math.abs(line.y - top)).toBeLessThanOrEqual(12);
-        expect(Math.abs(line.y + line.height - bottom)).toBeLessThanOrEqual(12);
+        // the line settles a moment after a table is expanded again
+        await expect
+            .poll(async () => {
+                const line = (await path.boundingBox())!;
+                const [a, b] = [(await idRow.boundingBox())!, (await otherRow.boundingBox())!];
+                const top = Math.min(a.y + a.height / 2, b.y + b.height / 2);
+                const bottom = Math.max(a.y + a.height / 2, b.y + b.height / 2);
+                // the box includes the crow's feet (8px either side); rows are 28px apart
+                return Math.max(Math.abs(line.y - top), Math.abs(line.y + line.height - bottom));
+            })
+            .toBeLessThanOrEqual(12);
     };
     await expectOnRows();
 
