@@ -6,7 +6,7 @@ const SPACING = 26;
 const BASE_RADIUS = 1.1;
 const SPOTLIGHT_RADIUS = 210;
 const HALO_RADIUS = 280;
-// The grid scrolls a little slower than the page, which gives the hero some depth.
+// Scroll the grid slower than the page for depth
 const PARALLAX = 0.35;
 
 type Palette = { dot: string; accent: string };
@@ -19,10 +19,7 @@ function readPalette(element: HTMLElement): Palette {
     };
 }
 
-/**
- * A quiet dot grid behind the hero: a slow light wave runs across it, and the dots near the
- * pointer grow and take the brand colour. Without a pointer (phones), the light drifts on its own.
- */
+// Animated dot grid behind the hero that lights up around the pointer
 export function HeroDotGrid() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -56,7 +53,7 @@ export function HeroDotGrid() {
             const seconds = time / 1000;
             const offsetY = reduceMotion ? 0 : (window.scrollY * PARALLAX) % SPACING;
 
-            // With no recent pointer movement, the light wanders slowly around the hero.
+            // Let the light drift on its own when the pointer is idle
             const idle = !pointer.active || time - pointer.lastMove > 2500;
             const targetX = idle ? width / 2 + Math.sin(seconds * 0.35) * width * 0.28 : pointer.x;
             const targetY = idle
@@ -69,7 +66,7 @@ export function HeroDotGrid() {
 
             context!.clearRect(0, 0, width, height);
 
-            // A faint brand-coloured halo sits under the lit dots.
+            // Draw a faint halo under the lit dots
             if (!reduceMotion) {
                 const halo = context!.createRadialGradient(
                     light.x,
@@ -93,7 +90,7 @@ export function HeroDotGrid() {
 
             for (let y = SPACING / 2 - offsetY; y < height + SPACING; y += SPACING) {
                 for (let x = SPACING / 2; x < width; x += SPACING) {
-                    // A broad diagonal wave lifts rows of dots in turn.
+                    // Run a slow diagonal wave across the dots
                     const wave = reduceMotion
                         ? 0
                         : Math.max(0, Math.sin(x * 0.006 + y * 0.004 - seconds * 0.9)) ** 3;
@@ -140,14 +137,14 @@ export function HeroDotGrid() {
         });
         resizeObserver.observe(canvas);
 
-        // Stop drawing while the hero is scrolled out of view.
+        // Pause while the hero is out of view
         const intersectionObserver = new IntersectionObserver(([entry]) => {
             visible = entry.isIntersecting;
             if (visible) start();
         });
         intersectionObserver.observe(canvas);
 
-        // Pick up the new colours when the theme switches between light and dark.
+        // Refresh the colors when the theme changes
         const themeObserver = new MutationObserver(() => {
             palette = readPalette(canvas);
             if (reduceMotion) start();

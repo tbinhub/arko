@@ -186,7 +186,7 @@ import {
 } from "./component-icon-renderer";
 import { svg as grpcSvg } from "@thesvg/icons/grpc";
 
-// The logo is drawn in white for dark backgrounds; on a light canvas it takes its dark blue.
+// Use the dark blue logo on light backgrounds
 const grpcLightSvg = grpcSvg.replaceAll("#fff", "#244c5a");
 
 export const aiIconRegistry = {
