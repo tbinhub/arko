@@ -1,5 +1,6 @@
 import type { Viewport } from "@xyflow/react";
 import { normalizeConnectionEdge } from "@/features/diagram/edges/connection/connection-edge.factory";
+import { ARKO_SPEC_FORMAT, buildDiagramFromSpec } from "./arko-spec";
 import { normalizeDiagramNode } from "./normalize-diagram-node";
 import type { DiagramDocument, DiagramEdge, DiagramNode } from "./types";
 
@@ -49,6 +50,9 @@ export function parseArkoFile(text: string): ArkoFileContent {
     } catch {
         throw new Error("This file is not a valid Arko file.");
     }
+
+    // The short format written by agents is built into a full diagram
+    if (isRecord(value) && value.format === ARKO_SPEC_FORMAT) return buildDiagramFromSpec(value);
 
     if (!isRecord(value) || value.format !== ARKO_FILE_FORMAT || !isRecord(value.diagram)) {
         throw new Error("This file is not a valid Arko file.");
