@@ -10,3 +10,7 @@ next-env.d.ts
 
 .env*
 .vercel
+
+/skills/arko/SKILL.md
+/skills/arko/references/icons.md
+/public/agent.md
