@@ -20,6 +20,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+    // Minimal standalone server for the Docker image
+    output: "standalone",
     poweredByHeader: false,
     typedRoutes: true,
     cacheComponents: true,

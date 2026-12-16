@@ -1,0 +1,14 @@
+node_modules
+.next
+coverage
+e2e
+playwright-report
+test-results
+.git
+.vercel
+.claude
+.env*
+!.env.example
+Dockerfile
+compose.yaml
+.dockerignore
