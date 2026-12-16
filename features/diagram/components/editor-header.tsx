@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
     BookOpen,
+    Bot,
     ChevronDown,
     Download,
     Image as ImageIcon,
@@ -188,7 +189,24 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
             toast.success(`Imported "${document.title}".`);
             router.push(`/projects/${projectId}/diagrams/${document.id}` as Route);
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "The file could not be imported.");
+            toast.error(
+                error instanceof Error ? error.message : "The file could not be imported.",
+                {
+                    className: "whitespace-pre-line",
+                    duration: 15000,
+                },
+            );
+        }
+    }
+
+    async function copyAgentGuide() {
+        try {
+            const response = await fetch("/agent.md");
+            if (!response.ok) throw new Error("The guide could not be loaded.");
+            await navigator.clipboard.writeText(await response.text());
+            toast.success("Guide copied. Paste it into your AI agent.");
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "The guide could not be copied.");
         }
     }
 
@@ -313,6 +331,22 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
                     <Upload className="size-4.5" />
                     Import
                 </Button>
+                <Tooltip>
+                    <TooltipTrigger
+                        render={
+                            <Button
+                                variant="outline"
+                                size="icon"
+                                className="hidden sm:inline-flex"
+                                aria-label="Copy agent guide"
+                                onClick={() => void copyAgentGuide()}
+                            />
+                        }
+                    >
+                        <Bot className="size-4.5" />
+                    </TooltipTrigger>
+                    <TooltipContent>Copy guide for AI agents</TooltipContent>
+                </Tooltip>
                 <Popover open={exportOpen} onOpenChange={setExportOpen}>
                     <PopoverTrigger
                         render={
