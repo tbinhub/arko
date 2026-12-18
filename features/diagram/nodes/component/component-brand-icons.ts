@@ -179,6 +179,28 @@ import { svg as swiftSvg } from "@thesvg/icons/swift";
 import { svg as androidSvg } from "@thesvg/icons/android";
 import { svg as iosSvg } from "@thesvg/icons/ios";
 import { svg as linuxSvg } from "@thesvg/icons/linux";
+import { svg as mlflowSvg } from "@thesvg/icons/mlflow";
+import { svg as kubeflowSvg } from "@thesvg/icons/kubeflow";
+import { svg as jupyterSvg } from "@thesvg/icons/jupyter";
+import { svg as fivetranSvg } from "@thesvg/icons/fivetran";
+import { svg as tableauSvg } from "@thesvg/icons/tableau";
+import { svg as lookerSvg } from "@thesvg/icons/looker";
+import { svg as metabaseSvg } from "@thesvg/icons/metabase";
+import { svg as supersetSvg } from "@thesvg/icons/apache-superset";
+import { svg as powerBiSvg } from "@thesvg/icons/microsoft-power-bi";
+import { svg as trinoSvg } from "@thesvg/icons/trino";
+import { svg as prestoSvg } from "@thesvg/icons/presto";
+import { svg as nifiSvg } from "@thesvg/icons/apache-nifi";
+import { svg as celerySvg } from "@thesvg/icons/celery";
+import { svg as mqttSvg } from "@thesvg/icons/mqtt";
+import { svg as jiraSvg } from "@thesvg/icons/jira";
+import { svg as confluenceSvg } from "@thesvg/icons/confluence";
+import { svg as openshiftSvg } from "@thesvg/icons/openshift";
+import { svg as salesforceSvg } from "@thesvg/icons/salesforce";
+import { svg as sapSvg } from "@thesvg/icons/sap";
+import { svg as hubspotSvg } from "@thesvg/icons/hubspot";
+import { svg as zendeskSvg } from "@thesvg/icons/zendesk";
+import { svg as mailgunSvg } from "@thesvg/icons/mailgun";
 import {
     createRawSvgIcon,
     createThemedSvgIcon,
@@ -188,6 +210,10 @@ import { svg as grpcSvg } from "@thesvg/icons/grpc";
 
 // Use the dark blue logo on light backgrounds
 const grpcLightSvg = grpcSvg.replaceAll("#fff", "#244c5a");
+
+// Use lighter colors for dark logos on dark backgrounds
+const mqttDarkSvg = mqttSvg.replaceAll("#660066", "#c77dc7");
+const zendeskDarkSvg = zendeskSvg.replaceAll("#03363D", "#ffffff");
 
 export const aiIconRegistry = {
     "ai:openai": createThemedSvgIcon(openaiVariants.light, openaiVariants.dark, "ai-openai"),
@@ -200,7 +226,7 @@ export const aiIconRegistry = {
     "ai:gemini": createRawSvgIcon(geminiSvg, "ai-gemini"),
     "ai:mistral-ai": createRawSvgIcon(mistralAiSvg, "ai-mistral-ai"),
     "ai:hugging-face": createRawSvgIcon(huggingFaceSvg, "ai-hugging-face"),
-    "ai:langchain": createRawSvgIcon(langchainSvg, "ai-langchain"),
+    "ai:langchain": createRawSvgIcon(langchainSvg, "ai-langchain", { invertOnDark: true }),
     "ai:langgraph": createRawSvgIcon(langgraphSvg, "ai-langgraph"),
     "ai:mastra": createRawSvgIcon(mastraSvg, "ai-mastra", { invertOnDark: true }),
     "ai:openrouter": createThemedSvgIcon(
@@ -255,6 +281,9 @@ export const aiIconRegistry = {
         replicateVariants.dark,
         "ai-replicate",
     ),
+    "ai:mlflow": createRawSvgIcon(mlflowSvg, "ai-mlflow", { invertOnDark: true }),
+    "ai:kubeflow": createRawSvgIcon(kubeflowSvg, "ai-kubeflow"),
+    "ai:jupyter": createRawSvgIcon(jupyterSvg, "ai-jupyter"),
 } satisfies Record<string, ComponentIcon>;
 
 export const dataIconRegistry = {
@@ -276,7 +305,7 @@ export const dataIconRegistry = {
     "data:databricks": createRawSvgIcon(databricksSvg, "data-databricks"),
     "data:supabase": createRawSvgIcon(supabaseSvg, "data-supabase"),
     "data:firebase": createRawSvgIcon(firebaseSvg, "data-firebase"),
-    "data:kafka": createRawSvgIcon(kafkaSvg, "data-kafka"),
+    "data:kafka": createRawSvgIcon(kafkaSvg, "data-kafka", { invertOnDark: true }),
     "data:rabbitmq": createRawSvgIcon(rabbitmqSvg, "data-rabbitmq"),
     "data:airflow": createRawSvgIcon(airflowSvg, "data-airflow"),
     "data:minio": createRawSvgIcon(minioSvg, "data-minio"),
@@ -304,6 +333,17 @@ export const dataIconRegistry = {
     "data:tidb": createRawSvgIcon(tidbSvg, "data-tidb"),
     "data:etcd": createRawSvgIcon(etcdSvg, "data-etcd"),
     "data:zookeeper": createRawSvgIcon(zookeeperSvg, "data-zookeeper"),
+    "data:fivetran": createRawSvgIcon(fivetranSvg, "data-fivetran"),
+    "data:apache-nifi": createRawSvgIcon(nifiSvg, "data-apache-nifi"),
+    "data:trino": createRawSvgIcon(trinoSvg, "data-trino"),
+    "data:presto": createRawSvgIcon(prestoSvg, "data-presto"),
+    "data:tableau": createRawSvgIcon(tableauSvg, "data-tableau"),
+    "data:looker": createRawSvgIcon(lookerSvg, "data-looker"),
+    "data:power-bi": createRawSvgIcon(powerBiSvg, "data-power-bi"),
+    "data:metabase": createRawSvgIcon(metabaseSvg, "data-metabase"),
+    "data:superset": createRawSvgIcon(supersetSvg, "data-superset"),
+    "data:celery": createRawSvgIcon(celerySvg, "data-celery"),
+    "data:mqtt": createThemedSvgIcon(mqttSvg, mqttDarkSvg, "data-mqtt"),
 } satisfies Record<string, ComponentIcon>;
 
 export const opsIconRegistry = {
@@ -357,6 +397,14 @@ export const opsIconRegistry = {
     "ops:okta": createRawSvgIcon(oktaSvg, "ops-okta", { invertOnDark: true }),
     "ops:slack": createRawSvgIcon(slackSvg, "ops-slack"),
     "ops:twilio": createRawSvgIcon(twilioSvg, "ops-twilio"),
+    "ops:mailgun": createRawSvgIcon(mailgunSvg, "ops-mailgun"),
+    "ops:openshift": createRawSvgIcon(openshiftSvg, "ops-openshift"),
+    "ops:jira": createRawSvgIcon(jiraSvg, "ops-jira"),
+    "ops:confluence": createRawSvgIcon(confluenceSvg, "ops-confluence"),
+    "ops:salesforce": createRawSvgIcon(salesforceSvg, "ops-salesforce"),
+    "ops:sap": createRawSvgIcon(sapSvg, "ops-sap"),
+    "ops:hubspot": createRawSvgIcon(hubspotSvg, "ops-hubspot"),
+    "ops:zendesk": createThemedSvgIcon(zendeskSvg, zendeskDarkSvg, "ops-zendesk"),
 } satisfies Record<string, ComponentIcon>;
 
 export const devIconRegistry = {
@@ -637,4 +685,26 @@ export const brandIconLabels: Record<
     "dev:android": "Android",
     "dev:ios": "iOS",
     "dev:linux": "Linux",
+    "ai:mlflow": "MLflow",
+    "ai:kubeflow": "Kubeflow",
+    "ai:jupyter": "Jupyter",
+    "data:fivetran": "Fivetran",
+    "data:apache-nifi": "Apache NiFi",
+    "data:trino": "Trino",
+    "data:presto": "Presto",
+    "data:tableau": "Tableau",
+    "data:looker": "Looker",
+    "data:power-bi": "Power BI",
+    "data:metabase": "Metabase",
+    "data:superset": "Apache Superset",
+    "data:celery": "Celery",
+    "data:mqtt": "MQTT",
+    "ops:mailgun": "Mailgun",
+    "ops:openshift": "OpenShift",
+    "ops:jira": "Jira",
+    "ops:confluence": "Confluence",
+    "ops:salesforce": "Salesforce",
+    "ops:sap": "SAP",
+    "ops:hubspot": "HubSpot",
+    "ops:zendesk": "Zendesk",
 };

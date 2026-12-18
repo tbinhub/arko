@@ -196,6 +196,9 @@ import {
     Hash,
     Monitor,
     Zap,
+    CreditCard,
+    Landmark,
+    Store,
 } from "lucide-react";
 import {
     aiIconRegistry,
@@ -284,6 +287,9 @@ const lucideIconRegistry = {
     hash: Hash,
     monitor: Monitor,
     zap: Zap,
+    "credit-card": CreditCard,
+    landmark: Landmark,
+    store: Store,
 } satisfies Record<string, ComponentIcon>;
 
 const awsIconRegistry = {
