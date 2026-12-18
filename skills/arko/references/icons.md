@@ -76,6 +76,9 @@ Every icon name that Arko accepts. Use the name in backticks exactly as written.
 - `hash` Hash
 - `monitor` Monitor
 - `zap` Zap
+- `credit-card` Credit Card
+- `landmark` Landmark
+- `store` Store
 
 ## System and AI icons
 
@@ -377,6 +380,9 @@ Every icon name that Arko accepts. Use the name in backticks exactly as written.
 - `ai:gradio` Gradio
 - `ai:streamlit` Streamlit
 - `ai:replicate` Replicate
+- `ai:mlflow` MLflow
+- `ai:kubeflow` Kubeflow
+- `ai:jupyter` Jupyter
 
 ## Databases & messaging
 
@@ -422,6 +428,17 @@ Every icon name that Arko accepts. Use the name in backticks exactly as written.
 - `data:tidb` TiDB
 - `data:etcd` etcd
 - `data:zookeeper` Apache ZooKeeper
+- `data:fivetran` Fivetran
+- `data:apache-nifi` Apache NiFi
+- `data:trino` Trino
+- `data:presto` Presto
+- `data:tableau` Tableau
+- `data:looker` Looker
+- `data:power-bi` Power BI
+- `data:metabase` Metabase
+- `data:superset` Apache Superset
+- `data:celery` Celery
+- `data:mqtt` MQTT
 
 ## DevOps & observability
 
@@ -469,6 +486,14 @@ Every icon name that Arko accepts. Use the name in backticks exactly as written.
 - `ops:okta` Okta
 - `ops:slack` Slack
 - `ops:twilio` Twilio
+- `ops:mailgun` Mailgun
+- `ops:openshift` OpenShift
+- `ops:jira` Jira
+- `ops:confluence` Confluence
+- `ops:salesforce` Salesforce
+- `ops:sap` SAP
+- `ops:hubspot` HubSpot
+- `ops:zendesk` Zendesk
 
 ## Languages & frameworks
 
