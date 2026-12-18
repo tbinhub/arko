@@ -1,0 +1,29 @@
+{
+  "format": "arko-spec",
+  "version": 1,
+  "title": "Real time data pipeline",
+  "groups": [{ "id": "docker", "label": "Docker", "color": "blue" }],
+  "nodes": [
+    { "id": "api", "label": "User API", "icon": "cloud-cog", "row": 1, "col": 0 },
+    { "id": "pg", "label": "PostgreSQL", "icon": "data:postgresql", "group": "docker", "row": 0, "col": 1 },
+    { "id": "airflow", "label": "Airflow", "icon": "data:airflow", "group": "docker", "row": 1, "col": 1 },
+    { "id": "zk", "label": "ZooKeeper", "icon": "data:zookeeper", "group": "docker", "row": 0, "col": 2 },
+    { "id": "kafka", "label": "Kafka", "icon": "data:kafka", "group": "docker", "row": 1, "col": 2 },
+    { "id": "cc", "label": "Control Center", "icon": "monitor-cog", "group": "docker", "row": 2, "col": 2 },
+    { "id": "master", "label": "Spark master", "icon": "data:apache-spark", "group": "docker", "row": 1, "col": 3 },
+    { "id": "sr", "label": "Schema Registry", "icon": "list-tree", "group": "docker", "row": 2, "col": 3 },
+    { "id": "workers", "label": "Spark workers", "icon": "data:apache-spark", "group": "docker", "row": 1, "col": 4 },
+    { "id": "cass", "label": "Cassandra", "icon": "data:cassandra", "group": "docker", "row": 1, "col": 5 }
+  ],
+  "edges": [
+    { "from": "api", "to": "airflow", "label": "extract" },
+    { "from": "airflow", "to": "pg", "label": "metadata" },
+    { "from": "airflow", "to": "kafka", "label": "streaming" },
+    { "from": "kafka", "to": "zk", "label": "coordination" },
+    { "from": "kafka", "to": "cc" },
+    { "from": "sr", "to": "cc", "label": "schema" },
+    { "from": "kafka", "to": "master", "label": "readStream" },
+    { "from": "master", "to": "workers", "label": "coordinate" },
+    { "from": "workers", "to": "cass", "label": "writeStream" }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "format": "arko-spec",
+  "version": 1,
+  "title": "Web platform",
+  "groups": [{ "id": "cloud", "label": "AWS", "color": "amber" }],
+  "nodes": [
+    { "id": "users", "label": "Customers", "icon": "users", "layout": "icon", "frame": "plain", "row": 1, "col": 0 },
+    { "id": "cdn", "label": "CloudFront", "icon": "aws:cloudfront", "frame": "plain", "group": "cloud", "row": 1, "col": 1 },
+    { "id": "api", "label": "API service", "icon": "aws:ecs", "frame": "plain", "size": "lg", "group": "cloud", "row": 1, "col": 2 },
+    { "id": "db", "label": "Orders DB", "icon": "data:postgresql", "frame": "plain", "group": "cloud", "row": 0, "col": 2 },
+    { "id": "queue", "label": "Jobs", "icon": "aws:sqs", "frame": "plain", "group": "cloud", "row": 2, "col": 2 },
+    { "id": "stripe", "label": "Stripe", "icon": "ops:stripe", "layout": "icon", "frame": "plain", "row": 1, "col": 3 }
+  ],
+  "edges": [
+    { "from": "users", "to": "cdn", "width": 3, "color": "blue" },
+    { "from": "cdn", "to": "api", "width": 3, "color": "blue" },
+    { "from": "api", "to": "db" },
+    { "from": "api", "to": "queue", "line": "dashed" },
+    { "from": "api", "to": "stripe", "arrow": "both" }
+  ]
+}
