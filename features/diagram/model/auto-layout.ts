@@ -168,6 +168,56 @@ function layoutLevel(
         return list ? list.reduce((sum, value) => sum + value, 0) / list.length : 0;
     };
 
+    // A box with one neighbour that hangs off a box in the middle of the flow sits beside that box
+    // in the same layer so the main flow stays on one straight line like a spine with satellites
+    const neighboursOf = new Map<string, Set<string>>(ids.map((id) => [id, new Set<string>()]));
+    for (const [from, targets] of out) {
+        for (const to of targets) {
+            if (from === to) continue;
+            neighboursOf.get(from)!.add(to);
+            neighboursOf.get(to)!.add(from);
+        }
+    }
+    const exitIds = new Set(exits.map((exit) => exit.id));
+    const leafParent = new Map<string, { parent: string; side: 1 | -1; rank: number }>();
+    const leafCandidates = ids.filter(
+        (id) => neighboursOf.get(id)!.size === 1 && !exitIds.has(id) && boxById.has(id),
+    );
+    const isCandidate = new Set(leafCandidates);
+    const leavesOf = new Map<string, string[]>();
+    for (const id of leafCandidates) {
+        const parent = [...neighboursOf.get(id)!][0];
+        if (isCandidate.has(parent)) continue;
+        const others = [...neighboursOf.get(parent)!].filter((other) => !isCandidate.has(other));
+        const hasBefore =
+            others.some((other) => out.get(other)!.includes(parent)) ||
+            exits.some((exit) => exit.id === parent && exit.direction === "in");
+        const hasAfter =
+            others.some((other) => out.get(parent)!.includes(other)) ||
+            exits.some((exit) => exit.id === parent && exit.direction === "out");
+        if (!hasBefore || !hasAfter) continue;
+        leavesOf.set(parent, [...(leavesOf.get(parent) ?? []), id]);
+    }
+    for (const [parent, leaves] of leavesOf) {
+        leaves.forEach((id, index) => {
+            leafParent.set(id, {
+                parent,
+                side: index % 2 === 0 ? -1 : 1,
+                rank: Math.floor(index / 2),
+            });
+            out.get(id)!.length = 0;
+            const incoming = out.get(parent)!;
+            const at = incoming.indexOf(id);
+            if (at >= 0) incoming.splice(at, 1);
+        });
+    }
+    for (const [id, targets] of out) {
+        for (let i = targets.length - 1; i >= 0; i -= 1) {
+            if (leafParent.has(targets[i])) targets.splice(i, 1);
+        }
+        void id;
+    }
+
     // Break cycles edges pointing back to a node on the current DFS path become back edges
     const state = new Map<string, 0 | 1 | 2>();
     const forward: [string, string][] = [];
@@ -198,6 +248,33 @@ function layoutLevel(
         return layer;
     };
     for (const id of ids) assign(id);
+
+    // A satellite shares the layer of the box it hangs off
+    for (const [id, { parent }] of leafParent) layerOf.set(id, layerOf.get(parent)!);
+    // A box that starts a flow moves next to the first box it feeds so its lines stay short
+    for (const id of ids) {
+        const followers = forward.filter(([from]) => from === id).map(([, to]) => to);
+        if (preds.get(id)!.length === 0 && followers.length) {
+            const latest = Math.min(...followers.map((next) => layerOf.get(next)!)) - 1;
+            if (latest > layerOf.get(id)!) layerOf.set(id, latest);
+        }
+    }
+    // A box that has lines only to the outside sits in the middle layer of the flow
+    // when lines arrive it sits early and when lines leave it sits late
+    const flowDepth = Math.max(0, ...layerOf.values());
+    const loose = new Set<string>();
+    if (flowDepth > 0) {
+        for (const id of ids) {
+            if (preds.get(id)!.length || out.get(id)!.length) continue;
+            const ways = new Set(exits.filter((exit) => exit.id === id).map((e) => e.direction));
+            if (!ways.size) continue;
+            loose.add(id);
+            layerOf.set(
+                id,
+                ways.size === 2 ? Math.floor(flowDepth / 2) : ways.has("in") ? 0 : flowDepth,
+            );
+        }
+    }
 
     // Spacing graph every edge points from a lower to a higher layer long ones get lane boxes
     const dummySize = new Map<string, number>();
@@ -328,6 +405,31 @@ function layoutLevel(
         }
         components.push(members);
     }
+    // A satellite joins the component of the box it hangs off
+    for (const [id, { parent }] of leafParent) {
+        const own = components.find((members) => members.includes(id));
+        const target = components.find((members) => members.includes(parent));
+        if (!own || !target || own === target) continue;
+        target.push(...own);
+        components.splice(components.indexOf(own), 1);
+    }
+    // A loose box joins the biggest component so it sits inside the flow and not below it
+    const realCount = (members: string[]) => members.filter((id) => boxById.has(id)).length;
+    const biggest = components.reduce(
+        (best, members) => (realCount(members) > realCount(best) ? members : best),
+        components[0],
+    );
+    if (loose.size && realCount(biggest) > 1) {
+        for (let i = components.length - 1; i >= 0; i -= 1) {
+            const members = components[i];
+            if (members === biggest) continue;
+            const real = members.filter((id) => boxById.has(id));
+            if (real.length === 1 && loose.has(real[0])) {
+                biggest.push(...members);
+                components.splice(i, 1);
+            }
+        }
+    }
 
     const crossOf = (id: string) => {
         const box = boxById.get(id);
@@ -426,6 +528,20 @@ function layoutLevel(
             }
         }
         bestOrder.forEach((layer, index) => (layers[index] = layer));
+        // Satellites sit right beside the box they hang off one side first then the other
+        layers.forEach((layer, index) => {
+            const satellites = layer.filter((id) => leafParent.has(id));
+            if (!satellites.length) return;
+            const rest = layer.filter((id) => !leafParent.has(id));
+            const ordered: string[] = [];
+            for (const id of rest) {
+                const mine = satellites.filter((leaf) => leafParent.get(leaf)!.parent === id);
+                const before = mine.filter((leaf) => leafParent.get(leaf)!.side < 0);
+                const after = mine.filter((leaf) => leafParent.get(leaf)!.side > 0);
+                ordered.push(...before.reverse(), id, ...after);
+            }
+            layers[index] = ordered;
+        });
         reindex();
 
         // Start from tidy centred stacks then pull every node towards its neighbours middle
@@ -440,9 +556,86 @@ function layoutLevel(
                 cursor += crossOf(id) + SIBLING_GAP;
             }
         });
+        // The longest chain of boxes is the spine of the flow and is kept on one straight line
+        const spineLength = new Map<string, number>();
+        const spineBefore = new Map<string, string>();
+        const inComponent = forward
+            .filter(([from, to]) => memberSet.has(from) && memberSet.has(to))
+            .sort((a, b) => layerOf.get(a[0])! - layerOf.get(b[0])!);
+        const ordered = ids
+            .filter((id) => memberSet.has(id))
+            .sort((a, b) => layerOf.get(a)! - layerOf.get(b)!);
+        // A chain that starts at a line from outside or ends at a line to outside wins a tie
+        const startsOutside = (id: string) =>
+            exits.some((exit) => exit.id === id && exit.direction === "in");
+        const endsOutside = (id: string) =>
+            exits.some((exit) => exit.id === id && exit.direction === "out");
+        for (const id of ordered) spineLength.set(id, startsOutside(id) ? 0.5 : 0);
+        for (const id of ordered) {
+            for (const [from, to] of inComponent) {
+                if (to !== id || layerOf.get(to)! - layerOf.get(from)! !== 1) continue;
+                const length = spineLength.get(from)! + 1;
+                if (length > spineLength.get(id)!) {
+                    spineLength.set(id, length);
+                    spineBefore.set(id, from);
+                }
+            }
+        }
+        const spineNext = new Map<string, string>();
+        const spineIds = new Set<string>();
+        let spineEnd = ordered[0];
+        const endScore = (id: string) => spineLength.get(id)! + (endsOutside(id) ? 0.5 : 0);
+        for (const id of ordered) if (endScore(id) > endScore(spineEnd)) spineEnd = id;
+        if (spineLength.get(spineEnd)! >= 2) {
+            for (let id: string | undefined = spineEnd; id; id = spineBefore.get(id)) {
+                spineIds.add(id);
+                const before = spineBefore.get(id);
+                if (before) spineNext.set(before, id);
+            }
+        }
+        let straighten: Map<string, number> | null = null;
+        // A line that skips over a spine box would run straight through it so the spine bends then
+        const skipsSpine = inComponent.some(
+            ([from, to]) =>
+                spineIds.has(from) && spineIds.has(to) && layerOf.get(to)! - layerOf.get(from)! > 1,
+        );
+        if (skipsSpine) spineIds.clear();
         const relax = (index: number, neighbours: Map<string, string[]>) => {
             const layer = layers[index];
             const desired = layer.map((id) => {
+                const satellite = leafParent.get(id);
+                if (satellite) {
+                    // The line to a satellite is as long as its label needs
+                    const { parent } = satellite;
+                    const need = Math.max(
+                        needOf.get(`${parent}>${id}`) ?? 0,
+                        needOf.get(`${id}>${parent}`) ?? 0,
+                    );
+                    const gap = Math.max(SIBLING_GAP, need);
+                    const reach =
+                        crossOf(parent) / 2 +
+                        satellite.rank * (gap + crossOf(id)) +
+                        gap +
+                        crossOf(id) / 2;
+                    return centre.get(parent)! + satellite.side * reach;
+                }
+                if (straighten !== null && spineIds.has(id)) return straighten.get(id)!;
+                if (spineIds.has(id)) {
+                    const next = spineNext.get(id);
+                    const before = spineBefore.get(id);
+                    const mates = [
+                        next,
+                        before && spineIds.has(before) ? before : undefined,
+                    ].filter((mate): mate is string => Boolean(mate));
+                    if (mates.length) {
+                        return (
+                            mates.reduce(
+                                (sum, mate) => sum + centre.get(mate)! + shiftOf(id, mate),
+                                0,
+                            ) / mates.length
+                        );
+                    }
+                }
                 const around = neighbours.get(id)!;
                 return around.length
                     ? around.reduce(
@@ -458,7 +651,15 @@ function layoutLevel(
                 layer.map(crossOf),
                 desired,
                 SIBLING_GAP,
-                layer.map((id) => (boxById.has(id) ? 1 : LANE_WEIGHT)),
+                layer.map((id) =>
+                    !boxById.has(id)
+                        ? LANE_WEIGHT
+                        : spineIds.has(id)
+                          ? straighten === null
+                              ? 4
+                              : 400
+                          : 1,
+                ),
             );
             layer.forEach((id, i) => centre.set(id, tops[i] + crossOf(id) / 2));
         };
@@ -467,6 +668,23 @@ function layoutLevel(
             for (let i = layerCount - 2; i >= 0; i -= 1) relax(i, down);
         }
         for (let i = 1; i < layerCount; i += 1) relax(i, up);
+        // Last the spine goes on one line and the other boxes settle around it
+        if (spineIds.size > 1) {
+            // Each spine box sits so the real ends of its lines meet at one height
+            const first = [...spineIds].find((id) => !spineIds.has(spineBefore.get(id) ?? ""))!;
+            const lead = new Map<string, number>([[first, 0]]);
+            for (let id = first; spineNext.has(id); id = spineNext.get(id)!) {
+                const next = spineNext.get(id)!;
+                lead.set(next, lead.get(id)! - shiftOf(id, next));
+            }
+            const base =
+                [...lead].reduce((sum, [id, value]) => sum + centre.get(id)! - value, 0) /
+                lead.size;
+            straighten = new Map([...lead].map(([id, value]) => [id, base + value]));
+            for (let round = 0; round < 2; round += 1) {
+                for (let i = 0; i < layerCount; i += 1) relax(i, up);
+            }
+        }
 
         const minCross = Math.min(...members.map((id) => centre.get(id)! - crossOf(id) / 2));
         const maxCross = Math.max(...members.map((id) => centre.get(id)! + crossOf(id) / 2));
@@ -773,6 +991,15 @@ function routeEdges(
     }) as DiagramEdge[];
 }
 
+// Points every edge at the sides of its two nodes that face each other
+export function attachEdgeSides(
+    nodes: readonly DiagramNode[],
+    edges: readonly DiagramEdge[],
+    direction: AutoLayoutDirection,
+): DiagramEdge[] {
+    return routeEdges(nodes, edges, direction, null);
+}
+
 // Counts how many pairs of edges cross when each edge is drawn as a straight line between node
 // centres Edges that share a node never count Used to report how much a layout helped
 export function countEdgeCrossings(
@@ -936,13 +1163,17 @@ export function findEdgeNodeHits(
         const [pickedFrom, pickedTo] = pickSides(from, to, "horizontal");
         const startSide = sideOfHandle(edge.sourceHandle) ?? pickedFrom;
         const endSide = sideOfHandle(edge.targetHandle) ?? pickedTo;
-        const points = sampleLine(
-            edge.data.line.shape,
-            sidePoint(from, startSide),
-            startSide,
-            sidePoint(to, endSide),
-            endSide,
-        );
+        // A step line with planned corners runs through those corners
+        const bends = edge.data.line.shape === "smooth-step" ? edge.data.line.bendPoints : [];
+        const points = bends.length
+            ? [sidePoint(from, startSide), ...bends, sidePoint(to, endSide)]
+            : sampleLine(
+                  edge.data.line.shape,
+                  sidePoint(from, startSide),
+                  startSide,
+                  sidePoint(to, endSide),
+                  endSide,
+              );
         for (const node of solid) {
             if (node.id === edge.source || node.id === edge.target) continue;
             const bare = rects.get(node.id)!;
@@ -1014,6 +1245,9 @@ function groupArea(nodes: readonly DiagramNode[]) {
     return total;
 }
 
+// Every try prices the whole drawing so the number of tries is capped to keep an import quick
+const REPAIR_MAX_TRIES = 1200;
+
 // Growing groups by about this much area is as bad as one line through a node
 const GROUP_AREA_PER_HIT = 100000;
 
@@ -1025,18 +1259,40 @@ function repairLineHits(
     if (nodes.length > REPAIR_MAX_NODES) return nodes;
     const horizontal = direction === "horizontal";
     const routedFor = (list: DiagramNode[]) => routeEdges(list, edges, direction, null);
+    let budget = REPAIR_MAX_TRIES;
+    // Lines that run straight now should stay straight so the flow keeps its tidy rows
+    const crossCentre = (list: DiagramNode[]) => {
+        const lookup = new Map(list.map((node) => [node.id, node]));
+        return (id: string) => {
+            const node = lookup.get(id)!;
+            const { x, y } = getAbsolutePosition(node, lookup);
+            const { width, height } = sizeOf(node);
+            return horizontal ? y + height / 2 : x + width / 2;
+        };
+    };
+    const straightAtStart = edges.filter((edge) => {
+        const at = crossCentre(nodes);
+        return Math.abs(at(edge.source) - at(edge.target)) <= 8;
+    });
+    const bentNow = (list: DiagramNode[]) => {
+        const at = crossCentre(list);
+        return straightAtStart.filter((edge) => Math.abs(at(edge.source) - at(edge.target)) > 8)
+            .length;
+    };
     const cost = (list: DiagramNode[]) => {
+        budget -= 1;
         const routed = routedFor(list);
         return (
             countEdgeNodeHits(list, routed) +
             countEdgeCrossings(list, routed) * 0.75 +
             countOverlaps(list) * 50 +
+            bentNow(list) * 0.6 +
             groupArea(list) / GROUP_AREA_PER_HIT
         );
     };
     let current = nodes;
     let best = cost(current);
-    for (let round = 0; round < 24 && best >= 1; round += 1) {
+    for (let round = 0; round < 24 && best >= 1 && budget > 0; round += 1) {
         const hits = findEdgeNodeHits(current, routedFor(current));
         if (hits.length === 0) break;
         let improved = false;
@@ -1051,7 +1307,7 @@ function repairLineHits(
                 const mover = current.find((node) => node.id === id);
                 if (!mover || mover.type === "group" || isLocked(mover)) continue;
                 for (const sign of [-1, 1]) {
-                    for (let distance = 16; distance <= 384; distance += 16) {
+                    for (let distance = 16; distance <= 384 && budget > 0; distance += 16) {
                         const moved = fitGroupsToChildren(
                             current.map((node) =>
                                 node.id === id
