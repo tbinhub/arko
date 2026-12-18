@@ -5,6 +5,7 @@ import { countEdgeCrossings } from "./auto-layout";
 import { parseArkoFile, serializeArkoFile } from "./arko-file";
 import { ArkoSpecError, buildDiagramFromSpec } from "./arko-spec";
 import { createDiagramDocument } from "./templates";
+import type { ComponentNode } from "@/features/diagram/nodes/component/component-node.types";
 import type { DiagramNode } from "./types";
 
 type Rect = { id: string; left: number; top: number; right: number; bottom: number };
@@ -362,6 +363,44 @@ describe("every icon", () => {
     });
 });
 
+// Checks the drawn routes of every line against every node that is not one of its ends
+function countEdgeNodeHitsAlongRoutes(content: ReturnType<typeof buildDiagramFromSpec>) {
+    const rects = rectsOf(content.nodes);
+    const solid = content.nodes.filter((n) => n.type !== "group");
+    let hits = 0;
+    for (const edge of content.edges) {
+        const from = rects.get(edge.source)!;
+        const to = rects.get(edge.target)!;
+        const anchor = (rect: typeof from, side: string | null | undefined) => {
+            const x = Math.round((rect.left + rect.right) / 2);
+            const y = Math.round((rect.top + rect.bottom) / 2);
+            if (side === "left") return { x: rect.left, y };
+            if (side === "right") return { x: rect.right, y };
+            if (side === "top") return { x, y: rect.top };
+            return { x, y: rect.bottom };
+        };
+        const points = [
+            anchor(from, edge.sourceHandle),
+            ...edge.data!.line.bendPoints,
+            anchor(to, edge.targetHandle),
+        ];
+        for (const other of solid) {
+            if (other.id === edge.source || other.id === edge.target) continue;
+            const r = rects.get(other.id)!;
+            const crosses = points.slice(1).some((b, i) => {
+                const a = points[i];
+                const left = Math.min(a.x, b.x);
+                const right = Math.max(a.x, b.x);
+                const top = Math.min(a.y, b.y);
+                const bottom = Math.max(a.y, b.y);
+                return left < r.right && right > r.left && top < r.bottom && bottom > r.top;
+            });
+            if (crosses) hits += 1;
+        }
+    }
+    return hits;
+}
+
 function problemsOf(body: unknown) {
     try {
         buildDiagramFromSpec(body);
@@ -483,5 +522,747 @@ describe("arko spec problems", () => {
         expect(() => parseArkoFile(JSON.stringify(spec({ nodes: [node("a", "nope")] })))).toThrow(
             /1 problem to fix[\s\S]*does not exist/,
         );
+    });
+
+    it("keeps the main flow on one straight line with side parts beside it", () => {
+        const diagram = buildDiagramFromSpec({
+            format: "arko-spec",
+            version: 1,
+            title: "Real time data pipeline",
+            groups: [
+                {
+                    id: "docker",
+                    label: "Docker",
+                    color: "blue",
+                },
+            ],
+            nodes: [
+                {
+                    id: "api",
+                    label: "Random user api",
+                    icon: "cloud-cog",
+                },
+                {
+                    id: "airflow",
+                    label: "Airflow",
+                    icon: "data:airflow",
+                    group: "docker",
+                },
+                {
+                    id: "pg",
+                    label: "PostgreSQL",
+                    icon: "data:postgresql",
+                    group: "docker",
+                },
+                {
+                    id: "kafka",
+                    label: "Kafka",
+                    icon: "data:kafka",
+                    group: "docker",
+                },
+                {
+                    id: "zk",
+                    label: "ZooKeeper",
+                    icon: "data:zookeeper",
+                    group: "docker",
+                },
+                {
+                    id: "cc",
+                    label: "Control Center",
+                    icon: "monitor-cog",
+                    group: "docker",
+                },
+                {
+                    id: "sr",
+                    label: "Schema Registry",
+                    icon: "list-tree",
+                    group: "docker",
+                },
+                {
+                    id: "master",
+                    label: "Spark master",
+                    icon: "data:apache-spark",
+                    group: "docker",
+                },
+                {
+                    id: "workers",
+                    label: "Spark workers",
+                    icon: "data:apache-spark",
+                    group: "docker",
+                },
+                {
+                    id: "cass",
+                    label: "Cassandra",
+                    icon: "data:cassandra",
+                },
+            ],
+            edges: [
+                {
+                    from: "api",
+                    to: "airflow",
+                    label: "extract",
+                },
+                {
+                    from: "airflow",
+                    to: "pg",
+                    label: "metadata",
+                },
+                {
+                    from: "airflow",
+                    to: "kafka",
+                    label: "streaming",
+                },
+                {
+                    from: "kafka",
+                    to: "zk",
+                    label: "coordination",
+                },
+                {
+                    from: "kafka",
+                    to: "cc",
+                },
+                {
+                    from: "kafka",
+                    to: "sr",
+                },
+                {
+                    from: "sr",
+                    to: "cc",
+                    label: "schema",
+                },
+                {
+                    from: "kafka",
+                    to: "master",
+                    label: "readStream",
+                },
+                {
+                    from: "master",
+                    to: "workers",
+                    label: "coordinate",
+                },
+                {
+                    from: "workers",
+                    to: "cass",
+                    label: "writeStream",
+                },
+            ],
+        });
+        const nodes = new Map(diagram.nodes.map((n) => [n.id, n]));
+        const middle = (id: string) => {
+            const node = nodes.get(id)!;
+            return getAbsolutePosition(node, nodes).y + (node.height ?? 0) / 2;
+        };
+
+        // the flow from the api to cassandra runs along one row
+        for (const id of ["airflow", "kafka", "master", "workers", "cass"]) {
+            expect(Math.abs(middle(id) - middle("api"))).toBeLessThanOrEqual(8);
+        }
+        // the parts that hang off the flow sit above their parent
+        expect(middle("pg")).toBeLessThan(middle("airflow"));
+        expect(middle("zk")).toBeLessThan(middle("kafka"));
+        // lines default to straight or square bends and never to curves
+        const shapes = new Set(diagram.edges.map((edge) => edge.data!.line.shape));
+        expect(shapes.has("bezier")).toBe(false);
+        expect(shapes.has("straight")).toBe(true);
+    });
+
+    describe("on a grid placed by the agent", () => {
+        const placed = (id: string, row: number, col: number, group?: string) => ({
+            ...node(id, "box", group),
+            row,
+            col,
+        });
+        const middleOf = (content: ReturnType<typeof buildDiagramFromSpec>) => {
+            const nodes = new Map(content.nodes.map((n) => [n.id, n]));
+            return (id: string) => {
+                const at = nodes.get(id)!;
+                const { x, y } = getAbsolutePosition(at, nodes);
+                return { x: x + (at.width ?? 0) / 2, y: y + (at.height ?? 0) / 2 };
+            };
+        };
+
+        it("lines up every row and column and draws neighbours with straight lines", () => {
+            const content = buildDiagramFromSpec(
+                spec({
+                    groups: [{ id: "g", label: "Group" }],
+                    nodes: [
+                        placed("a", 1, 0),
+                        placed("b", 1, 1, "g"),
+                        placed("c", 1, 2, "g"),
+                        placed("up", 0, 1, "g"),
+                        placed("down", 2, 2, "g"),
+                    ],
+                    edges: [
+                        ...chain(["a", "b", "c"]),
+                        { from: "b", to: "up" },
+                        { from: "c", to: "down" },
+                    ],
+                }),
+            );
+            const middle = middleOf(content);
+
+            expect(middle("b").y).toBe(middle("a").y);
+            expect(middle("c").y).toBe(middle("a").y);
+            expect(middle("up").x).toBe(middle("b").x);
+            expect(middle("down").x).toBe(middle("c").x);
+            expect(middle("up").y).toBeLessThan(middle("b").y);
+            expect(layoutProblems(content.nodes)).toEqual([]);
+            for (const edge of content.edges) expect(edge.data!.line.shape).toBe("straight");
+        });
+
+        it("drops empty rows and columns", () => {
+            const tight = buildDiagramFromSpec(
+                spec({ nodes: [placed("a", 0, 0), placed("b", 0, 1)] }),
+            );
+            const loose = buildDiagramFromSpec(
+                spec({ nodes: [placed("a", 0, 0), placed("b", 0, 7)] }),
+            );
+
+            expect(middleOf(loose)("b")).toEqual(middleOf(tight)("b"));
+        });
+
+        it("routes lines around nodes with square corners", () => {
+            const content = buildDiagramFromSpec({
+                format: "arko-spec",
+                version: 1,
+                title: "Ontology platform",
+                groups: [
+                    {
+                        id: "sources",
+                        label: "Sources",
+                        color: "gray",
+                    },
+                    {
+                        id: "lake",
+                        label: "Lakehouse",
+                        color: "amber",
+                    },
+                    {
+                        id: "ontology",
+                        label: "Ontology layer",
+                        color: "violet",
+                    },
+                    {
+                        id: "serving",
+                        label: "Serving",
+                        color: "cyan",
+                    },
+                    {
+                        id: "governance",
+                        label: "Governance",
+                        color: "rose",
+                    },
+                    {
+                        id: "platform",
+                        label: "Platform",
+                        color: "indigo",
+                    },
+                ],
+                nodes: [
+                    {
+                        id: "erp",
+                        label: "ERP database",
+                        icon: "data:postgresql",
+                        row: 0,
+                        col: 0,
+                        group: "sources",
+                    },
+                    {
+                        id: "crm",
+                        label: "CRM api",
+                        icon: "braces",
+                        row: 1,
+                        col: 0,
+                        group: "sources",
+                    },
+                    {
+                        id: "iot",
+                        label: "IoT devices",
+                        icon: "cpu",
+                        row: 2,
+                        col: 0,
+                        group: "sources",
+                    },
+                    {
+                        id: "kafka",
+                        label: "Event stream",
+                        icon: "data:kafka",
+                        row: 1,
+                        col: 1,
+                        color: "blue",
+                    },
+                    {
+                        id: "airflow",
+                        label: "Orchestrator",
+                        icon: "data:airflow",
+                        row: 0,
+                        col: 3,
+                        group: "lake",
+                    },
+                    {
+                        id: "raw",
+                        label: "Raw zone",
+                        icon: "data:minio",
+                        row: 1,
+                        col: 2,
+                        group: "lake",
+                    },
+                    {
+                        id: "spark",
+                        label: "Spark jobs",
+                        icon: "data:apache-spark",
+                        row: 1,
+                        col: 3,
+                        group: "lake",
+                    },
+                    {
+                        id: "curated",
+                        label: "Curated zone",
+                        icon: "data:minio",
+                        row: 1,
+                        col: 4,
+                        group: "lake",
+                    },
+                    {
+                        id: "schema",
+                        label: "Ontology schema",
+                        icon: "layers",
+                        row: 0,
+                        col: 5,
+                        group: "ontology",
+                    },
+                    {
+                        id: "extract",
+                        label: "Entity extraction",
+                        icon: "ai:langchain",
+                        row: 1,
+                        col: 5,
+                        group: "ontology",
+                    },
+                    {
+                        id: "graph",
+                        label: "Knowledge graph",
+                        icon: "data:neo4j",
+                        row: 1,
+                        col: 6,
+                        group: "ontology",
+                    },
+                    {
+                        id: "reason",
+                        label: "Rule reasoner",
+                        icon: "brain-circuit",
+                        row: 0,
+                        col: 6,
+                        group: "ontology",
+                    },
+                    {
+                        id: "vectors",
+                        label: "Vector index",
+                        icon: "ai:qdrant",
+                        row: 2,
+                        col: 6,
+                        group: "ontology",
+                    },
+                    {
+                        id: "gql",
+                        label: "Graph api",
+                        icon: "dev:graphql",
+                        row: 1,
+                        col: 7,
+                        group: "serving",
+                    },
+                    {
+                        id: "agent",
+                        label: "Llm agent",
+                        icon: "ai:claude",
+                        row: 2,
+                        col: 7,
+                        group: "serving",
+                    },
+                    {
+                        id: "users",
+                        label: "Analysts",
+                        icon: "users",
+                        row: 1,
+                        col: 8,
+                    },
+                    {
+                        id: "catalog",
+                        label: "Data catalog",
+                        icon: "package-open",
+                        row: 4,
+                        col: 2,
+                        group: "governance",
+                    },
+                    {
+                        id: "lineage",
+                        label: "Lineage",
+                        icon: "waypoints",
+                        row: 4,
+                        col: 3,
+                        group: "governance",
+                    },
+                    {
+                        id: "idp",
+                        label: "Identity",
+                        icon: "ops:keycloak",
+                        row: 4,
+                        col: 4,
+                        group: "governance",
+                    },
+                    {
+                        id: "k8s",
+                        label: "Kubernetes",
+                        icon: "ops:kubernetes",
+                        row: 4,
+                        col: 5,
+                        group: "platform",
+                    },
+                    {
+                        id: "argo",
+                        label: "Argo cd",
+                        icon: "ops:argocd",
+                        row: 4,
+                        col: 6,
+                        group: "platform",
+                    },
+                    {
+                        id: "grafana",
+                        label: "Grafana",
+                        icon: "ops:grafana",
+                        row: 4,
+                        col: 7,
+                        group: "platform",
+                    },
+                ],
+                edges: [
+                    {
+                        from: "erp",
+                        to: "kafka",
+                        label: "cdc",
+                    },
+                    {
+                        from: "crm",
+                        to: "kafka",
+                    },
+                    {
+                        from: "iot",
+                        to: "kafka",
+                        label: "mqtt",
+                    },
+                    {
+                        from: "kafka",
+                        to: "raw",
+                    },
+                    {
+                        from: "raw",
+                        to: "spark",
+                    },
+                    {
+                        from: "spark",
+                        to: "curated",
+                    },
+                    {
+                        from: "airflow",
+                        to: "spark",
+                        label: "schedule",
+                        line: "dashed",
+                    },
+                    {
+                        from: "curated",
+                        to: "extract",
+                    },
+                    {
+                        from: "schema",
+                        to: "extract",
+                        line: "dashed",
+                    },
+                    {
+                        from: "extract",
+                        to: "graph",
+                        label: "triples",
+                    },
+                    {
+                        from: "reason",
+                        to: "graph",
+                        label: "infer",
+                        line: "dashed",
+                    },
+                    {
+                        from: "extract",
+                        to: "vectors",
+                        label: "embed",
+                    },
+                    {
+                        from: "graph",
+                        to: "gql",
+                    },
+                    {
+                        from: "vectors",
+                        to: "agent",
+                    },
+                    {
+                        from: "gql",
+                        to: "agent",
+                        label: "tools",
+                    },
+                    {
+                        from: "gql",
+                        to: "users",
+                    },
+                    {
+                        from: "agent",
+                        to: "users",
+                    },
+                    {
+                        from: "curated",
+                        to: "catalog",
+                        label: "register",
+                        line: "dashed",
+                    },
+                    {
+                        from: "argo",
+                        to: "k8s",
+                        label: "deploy",
+                    },
+                    {
+                        from: "k8s",
+                        to: "grafana",
+                        label: "metrics",
+                        line: "dashed",
+                    },
+                ],
+            });
+
+            expect(layoutProblems(content.nodes)).toEqual([]);
+            expect(countEdgeNodeHitsAlongRoutes(content)).toBe(0);
+            const curved = content.edges.filter((edge) => edge.data!.line.shape === "bezier");
+            expect(curved).toEqual([]);
+        });
+
+        it("explains cells that clash", () => {
+            const problems = problemsOf(
+                spec({
+                    groups: [{ id: "g", label: "Group" }],
+                    nodes: [
+                        placed("a", 0, 0, "g"),
+                        placed("b", 0, 2, "g"),
+                        placed("x", 0, 1),
+                        placed("y", 0, 1),
+                        { ...node("z"), row: 3 },
+                    ],
+                }),
+            ).join("\n");
+
+            expect(problems).toContain('needs both "row" and "col"');
+        });
+
+        it("explains a group that covers a foreign node and two nodes in one cell", () => {
+            const problems = problemsOf(
+                spec({
+                    groups: [{ id: "g", label: "Group" }],
+                    nodes: [
+                        placed("a", 0, 0, "g"),
+                        placed("b", 0, 2, "g"),
+                        placed("x", 0, 1),
+                        placed("y", 0, 1),
+                    ],
+                }),
+            ).join("\n");
+
+            expect(problems).toContain('covers node "x"');
+            expect(problems).toContain("both sit at row 0 col 1");
+        });
+
+        it("asks for row and col on every node or on none", () => {
+            const problems = problemsOf(spec({ nodes: [placed("a", 0, 0), node("b")] })).join("\n");
+
+            expect(problems).toContain("Give them to every node or to none");
+        });
+    });
+});
+
+describe("node and line looks", () => {
+    const placedNode = (id: string, row: number, col: number, extra = {}) => ({
+        id,
+        label: id,
+        icon: "box",
+        row,
+        col,
+        ...extra,
+    });
+    const dataOf = (diagram: ReturnType<typeof buildDiagramFromSpec>, id: string) => {
+        const found = diagram.nodes.find((item) => item.id === id);
+        return found as ComponentNode;
+    };
+
+    it("turns layout, frame and size into the look of a node", () => {
+        const diagram = buildDiagramFromSpec(
+            spec({
+                nodes: [
+                    placedNode("card", 0, 0),
+                    placedNode("icon", 0, 1, { layout: "icon", frame: "plain", size: "lg" }),
+                    placedNode("text", 0, 2, { layout: "text", frame: "dashed" }),
+                    placedNode("inline", 0, 3, { layout: "inline", frame: "outline" }),
+                    placedNode("round", 0, 4, { frame: "circle" }),
+                ],
+            }),
+        );
+
+        expect(dataOf(diagram, "card").data).toMatchObject({
+            layout: "vertical",
+            shape: "rectangle",
+        });
+        expect(dataOf(diagram, "icon").data).toMatchObject({
+            layout: "icon-only",
+            shape: "none",
+            appearance: { iconSize: "lg" },
+        });
+        expect(dataOf(diagram, "icon").width).toBe(88);
+        expect(dataOf(diagram, "text").data).toMatchObject({
+            layout: "text-only",
+            appearance: { borderStyle: "dashed" },
+        });
+        expect(dataOf(diagram, "inline").data).toMatchObject({
+            layout: "horizontal",
+            appearance: { backgroundTransparent: true },
+        });
+        expect(dataOf(diagram, "round").data).toMatchObject({ shape: "circle" });
+        expect(dataOf(diagram, "round").width).toBe(dataOf(diagram, "round").height);
+    });
+
+    it("keeps every node of a row centred on the same line so lines run straight", () => {
+        const diagram = buildDiagramFromSpec(
+            spec({
+                nodes: [
+                    placedNode("a", 0, 0, { layout: "icon", frame: "plain" }),
+                    placedNode("b", 0, 1),
+                    placedNode("c", 0, 2, { layout: "inline" }),
+                ],
+                edges: [
+                    { from: "a", to: "b" },
+                    { from: "b", to: "c" },
+                ],
+            }),
+        );
+        const centres = ["a", "b", "c"].map((id) => {
+            const item = diagram.nodes.find((entry) => entry.id === id)!;
+            return item.position.y + (item.height ?? 0) / 2;
+        });
+
+        expect(new Set(centres).size).toBe(1);
+        expect(diagram.edges.every((edge) => edge.data?.line.bendPoints.length === 0)).toBe(true);
+    });
+
+    it("puts a node on a half row midway between the two rows it serves", () => {
+        const diagram = buildDiagramFromSpec(
+            spec({
+                nodes: [placedNode("a", 0, 0), placedNode("b", 1, 0), placedNode("c", 0.5, 1)],
+                edges: [
+                    { from: "a", to: "c" },
+                    { from: "b", to: "c" },
+                ],
+            }),
+        );
+        const centre = (id: string) => {
+            const item = diagram.nodes.find((entry) => entry.id === id)!;
+            return item.position.y + (item.height ?? 0) / 2;
+        };
+
+        expect(centre("c")).toBeCloseTo((centre("a") + centre("b")) / 2, 0);
+    });
+
+    it("keeps a node as far from the part above as from the part below", () => {
+        const diagram = buildDiagramFromSpec(
+            spec({
+                nodes: [
+                    placedNode("a", 0, 0),
+                    placedNode("b", 2, 0),
+                    placedNode("c", 1, 1),
+                    placedNode("d", 2, 1),
+                    placedNode("e", 3, 1),
+                ],
+                edges: [
+                    { from: "a", to: "c" },
+                    { from: "b", to: "c" },
+                    { from: "d", to: "e", label: "a long label that needs room" },
+                ],
+            }),
+        );
+        const centre = (id: string) => {
+            const item = diagram.nodes.find((entry) => entry.id === id)!;
+            return item.position.y + (item.height ?? 0) / 2;
+        };
+
+        expect(centre("c") - centre("a")).toBeCloseTo(centre("b") - centre("c"), 0);
+    });
+
+    it("rejects a half step that lands on a neighbour", () => {
+        expect(() =>
+            buildDiagramFromSpec(
+                spec({
+                    nodes: [placedNode("a", 0, 0), placedNode("b", 1, 0), placedNode("c", 0.5, 0)],
+                    edges: [{ from: "a", to: "b" }],
+                }),
+            ),
+        ).toThrow(/closer than one cell/);
+    });
+
+    it("rejects a row that is not a whole or half number", () => {
+        expect(() =>
+            buildDiagramFromSpec(
+                spec({
+                    nodes: [placedNode("a", 0, 0), placedNode("b", 0.3, 1)],
+                    edges: [{ from: "a", to: "b" }],
+                }),
+            ),
+        ).toThrow(/whole or half number/);
+    });
+
+    it("sets the width and the head of a line", () => {
+        const diagram = buildDiagramFromSpec(
+            spec({
+                nodes: [placedNode("a", 0, 0), placedNode("b", 0, 1)],
+                edges: [{ from: "a", to: "b", width: 3, head: "dot", arrow: "both" }],
+            }),
+        );
+
+        expect(diagram.edges[0]?.data?.line).toMatchObject({
+            width: 3,
+            startMarker: "circle",
+            endMarker: "circle",
+        });
+    });
+
+    it("spaces a grid by the chosen spacing", () => {
+        const width = (spacing: string) => {
+            const diagram = buildDiagramFromSpec(
+                spec({
+                    spacing,
+                    nodes: [placedNode("a", 0, 0), placedNode("b", 0, 1)],
+                }),
+            );
+            const [a, b] = [diagram.nodes[0]!, diagram.nodes[1]!];
+            return b.position.x - (a.position.x + (a.width ?? 0));
+        };
+
+        expect(width("compact")).toBeLessThan(width("normal"));
+        expect(width("normal")).toBeLessThan(width("spacious"));
+    });
+
+    it("rejects an unknown look with the allowed words", () => {
+        const problems = (() => {
+            try {
+                buildDiagramFromSpec(
+                    spec({ nodes: [{ id: "a", label: "a", layout: "wide", frame: "glass" }] }),
+                );
+            } catch (error) {
+                return (error as ArkoSpecError).problems.join("\n");
+            }
+            return "";
+        })();
+
+        expect(problems).toContain('"layout" must be one of "stack", "inline", "text", "icon"');
+        expect(problems).toContain('"frame" must be one of "card", "outline"');
     });
 });
