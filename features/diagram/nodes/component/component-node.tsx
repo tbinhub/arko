@@ -168,7 +168,7 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                 data.layout === "horizontal" &&
                                     "items-center gap-3 px-4 py-3 text-left",
                                 textOnly && "items-center justify-center px-4 py-3 text-center",
-                                iconOnly && "items-center justify-center p-2",
+                                iconOnly && "items-center justify-center p-0.5",
                                 appearance.surfaceClassName,
                             )}
                             style={appearance.surfaceStyle}

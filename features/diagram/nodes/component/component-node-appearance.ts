@@ -132,10 +132,19 @@ export function getComponentNodeAppearance(data: ComponentNodeData) {
               borderWidth: appearance.borderStyle === "none" ? 0 : appearance.borderWidth,
           };
 
-    const iconClassName = cn(preset.icon, iconContainerSizeClasses[appearance.iconSize]);
-    const iconGlyphClassName = brandedIcon
-        ? brandedIconGlyphSizeClasses[appearance.iconSize]
-        : iconGlyphSizeClasses[appearance.iconSize];
+    // An icon on its own fills the node so it does not float in a big empty box
+    const iconOnly = data.layout === "icon-only";
+    const iconClassName = cn(
+        preset.icon,
+        iconOnly ? "size-full" : iconContainerSizeClasses[appearance.iconSize],
+    );
+    const iconGlyphClassName = iconOnly
+        ? brandedIcon
+            ? "size-full"
+            : "size-3/5"
+        : brandedIcon
+          ? brandedIconGlyphSizeClasses[appearance.iconSize]
+          : iconGlyphSizeClasses[appearance.iconSize];
     const iconStyle: CSSProperties = {
         color: brandedIcon ? undefined : (appearance.iconColor ?? undefined),
         backgroundColor:

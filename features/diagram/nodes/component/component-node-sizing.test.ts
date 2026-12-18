@@ -17,14 +17,14 @@ describe("component node sizing", () => {
         ).toEqual({ width: 96, height: 72 });
         expect(
             getMinimumComponentNodeDimensions({ layout: "icon-only", shape: "rectangle" }),
-        ).toEqual({ width: 56, height: 56 });
+        ).toEqual({ width: 64, height: 64 });
         expect(
             getMinimumComponentNodeDimensions({
                 layout: "icon-only",
                 shape: "rectangle",
                 appearance: { iconSize: "lg" },
             }),
-        ).toEqual({ width: 64, height: 64 });
+        ).toEqual({ width: 88, height: 88 });
     });
 
     it("keeps circles square at their layout-specific recommended size", () => {

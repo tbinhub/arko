@@ -37,8 +37,8 @@ const circleRecommendedDiameter = {
 
 const iconOnlyMinimumSize: Record<ComponentIconSize, number> = {
     sm: 48,
-    md: 56,
-    lg: 64,
+    md: 64,
+    lg: 88,
 };
 
 type ComponentNodeSizingData = Pick<ComponentNodeData, "layout" | "shape"> & {

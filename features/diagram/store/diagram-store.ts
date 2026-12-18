@@ -63,6 +63,15 @@ type GraphSnapshot = Pick<DiagramDocument, "nodes" | "edges">;
 
 // A line whose two ends move by the same amount moves its bend points along with them
 // so dragging a group or a selection keeps the shape of every line inside it
+// An icon on its own takes the exact size the icon size setting asks for
+function resizesToIcon(node: ComponentNode, data: ComponentNodeData) {
+    return (
+        data.layout === "icon-only" &&
+        node.data.layout === "icon-only" &&
+        node.data.appearance.iconSize !== data.appearance.iconSize
+    );
+}
+
 export function carryBendPoints(
     before: readonly DiagramNode[],
     after: readonly DiagramNode[],
@@ -637,8 +646,12 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                             node.id === nodeId && node.type === "component"
                                 ? {
                                       ...node,
-                                      width: Math.max(node.width ?? 0, preferredWidth),
-                                      height: getUpdatedComponentHeight(node, normalizedData),
+                                      width: resizesToIcon(node, normalizedData)
+                                          ? minimumDimensions.width
+                                          : Math.max(node.width ?? 0, preferredWidth),
+                                      height: resizesToIcon(node, normalizedData)
+                                          ? minimumDimensions.height
+                                          : getUpdatedComponentHeight(node, normalizedData),
                                       draggable: !normalizedData.locked,
                                       data: structuredClone(normalizedData),
                                   }
