@@ -116,8 +116,9 @@ export function placeLabelAlongPath(
 /**
  * Label for a stepped route, which only has horizontal and vertical runs. Like AvyDraw, a route
  * with a vertical run always carries its label there: upright, reading bottom to top, centred on
- * that run and free to run longer than it. With several vertical runs, the one nearest the middle
- * of the route wins. A route with no vertical run lays the label flat on its middle instead.
+ * that run and free to run longer than it. With several vertical runs, one inside the route beats
+ * one that touches a node, then the one nearest the middle of the route wins. A route with no
+ * vertical run lays the label flat on its middle instead.
  */
 export function placeLabelOnRoute(route: readonly XYPosition[]): LabelPlacement {
     if (route.length < 2) return { center: route[0] ?? { x: 0, y: 0 }, angle: 0 };
@@ -127,16 +128,22 @@ export function placeLabelOnRoute(route: readonly XYPosition[]): LabelPlacement 
         .map((point, i) => Math.hypot(point.x - route[i].x, point.y - route[i].y));
     const middle = lengths.reduce((sum, length) => sum + length, 0) / 2;
 
+    // Lines from one node share their first run as a trunk, so a vertical run inside the route
+    // wins over one that touches a node and labels of sibling lines stay apart
     let nearest = -1;
+    let nearestInner = false;
     let nearestDistance = Infinity;
     let traversed = 0;
     for (let i = 0; i < lengths.length; i += 1) {
         const vertical =
             lengths[i] > 0 &&
             Math.abs(route[i + 1].x - route[i].x) < Math.abs(route[i + 1].y - route[i].y);
+        const inner = i > 0 && i < lengths.length - 1;
         const distance = Math.abs(traversed + lengths[i] / 2 - middle);
-        if (vertical && distance < nearestDistance) {
+        const better = inner !== nearestInner ? inner : distance < nearestDistance;
+        if (vertical && (nearest < 0 || better)) {
             nearest = i;
+            nearestInner = inner;
             nearestDistance = distance;
         }
         traversed += lengths[i];

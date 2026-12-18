@@ -124,6 +124,17 @@ describe("connection label placement", () => {
             expect(center).toEqual({ x: 200, y: 150 });
         });
 
+        it("prefers a vertical run inside the route over the trunk at a node", () => {
+            const { center } = placeLabelOnRoute([
+                { x: 0, y: 400 },
+                { x: 0, y: 200 },
+                { x: -100, y: 200 },
+                { x: -100, y: 140 },
+                { x: -160, y: 140 },
+            ]);
+            expect(center).toEqual({ x: -100, y: 170 });
+        });
+
         it("lies flat on the middle when the route has no vertical run", () => {
             const { center, angle } = placeLabelOnRoute([
                 { x: 0, y: 50 },
