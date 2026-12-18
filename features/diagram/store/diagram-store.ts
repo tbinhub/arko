@@ -51,6 +51,7 @@ import type { ShapeNodeData } from "@/features/diagram/nodes/shape/shape-node.ty
 import {
     collectDescendantIds,
     fitGroupsToChildren,
+    getAbsolutePosition,
     getGroupableSelection,
     getGroupsNotEnclosedBy,
     type FlowRect,
@@ -59,6 +60,52 @@ import {
 } from "@/features/diagram/nodes/group/group-selection";
 
 type GraphSnapshot = Pick<DiagramDocument, "nodes" | "edges">;
+
+// A line whose two ends move by the same amount moves its bend points along with them
+// so dragging a group or a selection keeps the shape of every line inside it
+export function carryBendPoints(
+    before: readonly DiagramNode[],
+    after: readonly DiagramNode[],
+    edges: DiagramEdge[],
+): DiagramEdge[] {
+    if (!edges.some((edge) => edge.data?.line?.bendPoints?.length)) return edges;
+    const beforeById = new Map(before.map((node) => [node.id, node]));
+    const afterById = new Map(after.map((node) => [node.id, node]));
+    const shiftOf = (id: string) => {
+        const old = beforeById.get(id);
+        const next = afterById.get(id);
+        if (!old || !next) return undefined;
+        const from = getAbsolutePosition(old, beforeById);
+        const to = getAbsolutePosition(next, afterById);
+        return { x: to.x - from.x, y: to.y - from.y };
+    };
+    let changed = false;
+    const carried = edges.map((edge) => {
+        const bendPoints = edge.data?.line?.bendPoints;
+        if (!edge.data || !bendPoints?.length) return edge;
+        const source = shiftOf(edge.source);
+        const target = shiftOf(edge.target);
+        if (!source || !target) return edge;
+        if (source.x !== target.x || source.y !== target.y) return edge;
+        if (source.x === 0 && source.y === 0) return edge;
+        changed = true;
+        return {
+            ...edge,
+            data: {
+                ...edge.data,
+                line: {
+                    ...edge.data.line,
+                    bendPoints: bendPoints.map((point) => ({
+                        ...point,
+                        x: point.x + source.x,
+                        y: point.y + source.y,
+                    })),
+                },
+            },
+        };
+    });
+    return changed ? carried : edges;
+}
 export type DiagramSelectionSnapshot = GraphSnapshot & {
     // Root node id -> the group it was copied from. Pasting back into the same document
     // keeps the copy in that group, like design tools do.
@@ -274,7 +321,10 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             set((state) => {
                 const applied = changes.applyTo(state.document.nodes);
                 const fitted = fitGroupsToChildren(applied);
-                const graph = { nodes: fitted, edges: state.document.edges };
+                const graph = {
+                    nodes: fitted,
+                    edges: carryBendPoints(state.document.nodes, fitted, state.document.edges),
+                };
                 const changed = persistent || fitted !== applied;
                 return {
                     document: changed

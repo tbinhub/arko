@@ -267,6 +267,62 @@ describe("diagram store", () => {
             expect(nodeOf(outer)?.parentId).toBeUndefined();
         });
 
+        it("moves the bend points of lines inside a group when the group moves", () => {
+            const { store, add, nodeOf } = setup();
+            const a = add("A", 100, 100);
+            const b = add("B", 420, 300);
+            store.getState().connect({
+                source: a,
+                target: b,
+                sourceHandle: "right-center",
+                targetHandle: "left-center",
+            });
+            const edge = store.getState().document.edges[0]!;
+            const bends = [
+                { x: 640, y: 140 },
+                { x: 640, y: 340 },
+            ];
+            store.getState().updateConnectionEdge(edge.id, {
+                ...edge.data,
+                line: { ...edge.data.line, bendPoints: bends },
+            });
+            store.getState().setSelection([a, b], []);
+            const group = store.getState().groupSelection()!;
+            const start = nodeOf(group)!.position;
+
+            store.getState().onNodesChange(
+                new NodeChangeset<DiagramNode>([
+                    {
+                        id: group,
+                        type: "position",
+                        position: { x: start.x + 300, y: start.y + 40 },
+                        dragging: true,
+                    },
+                ]),
+            );
+            expect(store.getState().document.edges[0]?.data.line.bendPoints).toEqual([
+                { x: 940, y: 180 },
+                { x: 940, y: 380 },
+            ]);
+
+            // Moving one end alone keeps the route where the user put it
+            const child = nodeOf(a)!.position;
+            store.getState().onNodesChange(
+                new NodeChangeset<DiagramNode>([
+                    {
+                        id: a,
+                        type: "position",
+                        position: { x: child.x + 10, y: child.y },
+                        dragging: true,
+                    },
+                ]),
+            );
+            expect(store.getState().document.edges[0]?.data.line.bendPoints).toEqual([
+                { x: 940, y: 180 },
+                { x: 940, y: 380 },
+            ]);
+        });
+
         it("removes a group that loses all its children", () => {
             const { store, add, nodeOf } = setup();
             const a = add("A", 100, 100);
