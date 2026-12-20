@@ -246,7 +246,10 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                     className={cn(appearance.iconGlyphClassName, "object-contain")}
                                 />
                             ) : (
-                                <Icon className={appearance.iconGlyphClassName} strokeWidth={1.9} />
+                                <Icon
+                                    className={appearance.iconGlyphClassName}
+                                    strokeWidth={iconOnly ? 1.1 : 1.9}
+                                />
                             )}
                         </span>
                     )}

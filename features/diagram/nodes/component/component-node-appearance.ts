@@ -134,13 +134,20 @@ export function getComponentNodeAppearance(data: ComponentNodeData) {
 
     // An icon on its own fills the node so it does not float in a big empty box
     const iconOnly = data.layout === "icon-only";
+    // The node is the only frame around a lone icon so the tinted tile behind it is dropped
+    const iconTint = iconOnly
+        ? preset.icon
+              .split(" ")
+              .filter((name) => !/(^|:)bg-/.test(name))
+              .join(" ")
+        : preset.icon;
     const iconClassName = cn(
-        preset.icon,
+        iconTint,
         iconOnly ? "size-full" : iconContainerSizeClasses[appearance.iconSize],
     );
     const iconGlyphClassName = iconOnly
         ? brandedIcon
-            ? "size-full"
+            ? "size-[86%]"
             : "size-3/5"
         : brandedIcon
           ? brandedIconGlyphSizeClasses[appearance.iconSize]
