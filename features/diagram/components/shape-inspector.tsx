@@ -27,7 +27,6 @@ import {
     componentPresetSwatches,
 } from "@/features/diagram/nodes/component/component-node-appearance";
 import {
-    componentBorderStyles,
     componentBorderWidths,
     componentColorPresets,
     type ComponentBorderStyle,
@@ -54,6 +53,7 @@ import {
     inspectorIconToggleClassName,
     inspectorPanelClassName,
 } from "./editor-inspector-controls";
+import { borderStyleOptions } from "./border-style-options";
 import { EditorPanelHeader } from "./editor-panel-header";
 import { HeaderButton } from "./group-inspector";
 import { TooltipToggle, TooltipToggleGroupItem, capitalize } from "./tooltip-toggle";
@@ -316,10 +316,8 @@ export function ShapeInspector({ node, onHide }: { node: ShapeNode; onHide: () =
                                     label="Style"
                                     ariaLabel="Border style"
                                     value={data.borderStyle}
-                                    options={componentBorderStyles.map((value) => ({
-                                        value,
-                                        label: value[0].toUpperCase() + value.slice(1),
-                                    }))}
+                                    iconOnly
+                                    options={borderStyleOptions}
                                     onValueChange={(borderStyle) =>
                                         updateShape(node.id, {
                                             borderStyle: borderStyle as ComponentBorderStyle,

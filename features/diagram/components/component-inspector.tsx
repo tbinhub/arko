@@ -56,7 +56,6 @@ import type {
     ComponentNodeLayout,
 } from "@/features/diagram/nodes/component/component-node.types";
 import {
-    componentBorderStyles,
     componentBorderWidths,
     componentColorPresets,
     componentIconSizes,
@@ -72,6 +71,7 @@ import {
     inspectorPanelClassName,
     inspectorIconToggleClassName,
 } from "./editor-inspector-controls";
+import { borderStyleOptions } from "./border-style-options";
 import { EditorPanelHeader } from "./editor-panel-header";
 import { ConnectionInspector } from "./connection-inspector";
 import { GroupInspector } from "./group-inspector";
@@ -234,10 +234,8 @@ function AppearanceSections({
                         label="Style"
                         ariaLabel="Border style"
                         value={data.appearance.borderStyle}
-                        options={componentBorderStyles.map((value) => ({
-                            value,
-                            label: value[0].toUpperCase() + value.slice(1),
-                        }))}
+                        iconOnly
+                        options={borderStyleOptions}
                         onValueChange={(borderStyle) =>
                             onAppearanceChange({
                                 borderStyle: borderStyle as ComponentNodeAppearance["borderStyle"],
