@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { memo, useEffect, useRef, useState, type ComponentProps } from "react";
+import { createElement, memo, useEffect, useRef, useState, type ComponentProps } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Copy, Database, Minus, Plus, Trash2 } from "lucide-react";
+import { Database, Minus, Plus } from "lucide-react";
 import {
     Handle,
     NodeResizeControl,
@@ -25,6 +25,9 @@ import { COMPONENT_TITLE_MAX_LENGTH } from "./component-node.constants";
 import { getComponentIcon } from "./component-node-icons";
 import { getComponentConnectionHandles, getTableConnectionHandles } from "./component-node-handles";
 import { getMinimumComponentNodeDimensions } from "./component-node-sizing";
+import { ComponentToolbar } from "@/features/diagram/components/floating-toolbar";
+import { LockBadge } from "../shared/lock-badge";
+import { QuickAddControls } from "./quick-add-controls";
 import type { ComponentNode } from "./component-node.types";
 import { CollapsedColumnHandles, TableColumns } from "../erd/table-columns";
 import { ClassMembers } from "../uml/class-members";
@@ -50,23 +53,35 @@ const shapeClasses = {
     none: "rounded-xl",
 } as const;
 
+// The picture of a node, looked up by name
+function ComponentGlyph({
+    name,
+    className,
+    strokeWidth,
+}: {
+    name: ComponentNode["data"]["icon"];
+    className: string;
+    strokeWidth: number;
+}) {
+    return createElement(getComponentIcon(name), { className, strokeWidth });
+}
+
 export const ComponentNodeComponent = memo(function ComponentNodeComponent({
     id,
     data,
+    width,
     height,
     selected,
 }: NodeProps<ComponentNode>) {
     const updateComponentNode = useDiagramStore((state) => state.updateComponentNode);
-    const duplicateComponentNode = useDiagramStore((state) => state.duplicateComponentNode);
-    const deleteNode = useDiagramStore((state) => state.deleteNode);
     const beginTransaction = useDiagramStore((state) => state.beginTransaction);
     const selectComponentNode = useDiagramStore((state) => state.selectComponentNode);
+    const soleSelection = useDiagramStore((state) => state.selectedNodeIds.length === 1);
     const [, setContextMenuOpen] = useState(false);
     const [editingTitle, setEditingTitle] = useState(false);
     const frameRef = useRef<HTMLElement>(null);
     const [titleDraft, setTitleDraft] = useState(data.title);
     const reduceMotion = useReducedMotion();
-    const Icon = getComponentIcon(data.icon);
     const appearance = getComponentNodeAppearance(data);
     const vertical = data.layout === "vertical";
     const textOnly = data.layout === "text-only";
@@ -109,42 +124,12 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
 
     return (
         <>
-            <NodeToolbar isVisible={selected} position={Position.Top} offset={10}>
-                <div className="nodrag nopan flex items-center gap-0.5 rounded-lg border bg-background p-1 shadow-sm">
-                    <Tooltip>
-                        <TooltipTrigger
-                            render={
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon-xs"
-                                    aria-label="Clone node"
-                                    onClick={() => duplicateComponentNode(id)}
-                                />
-                            }
-                        >
-                            <Copy />
-                        </TooltipTrigger>
-                        <TooltipContent>Clone node</TooltipContent>
-                    </Tooltip>
-                    <Tooltip>
-                        <TooltipTrigger
-                            render={
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon-xs"
-                                    aria-label="Delete component"
-                                    className="hover:bg-destructive/10 hover:text-destructive"
-                                    onClick={() => deleteNode(id)}
-                                />
-                            }
-                        >
-                            <Trash2 />
-                        </TooltipTrigger>
-                        <TooltipContent>Delete component</TooltipContent>
-                    </Tooltip>
-                </div>
+            <NodeToolbar
+                isVisible={selected && soleSelection}
+                position={Position.Top}
+                offset={data.locked ? 42 : !structure ? 56 : 10}
+            >
+                <ComponentToolbar id={id} data={data} />
             </NodeToolbar>
 
             <ContextMenu onOpenChange={setContextMenuOpen}>
@@ -207,6 +192,11 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                         </>
                     )}
 
+                    {data.locked ? <LockBadge /> : null}
+                    {selected && !data.locked && !structure && width && height ? (
+                        <QuickAddControls id={id} width={width} height={height} />
+                    ) : null}
+
                     {connectionHandles.map((handle) => (
                         <Handle
                             key={handle.id}
@@ -246,7 +236,8 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                     className={cn(appearance.iconGlyphClassName, "object-contain")}
                                 />
                             ) : (
-                                <Icon
+                                <ComponentGlyph
+                                    name={data.icon}
                                     className={appearance.iconGlyphClassName}
                                     strokeWidth={iconOnly ? 1.1 : 1.9}
                                 />

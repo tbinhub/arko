@@ -7,6 +7,7 @@ import {
     Position,
     useUpdateNodeInternals,
     NodeResizeControl,
+    NodeToolbar,
     ResizeControlVariant,
     type NodeProps,
 } from "@xyflow/react";
@@ -15,6 +16,9 @@ import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { SelectionContextMenu } from "@/features/diagram/components/selection-context-menu";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { getComponentConnectionHandles } from "../component/component-node-handles";
+import { ShapeToolbar } from "@/features/diagram/components/floating-toolbar";
+import { LockBadge } from "../shared/lock-badge";
+import { QuickAddControls } from "../component/quick-add-controls";
 import {
     SHAPE_MINIMUM_HEIGHT,
     SHAPE_MINIMUM_WIDTH,
@@ -185,6 +189,7 @@ export const ShapeNodeComponent = memo(function ShapeNodeComponent({
 }: NodeProps<ShapeNode>) {
     const reduceMotion = useReducedMotion();
     const [editingByUser, setEditing] = useState(false);
+    const soleSelection = useDiagramStore((state) => state.selectedNodeIds.length === 1);
     const selectNode = useDiagramStore((state) => state.selectComponentNode);
     const updateShape = useDiagramStore((state) => state.updateShapeNode);
     const editRequested = useDiagramStore((state) => state.shapeEditRequest === id);
@@ -231,104 +236,117 @@ export const ShapeNodeComponent = memo(function ShapeNodeComponent({
     const textStyle = data.textColor ? { color: data.textColor } : undefined;
 
     return (
-        <ContextMenu>
-            <ContextMenuTrigger
-                render={
-                    <motion.div
-                        aria-label={`${label}${data.text ? `: ${data.text}` : ""}`}
-                        initial={reduceMotion ? false : { opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 0.16, ease: "easeOut" }}
-                        className={cn(
-                            "group/shape-node relative size-full rounded-md",
-                            selected && "outline-2 outline-offset-2 outline-primary/60",
-                        )}
-                        onContextMenu={(event) => {
-                            event.stopPropagation();
-                            selectNode(id);
-                        }}
-                        onDoubleClick={() => !data.locked && setEditing(true)}
-                    />
-                }
+        <>
+            <NodeToolbar
+                isVisible={selected && soleSelection}
+                position={Position.Top}
+                offset={data.locked ? 42 : data.kind !== "text" ? 56 : 10}
             >
-                <ShapeBody data={data} cylinder={cylinder} />
-                <div
-                    ref={textAreaRef}
-                    style={cylinder?.textInset}
-                    className={cn("absolute inset-0 flex items-center", textInsets[data.kind])}
-                >
-                    {editing ? (
-                        <textarea
-                            autoFocus
-                            defaultValue={data.text}
-                            maxLength={SHAPE_TEXT_MAX_LENGTH}
-                            aria-label={`${label} text`}
-                            spellCheck={false}
-                            style={textStyle}
+                <ShapeToolbar id={id} data={data} />
+            </NodeToolbar>
+            <ContextMenu>
+                <ContextMenuTrigger
+                    render={
+                        <motion.div
+                            aria-label={`${label}${data.text ? `: ${data.text}` : ""}`}
+                            initial={reduceMotion ? false : { opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ duration: 0.16, ease: "easeOut" }}
                             className={cn(
-                                textClassName,
-                                "nodrag nopan nowheel pointer-events-auto field-sizing-content max-h-full resize-none bg-transparent outline-none",
+                                "group/shape-node relative size-full rounded-md",
+                                selected && "outline-2 outline-offset-2 outline-primary/60",
                             )}
-                            onFocus={(event) => event.currentTarget.select()}
-                            onPointerDown={(event) => event.stopPropagation()}
-                            onKeyDown={(event) => {
+                            onContextMenu={(event) => {
                                 event.stopPropagation();
-                                if (event.key === "Escape") {
-                                    event.currentTarget.value = data.text;
-                                    event.currentTarget.blur();
-                                }
+                                selectNode(id);
                             }}
-                            onBlur={(event) => {
-                                updateShape(id, { text: event.currentTarget.value });
-                                setEditing(false);
-                                if (editRequested) requestShapeEdit(null);
-                            }}
+                            onDoubleClick={() => !data.locked && setEditing(true)}
                         />
-                    ) : data.text ? (
-                        <p
-                            className={cn(textClassName, "overflow-hidden")}
-                            style={{
-                                ...textStyle,
-                                display: "-webkit-box",
-                                WebkitBoxOrient: "vertical",
-                                WebkitLineClamp: maxLines,
-                            }}
-                        >
-                            {data.text}
-                        </p>
-                    ) : data.kind === "text" ? (
-                        <p className={cn(textClassName, "text-muted-foreground")}>Content</p>
+                    }
+                >
+                    <ShapeBody data={data} cylinder={cylinder} />
+                    <div
+                        ref={textAreaRef}
+                        style={cylinder?.textInset}
+                        className={cn("absolute inset-0 flex items-center", textInsets[data.kind])}
+                    >
+                        {editing ? (
+                            <textarea
+                                autoFocus
+                                defaultValue={data.text}
+                                maxLength={SHAPE_TEXT_MAX_LENGTH}
+                                aria-label={`${label} text`}
+                                spellCheck={false}
+                                style={textStyle}
+                                className={cn(
+                                    textClassName,
+                                    "nodrag nopan nowheel pointer-events-auto field-sizing-content max-h-full resize-none bg-transparent outline-none",
+                                )}
+                                onFocus={(event) => event.currentTarget.select()}
+                                onPointerDown={(event) => event.stopPropagation()}
+                                onKeyDown={(event) => {
+                                    event.stopPropagation();
+                                    if (event.key === "Escape") {
+                                        event.currentTarget.value = data.text;
+                                        event.currentTarget.blur();
+                                    }
+                                }}
+                                onBlur={(event) => {
+                                    updateShape(id, { text: event.currentTarget.value });
+                                    setEditing(false);
+                                    if (editRequested) requestShapeEdit(null);
+                                }}
+                            />
+                        ) : data.text ? (
+                            <p
+                                className={cn(textClassName, "overflow-hidden")}
+                                style={{
+                                    ...textStyle,
+                                    display: "-webkit-box",
+                                    WebkitBoxOrient: "vertical",
+                                    WebkitLineClamp: maxLines,
+                                }}
+                            >
+                                {data.text}
+                            </p>
+                        ) : data.kind === "text" ? (
+                            <p className={cn(textClassName, "text-muted-foreground")}>Content</p>
+                        ) : null}
+                    </div>
+                    {data.kind !== "text" &&
+                        connectionHandles.map((handle) => (
+                            <Handle
+                                key={handle.id}
+                                id={handle.id}
+                                type="source"
+                                position={handle.position}
+                                style={handle.style}
+                                className={cn(
+                                    "pointer-events-auto! size-2.5! border-2! border-background! bg-primary! opacity-0 transition-opacity hover:opacity-100! group-hover/shape-node:opacity-100",
+                                    selected && "pointer-events-none! opacity-0!",
+                                )}
+                            />
+                        ))}
+                    {data.locked ? <LockBadge /> : null}
+                    {selected && !data.locked && data.kind !== "text" && width && height ? (
+                        <QuickAddControls id={id} width={width} height={height} />
                     ) : null}
-                </div>
-                {data.kind !== "text" &&
-                    connectionHandles.map((handle) => (
-                        <Handle
-                            key={handle.id}
-                            id={handle.id}
-                            type="source"
-                            position={handle.position}
-                            style={handle.style}
-                            className={cn(
-                                "pointer-events-auto! size-2.5! border-2! border-background! bg-primary! opacity-0 transition-opacity hover:opacity-100! group-hover/shape-node:opacity-100",
-                                selected && "pointer-events-none! opacity-0!",
-                            )}
-                        />
-                    ))}
-                {selected &&
-                    !data.locked &&
-                    resizePositions.map((position) => (
-                        <NodeResizeControl
-                            key={position}
-                            position={position}
-                            variant={ResizeControlVariant.Handle}
-                            minWidth={SHAPE_MINIMUM_WIDTH}
-                            minHeight={SHAPE_MINIMUM_HEIGHT}
-                            color="var(--primary)"
-                            className="pointer-events-auto! z-20! size-3! rounded-none! border-2! border-primary! bg-background!"
-                        />
-                    ))}
-            </ContextMenuTrigger>
-            <SelectionContextMenu groupId={id} locked={data.locked} />
-        </ContextMenu>
+                    {selected &&
+                        !data.locked &&
+                        resizePositions.map((position) => (
+                            <NodeResizeControl
+                                key={position}
+                                position={position}
+                                variant={ResizeControlVariant.Handle}
+                                minWidth={SHAPE_MINIMUM_WIDTH}
+                                minHeight={SHAPE_MINIMUM_HEIGHT}
+                                color="var(--primary)"
+                                className="pointer-events-auto! z-20! size-3! rounded-none! border-2! border-primary! bg-background!"
+                            />
+                        ))}
+                </ContextMenuTrigger>
+                <SelectionContextMenu groupId={id} locked={data.locked} />
+            </ContextMenu>
+        </>
     );
 });
