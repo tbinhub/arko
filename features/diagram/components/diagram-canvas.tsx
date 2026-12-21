@@ -336,7 +336,7 @@ export function DiagramCanvas() {
                     onMoveEnd={(_, nextViewport) => setViewport(nextViewport)}
                     fitViewOptions={{ padding: "10%", maxZoom: 1 }}
                     minZoom={0.05}
-                    maxZoom={2}
+                    maxZoom={4}
                     proOptions={proOptions}
                     className={cn("arko-canvas", layoutAnimating && "arko-layout-animating")}
                 >
