@@ -16,6 +16,64 @@ describe("diagram store", () => {
         expect(store.getState().document.viewport).toEqual({ x: 32, y: 48, zoom: 0.8 });
     });
 
+    it("adds a shape beside a shape and never beside a text", () => {
+        const store = createDiagramStore(createDiagramDocument("test"));
+        const shapeId = store.getState().addShapeNode("ellipse", { x: 0, y: 0 });
+        const textId = store.getState().addShapeNode("text", { x: 0, y: 400 });
+
+        const added = store.getState().addConnectedNode(shapeId, "bottom");
+        const none = store.getState().addConnectedNode(textId, "bottom");
+
+        const node = store.getState().document.nodes.find((item) => item.id === added);
+        expect(node?.type).toBe("shape");
+        expect(node?.type === "shape" && node.data.kind).toBe("ellipse");
+        expect(none).toBeNull();
+        const edge = store.getState().document.edges[0];
+        expect(edge.sourceHandle).toBe("bottom");
+        expect(edge.targetHandle).toBe("top");
+    });
+
+    it("adds a node beside another one with the line that joins them", () => {
+        const store = createDiagramStore(createDiagramDocument("test"));
+        const sourceId = store
+            .getState()
+            .addComponentNode(
+                createComponentNodeData({ title: "Source", appearance: { preset: "blue" } }),
+                { x: 0, y: 0 },
+            );
+        const source = store.getState().document.nodes[0];
+
+        const first = store.getState().addConnectedNode(sourceId, "right");
+        const second = store.getState().addConnectedNode(sourceId, "right");
+        const nodes = store.getState().document.nodes;
+        const firstNode = nodes.find((node) => node.id === first)!;
+        const secondNode = nodes.find((node) => node.id === second)!;
+
+        expect(firstNode.position.x).toBe((source.width ?? 0) + 140);
+        expect(firstNode.data).toMatchObject({ appearance: { preset: "blue" } });
+        // Two nodes in a row sit either side of the middle of the source
+        const height = source.height ?? 0;
+        expect(secondNode.position.x).toBe(firstNode.position.x);
+        expect(secondNode.position.y).toBeGreaterThan(firstNode.position.y);
+        expect((firstNode.position.y + secondNode.position.y + (secondNode.height ?? 0)) / 2).toBe(
+            height / 2,
+        );
+        expect(store.getState().document.edges).toMatchObject([
+            { source: sourceId, target: first, sourceHandle: "right", targetHandle: "left" },
+            { source: sourceId, target: second, sourceHandle: "right", targetHandle: "left" },
+        ]);
+        expect(store.getState().selectedNodeIds).toEqual([second]);
+        // The first line is square and the next ones copy it
+        const [firstEdge, secondEdge] = store.getState().document.edges;
+        expect(firstEdge.data.line.shape).toBe("smooth-step");
+        expect(secondEdge.data.line).toEqual(firstEdge.data.line);
+
+        store.getState().undo();
+
+        expect(store.getState().document.nodes).toHaveLength(2);
+        expect(store.getState().document.edges).toHaveLength(1);
+    });
+
     it("manages component nodes as undoable graph transactions", () => {
         const store = createDiagramStore(createDiagramDocument("test"));
         const nodeId = store.getState().addComponentNode(

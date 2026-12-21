@@ -11,8 +11,14 @@ import type { DiagramDocument, DiagramEdge, DiagramNode } from "@/features/diagr
 import { normalizeDiagramNode } from "@/features/diagram/model/normalize-diagram-node";
 import {
     createComponentNode,
+    createComponentNodeData,
     normalizeComponentNodeData,
 } from "@/features/diagram/nodes/component/component-node.factory";
+import {
+    findQuickAddSlot,
+    oppositeSide,
+    type QuickAddSide,
+} from "@/features/diagram/nodes/component/quick-add";
 import {
     autoLayoutBest,
     countEdgeCrossings,
@@ -168,6 +174,7 @@ type DiagramEditorState = {
     moveComponentNodeLayer: (nodeId: string, move: ComponentNodeLayerMove) => void;
     toggleComponentNodeLock: (nodeId: string) => void;
     duplicateComponentNode: (nodeId: string) => string | null;
+    addConnectedNode: (sourceId: string, side: QuickAddSide) => string | null;
     getSelectionSnapshot: () => DiagramSelectionSnapshot | null;
     pasteSelection: (
         snapshot: DiagramSelectionSnapshot,
@@ -1002,6 +1009,87 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 revision: state.revision + 1,
             }));
             return duplicate.id;
+        },
+
+        addConnectedNode: (sourceId, side) => {
+            const document = get().document;
+            const source = document.nodes.find((node) => node.id === sourceId);
+            if (!source) return null;
+            const slot = findQuickAddSlot(document.nodes, sourceId, side, document.edges);
+            if (!slot) return null;
+            // The new node keeps the look of the one it grows from so a row reads as a set
+            let node: DiagramNode;
+            if (source.type === "component") {
+                if (source.data.umlClass || source.data.dbTable) return null;
+                const base = createComponentNode(
+                    slot.position,
+                    createComponentNodeData({
+                        layout: source.data.layout,
+                        shape: source.data.shape,
+                        appearance: source.data.appearance,
+                    }),
+                );
+                node = {
+                    ...base,
+                    parentId: source.parentId,
+                    width: slot.width,
+                    height: slot.height,
+                    selected: true,
+                };
+            } else if (source.type === "shape") {
+                if (source.data.kind === "text") return null;
+                node = {
+                    ...createShapeNode(source.data.kind, slot.position, {
+                        width: slot.width,
+                        height: slot.height,
+                        parentId: source.parentId,
+                        data: { ...source.data, text: "", locked: false },
+                    }),
+                    selected: true,
+                };
+            } else {
+                return null;
+            }
+            const edge = createConnectionEdge({
+                source: sourceId,
+                target: node.id,
+                sourceHandle: side,
+                targetHandle: oppositeSide[side],
+            });
+            // The new line looks like the ones already leaving that node, preferring this side, so
+            // a fork stays one family. A first line uses square corners, which keep a row of new
+            // nodes in one even fork instead of a tangle of curves.
+            const outgoing = document.edges.filter(
+                (item) => item.source === sourceId && item.source !== item.target,
+            );
+            const sameSide = outgoing.filter((item) => item.sourceHandle === side);
+            const model = (sameSide.length ? sameSide : outgoing).at(-1);
+            if (model) {
+                edge.data.preset = model.data.preset;
+                edge.data.line = { ...model.data.line };
+            } else {
+                edge.data.line.shape = "smooth-step";
+            }
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: [
+                        ...state.document.nodes.map((item) => ({
+                            ...item,
+                            selected: false,
+                            position:
+                                slot.moves.find((move) => move.id === item.id)?.position ??
+                                item.position,
+                        })),
+                        node,
+                    ],
+                    edges: [...state.document.edges, edge],
+                }),
+                selectedNodeIds: [node.id],
+                selectedEdgeIds: [],
+                revision: state.revision + 1,
+            }));
+            return node.id;
         },
 
         getSelectionSnapshot: () => {
