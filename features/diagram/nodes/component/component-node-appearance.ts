@@ -110,8 +110,9 @@ const textWeightClasses = {
 export function getComponentNodeAppearance(data: ComponentNodeData) {
     const { appearance } = data;
     const preset = presetClasses[appearance.preset];
-    const frameless = data.shape === "none";
     const brandedIcon = Boolean(data.customIcon) || isBrandedComponentIconName(data.icon);
+    // A brand logo on its own needs no box around it
+    const frameless = data.shape === "none" || (data.layout === "icon-only" && brandedIcon);
 
     const surfaceClassName = cn(
         !frameless && preset.surface,
@@ -147,7 +148,7 @@ export function getComponentNodeAppearance(data: ComponentNodeData) {
     );
     const iconGlyphClassName = iconOnly
         ? brandedIcon
-            ? "size-[86%]"
+            ? "size-full"
             : "size-3/5"
         : brandedIcon
           ? brandedIconGlyphSizeClasses[appearance.iconSize]
