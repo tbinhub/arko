@@ -3,6 +3,7 @@
 import {
     BaseEdge,
     EdgeLabelRenderer,
+    EdgeToolbar,
     getBezierPath,
     getStraightPath,
     Position,
@@ -22,6 +23,7 @@ import {
 import { useReducedMotion } from "motion/react";
 import { useTheme } from "next-themes";
 import { getComponentIcon } from "@/features/diagram/nodes/component/component-node-icons";
+import { ConnectionToolbar } from "@/features/diagram/components/floating-toolbar";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { connectionPresetColorValues } from "./connection-edge-appearance";
 import { CROW_FOOT_HEIGHT, CROW_FOOT_WIDTH, CrowFootShape, isCrowFootMarker } from "./crow-foot";
@@ -220,6 +222,9 @@ export function ConnectionEdgeComponent({
     const reduceMotion = useReducedMotion();
     const { resolvedTheme } = useTheme();
     const updateConnection = useDiagramStore((state) => state.updateConnectionEdge);
+    const soleEdgeSelection = useDiagramStore(
+        (state) => state.selectedEdgeIds.length === 1 && state.selectedNodeIds.length === 0,
+    );
     const selectConnection = useDiagramStore((state) => state.selectConnectionEdge);
     const { getInternalNode, screenToFlowPosition } = useReactFlow();
     const { zoom } = useViewport();
@@ -578,6 +583,11 @@ export function ConnectionEdgeComponent({
                 >
                     {data.label}
                 </text>
+            ) : null}
+            {selected && soleEdgeSelection && !editingLabel ? (
+                <EdgeToolbar edgeId={id} x={labelX} y={labelY - 12} alignX="center" alignY="bottom">
+                    <ConnectionToolbar id={id} data={data} />
+                </EdgeToolbar>
             ) : null}
             {editingLabel ? (
                 <EdgeLabelRenderer>

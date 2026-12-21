@@ -23,7 +23,7 @@ export const DEFAULT_CONNECTION_EDGE_DATA: Readonly<ConnectionEdgeData> = {
     },
     animation: {
         enabled: false,
-        mode: "icon",
+        mode: "dash",
         icon: "box",
         text: "DATA",
         speed: "normal",

@@ -32,7 +32,7 @@ describe("connection edge factory", () => {
                 },
                 animation: {
                     enabled: false,
-                    mode: "icon",
+                    mode: "dash",
                     speed: "normal",
                 },
             },

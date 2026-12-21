@@ -88,7 +88,7 @@ function LineWidthPreview({ width }: { width: number }) {
     );
 }
 
-function LineStylePreview({ style }: { style: ConnectionEdgeData["line"]["style"] }) {
+export function LineStylePreview({ style }: { style: ConnectionEdgeData["line"]["style"] }) {
     const dashArray = style === "dashed" ? "5 3" : style === "dotted" ? "1 3" : undefined;
     return (
         <svg viewBox="0 0 20 16" className="size-4 text-muted-foreground" aria-hidden="true">
@@ -104,7 +104,7 @@ function LineStylePreview({ style }: { style: ConnectionEdgeData["line"]["style"
     );
 }
 
-function MarkerPreview({
+export function MarkerPreview({
     marker,
     direction,
 }: {
