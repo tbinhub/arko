@@ -20,7 +20,7 @@ export const connectionPresetSwatches: Record<ConnectionColorPreset, string> = {
 export const connectionPresetColorValues = {
     default: {
         labelColor: "#18181b",
-        lineColor: "#71717a",
+        lineColor: "#3f3f46",
         animationColor: "#18181b",
         animationBackgroundColor: "#ffffff",
     },

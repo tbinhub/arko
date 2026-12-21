@@ -20,6 +20,7 @@ import {
     type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useReducedMotion } from "motion/react";
+import { useTheme } from "next-themes";
 import { getComponentIcon } from "@/features/diagram/nodes/component/component-node-icons";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { connectionPresetColorValues } from "./connection-edge-appearance";
@@ -76,7 +77,7 @@ function getConnectionPath(
         EdgeProps<ConnectionEdge>,
         "sourceX" | "sourceY" | "sourcePosition" | "targetX" | "targetY" | "targetPosition"
     >,
-    straightEnds: { start: boolean; end: boolean },
+    straightEnds: { start: number; end: number },
 ): [string, number, number] {
     if (shape === "straight") {
         const [path, labelX, labelY] = getStraightPath(props);
@@ -84,11 +85,10 @@ function getConnectionPath(
     }
     // A crow's foot is straight, so the curve stops short of the table and a straight stub as
     // long as the symbol carries the line in. Otherwise the bars would sit across the bend.
-    const stub = (x: number, y: number, position: Position, straight: boolean) => {
+    // A head also gets a straight stub so the line enters it along its middle
+    const stub = (x: number, y: number, position: Position, length: number) => {
         const direction = handleDirection[position];
-        return straight
-            ? { x: x + direction.x * CROW_FOOT_WIDTH, y: y + direction.y * CROW_FOOT_WIDTH }
-            : { x, y };
+        return length > 0 ? { x: x + direction.x * length, y: y + direction.y * length } : { x, y };
     };
     const start = stub(props.sourceX, props.sourceY, props.sourcePosition, straightEnds.start);
     const end = stub(props.targetX, props.targetY, props.targetPosition, straightEnds.end);
@@ -101,19 +101,32 @@ function getConnectionPath(
         curvature: 0.25,
     });
     const path =
-        (straightEnds.start ? `M${props.sourceX},${props.sourceY} L${curve.slice(1)}` : curve) +
-        (straightEnds.end ? ` L${props.targetX},${props.targetY}` : "");
+        (straightEnds.start > 0 ? `M${props.sourceX},${props.sourceY} L${curve.slice(1)}` : curve) +
+        (straightEnds.end > 0 ? ` L${props.targetX},${props.targetY}` : "");
     return [path, labelX, labelY];
+}
+
+// Straight run the line keeps next to a head so it meets the head head on
+function leadLength(marker: ConnectionMarker, width: number) {
+    if (marker === "none") return 0;
+    if (isCrowFootMarker(marker)) return CROW_FOOT_WIDTH;
+    return Math.round(headSizeOf(width) * 0.85) + 4;
+}
+
+function headSizeOf(width: number) {
+    return 12 + width * 1.5;
 }
 
 function EdgeMarkerDefinition({
     id,
     marker,
     color,
+    width,
 }: {
     id: string;
     marker: ConnectionMarker;
     color: string;
+    width: number;
 }) {
     if (marker === "none") return null;
     if (isCrowFootMarker(marker)) {
@@ -134,14 +147,16 @@ function EdgeMarkerDefinition({
         );
     }
     const refX =
-        marker === "arrow" ? 9 : marker === "arrow-closed" ? 9.5 : marker === "circle" ? 9.5 : 10;
+        marker === "arrow" ? 9 : marker === "arrow-closed" ? 10.5 : marker === "circle" ? 9.5 : 10;
+    // A head grows a little with its line so a thick line keeps a firm head
+    const headSize = headSizeOf(width);
 
     return (
         <marker
             id={id}
             viewBox="0 0 12 12"
-            markerWidth="11"
-            markerHeight="11"
+            markerWidth={headSize}
+            markerHeight={headSize}
             refX={refX}
             refY="6"
             orient="auto-start-reverse"
@@ -152,13 +167,19 @@ function EdgeMarkerDefinition({
                     d="M2 2 L10 6 L2 10"
                     fill="none"
                     stroke={color}
-                    strokeWidth="1.75"
+                    strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                 />
             ) : null}
             {marker === "arrow-closed" ? (
-                <path d="M1.5 1.5 L10.5 6 L1.5 10.5 Z" fill={color} />
+                <path
+                    d="M1.8 1 L10.4 6 L1.8 11 L3.6 6 Z"
+                    fill={color}
+                    stroke={color}
+                    strokeWidth="1.7"
+                    strokeLinejoin="round"
+                />
             ) : null}
             {marker === "circle" ? <circle cx="6" cy="6" r="3.5" fill={color} /> : null}
             {marker === "diamond" ? <path d="M6 1 L11 6 L6 11 L1 6 Z" fill={color} /> : null}
@@ -197,6 +218,7 @@ export function ConnectionEdgeComponent({
     targetPosition,
 }: EdgeProps<ConnectionEdge>) {
     const reduceMotion = useReducedMotion();
+    const { resolvedTheme } = useTheme();
     const updateConnection = useDiagramStore((state) => state.updateConnectionEdge);
     const selectConnection = useDiagramStore((state) => state.selectConnectionEdge);
     const { getInternalNode, screenToFlowPosition } = useReactFlow();
@@ -211,7 +233,10 @@ export function ConnectionEdgeComponent({
     } | null>(null);
     const stopDraggingRef = useRef<(() => void) | null>(null);
     const preset = connectionPresetColorValues[data.preset];
-    const lineColor = data.line.color ?? preset.lineColor;
+    // The plain preset is a dark line on a light canvas and a light line on a dark one
+    const plainLineColor = resolvedTheme === "dark" ? "#a1a1aa" : preset.lineColor;
+    const lineColor =
+        data.line.color ?? (data.preset === "default" ? plainLineColor : preset.lineColor);
     // Preset label colors are dark shades for a light canvas; in dark mode they switch to a light
     // text color (or the brighter line shade). A color the user picked is used as it is.
     const labelColorClassName = data.labelColor
@@ -254,8 +279,8 @@ export function ConnectionEdgeComponent({
         : data.line.shape === "smooth-step"
           ? [smoothStepRoute.path, smoothStepRoute.labelX, smoothStepRoute.labelY]
           : getConnectionPath(data.line.shape, endpoints, {
-                start: isCrowFootMarker(data.line.startMarker),
-                end: isCrowFootMarker(data.line.endMarker),
+                start: leadLength(data.line.startMarker, data.line.width),
+                end: leadLength(data.line.endMarker, data.line.width),
             });
     const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "-");
     const startMarkerId = `connection-${safeId}-start`;
@@ -404,11 +429,13 @@ export function ConnectionEdgeComponent({
                     id={startMarkerId}
                     marker={data.line.startMarker}
                     color={lineColor}
+                    width={data.line.width}
                 />
                 <EdgeMarkerDefinition
                     id={endMarkerId}
                     marker={data.line.endMarker}
                     color={lineColor}
+                    width={data.line.width}
                 />
             </defs>
             {selected ? (
