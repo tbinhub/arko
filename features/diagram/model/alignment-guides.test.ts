@@ -53,4 +53,26 @@ describe("node alignment guides", () => {
 
         expect(getNodeAlignment(dragged, [dragged, reference], 6)).toBeNull();
     });
+
+    it("snaps to an equal gap between two neighbours", () => {
+        const left = { id: "a", position: { x: 0, y: 0 }, width: 100, height: 100 };
+        const right = { id: "b", position: { x: 400, y: 0 }, width: 100, height: 100 };
+        const dragged = { id: "c", position: { x: 195, y: 0 }, width: 100, height: 100 };
+
+        const alignment = getNodeAlignment(dragged, [left, right, dragged], 10);
+
+        expect(alignment?.position.x).toBe(200);
+        expect(alignment?.spacing).toHaveLength(2);
+        expect(alignment?.spacing.map(({ start, end }) => end - start)).toEqual([100, 100]);
+    });
+
+    it("repeats the gap of two nodes in a row", () => {
+        const first = { id: "a", position: { x: 0, y: 0 }, width: 100, height: 100 };
+        const second = { id: "b", position: { x: 160, y: 0 }, width: 100, height: 100 };
+        const dragged = { id: "c", position: { x: 325, y: 0 }, width: 100, height: 100 };
+
+        const alignment = getNodeAlignment(dragged, [first, second, dragged], 10);
+
+        expect(alignment?.position.x).toBe(320);
+    });
 });

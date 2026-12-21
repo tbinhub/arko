@@ -32,6 +32,57 @@ export function AlignmentGuides({ alignment, zoom }: { alignment: NodeAlignment;
                     }}
                 />
             ))}
+            {alignment.spacing.map((item) => {
+                const horizontal = item.axis === "x";
+                const tick = 10 / zoom;
+                return (
+                    <span
+                        key={`spacing-${item.axis}-${item.start}`}
+                        data-slot="alignment-guide-spacing"
+                        className="pointer-events-none absolute z-50"
+                        style={
+                            horizontal
+                                ? {
+                                      left: item.start,
+                                      top: item.cross - tick / 2,
+                                      width: item.end - item.start,
+                                      height: tick,
+                                  }
+                                : {
+                                      left: item.cross - tick / 2,
+                                      top: item.start,
+                                      width: tick,
+                                      height: item.end - item.start,
+                                  }
+                        }
+                    >
+                        <span
+                            className="absolute bg-primary"
+                            style={
+                                horizontal
+                                    ? { left: 0, right: 0, top: "50%", height: thickness }
+                                    : { top: 0, bottom: 0, left: "50%", width: thickness }
+                            }
+                        />
+                        <span
+                            className="absolute bg-primary"
+                            style={
+                                horizontal
+                                    ? { left: 0, top: 0, bottom: 0, width: thickness }
+                                    : { top: 0, left: 0, right: 0, height: thickness }
+                            }
+                        />
+                        <span
+                            className="absolute bg-primary"
+                            style={
+                                horizontal
+                                    ? { right: 0, top: 0, bottom: 0, width: thickness }
+                                    : { bottom: 0, left: 0, right: 0, height: thickness }
+                            }
+                        />
+                    </span>
+                );
+            })}
         </ViewportPortal>
     );
 }

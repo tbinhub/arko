@@ -15,10 +15,20 @@ export type AlignmentLine = {
     end: number;
 };
 
+// One gap that matches another gap, drawn as a measured line between two nodes
+export type SpacingSegment = {
+    axis: "x" | "y";
+    start: number;
+    end: number;
+    // Where the line sits across the other axis
+    cross: number;
+};
+
 export type NodeAlignment = {
     position: XYPosition;
     vertical: AlignmentLine[];
     horizontal: AlignmentLine[];
+    spacing: SpacingSegment[];
 };
 
 type NodeBox = {
@@ -105,6 +115,86 @@ function collectAlignmentLines(
     return [...lines.values()];
 }
 
+type Spacing = { delta: number; segments: SpacingSegment[] };
+
+// Looks for a spot along one axis where the gap next to the dragged node equals a gap that is
+// already there, either between its two neighbours or repeating the gap of a pair beside it
+function findSpacing(
+    box: NodeBox,
+    others: readonly NodeBox[],
+    axis: "x" | "y",
+    threshold: number,
+): Spacing | null {
+    const cross = axis === "x" ? "y" : "x";
+    const size = axis === "x" ? "width" : "height";
+    const crossSize = axis === "x" ? "height" : "width";
+    const lineAt = box[cross] + box[crossSize] / 2;
+    const beside = others
+        .filter(
+            (other) =>
+                other[cross] < box[cross] + box[crossSize] &&
+                other[cross] + other[crossSize] > box[cross],
+        )
+        .sort((a, b) => a[axis] - b[axis]);
+    const before = beside.filter((other) => other[axis] + other[size] <= box[axis] + 0.01);
+    const after = beside.filter((other) => other[axis] >= box[axis] + box[size] - 0.01);
+    const near = before.at(-1);
+    const next = after[0];
+    const segment = (start: number, end: number): SpacingSegment => ({
+        axis,
+        start,
+        end,
+        cross: lineAt,
+    });
+    const candidates: Spacing[] = [];
+
+    if (near && next) {
+        const gapBefore = box[axis] - (near[axis] + near[size]);
+        const gapAfter = next[axis] - (box[axis] + box[size]);
+        const delta = (gapAfter - gapBefore) / 2;
+        const gap = (gapBefore + gapAfter) / 2;
+        const start = near[axis] + near[size];
+        if (Math.abs(delta) <= threshold && gap > 0) {
+            candidates.push({
+                delta,
+                segments: [segment(start, start + gap), segment(next[axis] - gap, next[axis])],
+            });
+        }
+    }
+    const far = before.at(-2);
+    if (near && far) {
+        const gap = near[axis] - (far[axis] + far[size]);
+        const wanted = near[axis] + near[size] + gap;
+        const delta = wanted - box[axis];
+        if (Math.abs(delta) <= threshold && gap > 0) {
+            candidates.push({
+                delta,
+                segments: [
+                    segment(far[axis] + far[size], near[axis]),
+                    segment(near[axis] + near[size], wanted),
+                ],
+            });
+        }
+    }
+    const nextButOne = after[1];
+    if (next && nextButOne) {
+        const gap = nextButOne[axis] - (next[axis] + next[size]);
+        const wanted = next[axis] - gap - box[size];
+        const delta = wanted - box[axis];
+        if (Math.abs(delta) <= threshold && gap > 0) {
+            candidates.push({
+                delta,
+                segments: [
+                    segment(wanted + box[size], next[axis]),
+                    segment(next[axis] + next[size], nextButOne[axis]),
+                ],
+            });
+        }
+    }
+    candidates.sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta));
+    return candidates[0] ?? null;
+}
+
 export function getNodeAlignment(
     draggedNode: AlignmentNode,
     nodes: readonly AlignmentNode[],
@@ -121,12 +211,18 @@ export function getNodeAlignment(
 
     const xMatch = findClosestMatch(draggedBox, otherBoxes, "x", threshold);
     const yMatch = findClosestMatch(draggedBox, otherBoxes, "y", threshold);
-    if (!xMatch && !yMatch) return null;
-
-    const position = {
+    const aligned = {
+        ...draggedBox,
         x: draggedBox.x + (xMatch?.delta ?? 0),
         y: draggedBox.y + (yMatch?.delta ?? 0),
     };
+    // Equal gaps only snap along an axis that no edge or middle line already holds
+    const xSpacing = xMatch ? null : findSpacing(aligned, otherBoxes, "x", threshold);
+    const withX = { ...aligned, x: aligned.x + (xSpacing?.delta ?? 0) };
+    const ySpacing = yMatch ? null : findSpacing(withX, otherBoxes, "y", threshold);
+    if (!xMatch && !yMatch && !xSpacing && !ySpacing) return null;
+
+    const position = { x: withX.x, y: aligned.y + (ySpacing?.delta ?? 0) };
     const snappedBox = { ...draggedBox, ...position };
     const padding = 16;
 
@@ -134,5 +230,11 @@ export function getNodeAlignment(
         position,
         vertical: xMatch ? collectAlignmentLines(snappedBox, otherBoxes, "x", padding) : [],
         horizontal: yMatch ? collectAlignmentLines(snappedBox, otherBoxes, "y", padding) : [],
+        spacing: [...(xSpacing?.segments ?? []), ...(ySpacing?.segments ?? [])].map((item) =>
+            // The line sits across the dragged node so it moves with the final position
+            item.axis === "x"
+                ? { ...item, cross: snappedBox.y + snappedBox.height / 2 }
+                : { ...item, cross: snappedBox.x + snappedBox.width / 2 },
+        ),
     };
 }
