@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
     BookOpen,
-    Bot,
     ChevronDown,
     Download,
     Image as ImageIcon,
@@ -199,17 +198,6 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
         }
     }
 
-    async function copyAgentGuide() {
-        try {
-            const response = await fetch("/agent.md");
-            if (!response.ok) throw new Error("The guide could not be loaded.");
-            await navigator.clipboard.writeText(await response.text());
-            toast.success("Guide copied. Paste it into your AI agent.");
-        } catch (error) {
-            toast.error(error instanceof Error ? error.message : "The guide could not be copied.");
-        }
-    }
-
     return (
         <header className="flex h-14 shrink-0 items-center border-b bg-background px-3">
             <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -331,22 +319,6 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
                     <Upload className="size-4.5" />
                     Import
                 </Button>
-                <Tooltip>
-                    <TooltipTrigger
-                        render={
-                            <Button
-                                variant="outline"
-                                size="icon"
-                                className="hidden sm:inline-flex"
-                                aria-label="Copy agent guide"
-                                onClick={() => void copyAgentGuide()}
-                            />
-                        }
-                    >
-                        <Bot className="size-4.5" />
-                    </TooltipTrigger>
-                    <TooltipContent>Copy guide for AI agents</TooltipContent>
-                </Tooltip>
                 <Popover open={exportOpen} onOpenChange={setExportOpen}>
                     <PopoverTrigger
                         render={
