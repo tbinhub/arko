@@ -450,6 +450,28 @@ body {
     cursor: text;
 }
 
+/* With one node chosen, nodes and lines outside its dependency flow step back. */
+.arko-canvas .react-flow__node,
+.arko-canvas .react-flow__edge {
+    transition:
+        opacity 0.18s ease,
+        filter 0.18s ease;
+}
+
+.arko-canvas .react-flow__node.arko-dimmed,
+.arko-canvas .react-flow__edge.arko-dimmed {
+    opacity: 0.22;
+}
+
+.arko-canvas .react-flow__node.arko-dimmed {
+    filter: saturate(0.5);
+}
+
+/* The node in focus glows in the main colour. */
+.arko-canvas .react-flow__node.arko-focused {
+    filter: drop-shadow(0 0 12px color-mix(in oklch, var(--primary) 55%, transparent));
+}
+
 /* Auto layout: nodes glide to their new place, connections reappear once they have settled. */
 .arko-canvas .react-flow__edges,
 .arko-canvas .react-flow__edgelabel-renderer {

@@ -6,6 +6,7 @@ import {
     Grid3X3,
     Hand,
     Magnet,
+    Waypoints,
     MousePointer2,
     Scan,
     Type,
@@ -20,6 +21,7 @@ export type CanvasTool = "select" | "hand" | "text";
 export type CanvasSettings = {
     snapToGrid: boolean;
     gridVisible: boolean;
+    dependencyFocus: boolean;
 };
 
 type ToolButtonProps = {
@@ -119,6 +121,12 @@ export function CanvasToolbar({
                     icon={Magnet}
                     active={settings.snapToGrid}
                     onClick={() => onSettingChange("snapToGrid", !settings.snapToGrid)}
+                />
+                <ToolButton
+                    label="Highlight dependencies"
+                    icon={Waypoints}
+                    active={settings.dependencyFocus}
+                    onClick={() => onSettingChange("dependencyFocus", !settings.dependencyFocus)}
                 />
                 <ToolButton
                     label="Grid visibility"

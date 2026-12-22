@@ -15,7 +15,7 @@ import {
     type NodeTypes,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useEffect, useRef, useState, type DragEvent, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent } from "react";
 import { Boxes } from "lucide-react";
 import { cn } from "cn";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
@@ -35,6 +35,7 @@ import {
     findNodeLibraryItem,
 } from "@/features/diagram/library/node-library";
 import { normalizeComponentNodeData } from "@/features/diagram/nodes/component/component-node.factory";
+import { traceDependencies } from "@/features/diagram/model/dependency-trace";
 import { getNodeAlignment, type NodeAlignment } from "@/features/diagram/model/alignment-guides";
 import type { DiagramNode } from "@/features/diagram/model/types";
 import {
@@ -65,9 +66,18 @@ export function DiagramCanvas() {
     const [canvasSettings, setCanvasSettings] = useState<CanvasSettings>({
         snapToGrid: true,
         gridVisible: true,
+        dependencyFocus: true,
     });
     const nodes = useDiagramStore((state) => state.document.nodes);
     const edges = useDiagramStore((state) => state.document.edges);
+    const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+    const selectedNodeId = useDiagramStore((state) =>
+        state.selectedNodeIds.length === 1 && state.selectedEdgeIds.length === 0
+            ? state.selectedNodeIds[0]
+            : null,
+    );
+    // Pointing at a node wins over the chosen one, so the flow follows the cursor
+    const focusedNodeId = hoveredNodeId ?? selectedNodeId;
     const canFitSelection = useDiagramStore((state) => state.selectedNodeIds.length > 0);
     const onNodesChange = useDiagramStore((state) => state.onNodesChange);
     const onEdgesChange = useDiagramStore((state) => state.onEdgesChange);
@@ -80,6 +90,30 @@ export function DiagramCanvas() {
     const viewport = useDiagramStore((state) => state.document.viewport);
     const addComponentNode = useDiagramStore((state) => state.addComponentNode);
     const addShapeNode = useDiagramStore((state) => state.addShapeNode);
+    // With one node chosen, whatever it calls or is called by stays clear and the rest steps back
+    const { shownNodes, shownEdges } = useMemo(() => {
+        const focused = canvasSettings.dependencyFocus
+            ? nodes.find((node) => node.id === focusedNodeId && node.type !== "group")
+            : undefined;
+        if (!focused) return { shownNodes: nodes, shownEdges: edges };
+        const trace = traceDependencies(edges, focused.id);
+        if (!trace.edgeIds.size) return { shownNodes: nodes, shownEdges: edges };
+        // The chosen node stays clear even while the pointer is on another one
+        const involved = new Set([focused.id, ...trace.downstream, ...trace.upstream]);
+        if (selectedNodeId) involved.add(selectedNodeId);
+        return {
+            shownNodes: nodes.map((node) =>
+                node.id === focused.id
+                    ? { ...node, className: "arko-focused" }
+                    : node.type === "group" || involved.has(node.id)
+                      ? node
+                      : { ...node, className: "arko-dimmed" },
+            ),
+            shownEdges: edges.map((edge) =>
+                trace.edgeIds.has(edge.id) ? edge : { ...edge, className: "arko-dimmed" },
+            ),
+        };
+    }, [nodes, edges, focusedNodeId, selectedNodeId, canvasSettings.dependencyFocus]);
     const marqueeStart = useRef<{ x: number; y: number } | null>(null);
     const storeApi = useDiagramStoreApi();
     const { screenToFlowPosition, fitView, zoomIn, zoomOut } = useReactFlow();
@@ -297,8 +331,8 @@ export function DiagramCanvas() {
                 }
             >
                 <ReactFlow
-                    nodes={nodes}
-                    edges={edges}
+                    nodes={shownNodes}
+                    edges={shownEdges}
                     nodeTypes={nodeTypes}
                     edgeTypes={edgeTypes}
                     onNodesChange={onNodesChange}
@@ -309,6 +343,8 @@ export function DiagramCanvas() {
                         setAlignment(null);
                         beginTransaction();
                     }}
+                    onNodeMouseEnter={(_, node) => setHoveredNodeId(node.id)}
+                    onNodeMouseLeave={() => setHoveredNodeId(null)}
                     onNodeDrag={handleNodeDrag}
                     onNodeDragStop={handleNodeDragStop}
                     onSelectionChange={({ nodes: selectedNodes, edges: selectedEdges }) =>
