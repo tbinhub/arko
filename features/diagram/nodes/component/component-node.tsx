@@ -17,7 +17,6 @@ import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Input } from "@/components/ui/input";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { getComponentNodeAppearance } from "./component-node-appearance";
 import { ComponentNodeContextMenu } from "./component-node-context-menu";
@@ -337,31 +336,21 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                     }}
                                 />
                             ) : (
-                                <Tooltip>
-                                    <TooltipTrigger
-                                        delay={700}
-                                        render={
-                                            <p
-                                                className={cn(
-                                                    "line-clamp-2 leading-snug wrap-break-word select-none",
-                                                    appearance.textClassName,
-                                                )}
-                                                style={appearance.textStyle}
-                                                onDoubleClick={(event) => {
-                                                    if (data.locked) return;
-                                                    event.stopPropagation();
-                                                    setTitleDraft(data.title);
-                                                    setEditingTitle(true);
-                                                }}
-                                            />
-                                        }
-                                    >
-                                        {classTitle(data.title, data.umlClass)}
-                                    </TooltipTrigger>
-                                    <TooltipContent side="bottom">
-                                        Double-click to rename
-                                    </TooltipContent>
-                                </Tooltip>
+                                <p
+                                    className={cn(
+                                        "line-clamp-2 leading-snug wrap-break-word select-none",
+                                        appearance.textClassName,
+                                    )}
+                                    style={appearance.textStyle}
+                                    onDoubleClick={(event) => {
+                                        if (data.locked) return;
+                                        event.stopPropagation();
+                                        setTitleDraft(data.title);
+                                        setEditingTitle(true);
+                                    }}
+                                >
+                                    {classTitle(data.title, data.umlClass)}
+                                </p>
                             )}
                         </div>
                     )}
