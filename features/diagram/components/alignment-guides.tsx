@@ -34,7 +34,8 @@ export function AlignmentGuides({ alignment, zoom }: { alignment: NodeAlignment;
             ))}
             {alignment.spacing.map((item) => {
                 const horizontal = item.axis === "x";
-                const tick = 10 / zoom;
+                const tick = 16 / zoom;
+                const line = 2.5 / zoom;
                 return (
                     <span
                         key={`spacing-${item.axis}-${item.start}`}
@@ -60,26 +61,36 @@ export function AlignmentGuides({ alignment, zoom }: { alignment: NodeAlignment;
                             className="absolute bg-primary"
                             style={
                                 horizontal
-                                    ? { left: 0, right: 0, top: "50%", height: thickness }
-                                    : { top: 0, bottom: 0, left: "50%", width: thickness }
+                                    ? { left: 0, right: 0, top: "50%", height: line }
+                                    : { top: 0, bottom: 0, left: "50%", width: line }
                             }
                         />
                         <span
                             className="absolute bg-primary"
                             style={
                                 horizontal
-                                    ? { left: 0, top: 0, bottom: 0, width: thickness }
-                                    : { top: 0, left: 0, right: 0, height: thickness }
+                                    ? { left: 0, top: 0, bottom: 0, width: line }
+                                    : { top: 0, left: 0, right: 0, height: line }
                             }
                         />
                         <span
                             className="absolute bg-primary"
                             style={
                                 horizontal
-                                    ? { right: 0, top: 0, bottom: 0, width: thickness }
-                                    : { bottom: 0, left: 0, right: 0, height: thickness }
+                                    ? { right: 0, top: 0, bottom: 0, width: line }
+                                    : { bottom: 0, left: 0, right: 0, height: line }
                             }
                         />
+                        <span
+                            className="absolute left-1/2 rounded-full bg-primary px-1.5 py-0.5 text-[11px] leading-none font-semibold whitespace-nowrap text-primary-foreground"
+                            style={{
+                                top: `calc(50% - ${8 / zoom}px)`,
+                                transformOrigin: "50% 100%",
+                                transform: `translate(-50%, -100%) scale(${1 / zoom})`,
+                            }}
+                        >
+                            {Math.round(item.end - item.start)}
+                        </span>
                     </span>
                 );
             })}

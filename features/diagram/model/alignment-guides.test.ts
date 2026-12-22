@@ -75,4 +75,18 @@ describe("node alignment guides", () => {
 
         expect(alignment?.position.x).toBe(320);
     });
+
+    it("still shows equal gaps when the node also lines up with a node in another row", () => {
+        const left = { id: "a", position: { x: 0, y: 0 }, width: 100, height: 100 };
+        const right = { id: "b", position: { x: 400, y: 0 }, width: 100, height: 100 };
+        // Sits in the column of a node far below, which aligns it on x at the same spot
+        const below = { id: "d", position: { x: 200, y: 600 }, width: 100, height: 100 };
+        const dragged = { id: "c", position: { x: 204, y: 0 }, width: 100, height: 100 };
+
+        const alignment = getNodeAlignment(dragged, [left, right, below, dragged], 10);
+
+        expect(alignment?.position.x).toBe(200);
+        expect(alignment?.vertical.length).toBeGreaterThan(0);
+        expect(alignment?.spacing).toHaveLength(2);
+    });
 });

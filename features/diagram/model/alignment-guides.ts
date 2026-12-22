@@ -209,20 +209,33 @@ export function getNodeAlignment(
         .filter((box): box is NodeBox => box !== null);
     if (!otherBoxes.length) return null;
 
-    const xMatch = findClosestMatch(draggedBox, otherBoxes, "x", threshold);
-    const yMatch = findClosestMatch(draggedBox, otherBoxes, "y", threshold);
-    const aligned = {
-        ...draggedBox,
-        x: draggedBox.x + (xMatch?.delta ?? 0),
-        y: draggedBox.y + (yMatch?.delta ?? 0),
-    };
-    // Equal gaps only snap along an axis that no edge or middle line already holds
-    const xSpacing = xMatch ? null : findSpacing(aligned, otherBoxes, "x", threshold);
-    const withX = { ...aligned, x: aligned.x + (xSpacing?.delta ?? 0) };
-    const ySpacing = yMatch ? null : findSpacing(withX, otherBoxes, "y", threshold);
+    const xAlign = findClosestMatch(draggedBox, otherBoxes, "x", threshold);
+    const yAlign = findClosestMatch(draggedBox, otherBoxes, "y", threshold);
+
+    // An edge or middle line and an equal gap can both pull on one axis. They stay together when
+    // they agree, and the nearer one wins when they do not so the node never jumps between them.
+    function settle(match: AnchorMatch | undefined, spacing: Spacing | null) {
+        if (match && spacing) {
+            if (Math.abs(match.delta - spacing.delta) < 0.5)
+                return { match, spacing, delta: match.delta };
+            return Math.abs(match.delta) <= Math.abs(spacing.delta)
+                ? { match, spacing: null, delta: match.delta }
+                : { match: undefined, spacing, delta: spacing.delta };
+        }
+        return { match, spacing, delta: (match ?? spacing)?.delta ?? 0 };
+    }
+
+    const yAligned = { ...draggedBox, y: draggedBox.y + (yAlign?.delta ?? 0) };
+    const x = settle(xAlign, findSpacing(yAligned, otherBoxes, "x", threshold));
+    const xSettled = { ...draggedBox, x: draggedBox.x + x.delta };
+    const y = settle(yAlign, findSpacing(xSettled, otherBoxes, "y", threshold));
+    const xMatch = x.match;
+    const yMatch = y.match;
+    const xSpacing = x.spacing;
+    const ySpacing = y.spacing;
     if (!xMatch && !yMatch && !xSpacing && !ySpacing) return null;
 
-    const position = { x: withX.x, y: aligned.y + (ySpacing?.delta ?? 0) };
+    const position = { x: draggedBox.x + x.delta, y: draggedBox.y + y.delta };
     const snappedBox = { ...draggedBox, ...position };
     const padding = 16;
 
