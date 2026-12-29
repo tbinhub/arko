@@ -1,13 +1,24 @@
 import {
+    connectionAnimationModes,
+    connectionAnimationSpeeds,
     connectionColorPresets,
     connectionLineStyles,
+    connectionMarkers,
+    multiplicities,
     type ConnectionColorPreset,
     type ConnectionEdgeData,
+    type ConnectionMarker,
 } from "@/features/diagram/edges/connection/connection-edge.types";
+import {
+    erdRelationships,
+    umlRelationships,
+} from "@/features/diagram/edges/connection/relationship-presets";
 import { createConnectionEdgeData } from "@/features/diagram/edges/connection/connection-edge.factory";
 import {
+    CONNECTION_ANIMATION_TEXT_MAX_LENGTH,
     CONNECTION_BEND_POINT_LIMIT,
     CONNECTION_LABEL_MAX_LENGTH,
+    CONNECTION_METADATA_MAX_LENGTH,
     DEFAULT_CONNECTION_EDGE_DATA,
 } from "@/features/diagram/edges/connection/connection-edge.constants";
 import { createComponentNodeData } from "@/features/diagram/nodes/component/component-node.factory";
@@ -22,9 +33,44 @@ import {
 } from "@/features/diagram/nodes/component/component-node-icons";
 import { getRecommendedComponentNodeDimensions } from "@/features/diagram/nodes/component/component-node-sizing";
 import {
+    componentBorderStyles,
+    componentBorderWidths,
     componentColorPresets,
+    componentIconSizes,
+    componentTextSizes,
+    componentTextWeights,
     type ComponentColorPreset,
+    type ComponentNodeAppearance,
 } from "@/features/diagram/nodes/component/component-node.types";
+import {
+    SHAPE_TEXT_MAX_LENGTH,
+    shapeFontSizes,
+    shapeKindDefinitions,
+    shapeTextAlignments,
+    type ShapeKind,
+} from "@/features/diagram/nodes/shape/shape-node.constants";
+import { createShapeNode } from "@/features/diagram/nodes/shape/shape-node.factory";
+import {
+    classKinds,
+    memberVisibilities,
+    parseMemberInput,
+    umlClassSchema,
+    type MemberKind,
+    type UmlClass,
+} from "@/features/diagram/nodes/uml/class-model";
+import {
+    columnHandleId,
+    dbTableSchema,
+    parseColumnInput,
+    parseColumnHandle,
+    type DbTable,
+} from "@/features/diagram/nodes/erd/table-model";
+import { actions, generationModes } from "@/features/diagram/nodes/erd/constraints";
+import {
+    inferForeignKey,
+    keyMarkers,
+    syncRelationships,
+} from "@/features/diagram/nodes/erd/table-relationship";
 import { groupColors, type GroupColor } from "@/features/diagram/nodes/group/group-node.colors";
 import { createGroupNode } from "@/features/diagram/nodes/group/group-node.factory";
 import { getAbsolutePosition } from "@/features/diagram/nodes/group/group-selection";
@@ -65,6 +111,40 @@ export const specEdgeHeads = [
     "triangle",
     "hollow-diamond",
 ] as const;
+
+export const specEdgeAnimationModes = connectionAnimationModes;
+export const specEdgeAnimationSpeeds = connectionAnimationSpeeds;
+export const specEdgeMultiplicities = multiplicities;
+export const specEdgeMarkers = connectionMarkers;
+export const specRelationships = [
+    ...Object.keys(umlRelationships),
+    ...Object.keys(erdRelationships),
+] as readonly string[];
+export const specStyleKeys = [
+    "fill",
+    "border",
+    "borderStyle",
+    "borderWidth",
+    "shadow",
+    "textColor",
+    "textSize",
+    "textWeight",
+    "iconColor",
+    "iconBackground",
+    "iconSize",
+] as const;
+export const specNodeKinds = ["component", "shape", "text", "class", "table"] as const;
+export const specShapes = [
+    "rectangle",
+    "ellipse",
+    "diamond",
+    "hexagon",
+    "database",
+    "queue",
+] as const;
+export const specFontSizes = shapeFontSizes;
+export const specAlignments = shapeTextAlignments;
+const HEX_COLOR = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/;
 
 const nodeLayoutNames = {
     stack: "vertical",
@@ -165,7 +245,46 @@ function routeSpecEdges(
         const routed = autoShaped.has(edge.id) || edge.data?.line.shape === "smooth-step";
         if (!routed || !rects.has(edge.source) || !rects.has(edge.target)) continue;
         if (edge.source === edge.target) continue;
-        requests.push({ id: edge.id, source: edge.source, target: edge.target });
+        // A line drawn to a table column keeps its column and only the side may change
+        if (parseColumnHandle(edge.sourceHandle) || parseColumnHandle(edge.targetHandle)) continue;
+        // Inheritance and realization join the parent through the side that faces the child
+        // so the children of one parent meet it together like a tree
+        const line = edge.data?.line;
+        const parentIsTarget = line?.endMarker === "triangle-open";
+        const parentIsSource = line?.startMarker === "triangle-open";
+        const from = rects.get(edge.source)!;
+        const to = rects.get(edge.target)!;
+        const above = to.bottom <= from.top;
+        const below = to.top >= from.bottom;
+        const apart = parentIsTarget !== parentIsSource && (above || below);
+        const towardParent = parentIsTarget ? above : below;
+        requests.push({
+            id: edge.id,
+            source: edge.source,
+            target: edge.target,
+            ...(apart
+                ? {
+                      fromSides: [
+                          parentIsTarget
+                              ? towardParent
+                                  ? "top"
+                                  : "bottom"
+                              : towardParent
+                                ? "bottom"
+                                : "top",
+                      ],
+                      toSides: [
+                          parentIsTarget
+                              ? towardParent
+                                  ? "bottom"
+                                  : "top"
+                              : towardParent
+                                ? "top"
+                                : "bottom",
+                      ],
+                  }
+                : {}),
+        });
     }
     const routes = routeOrthogonal(rects, requests, axis, walls);
     return edges.map((edge) => {
@@ -191,6 +310,112 @@ function routeSpecEdges(
             },
         } as DiagramEdge;
     });
+}
+
+// Lines between table columns carry a foreign key and crow's foot ends that follow the columns
+function finishColumnEdges(
+    nodes: DiagramNode[],
+    flowEdges: DiagramEdge[],
+    specEdges: {
+        from: string;
+        arrow?: unknown;
+        head?: unknown;
+        startHead?: unknown;
+        endHead?: unknown;
+        relationship?: unknown;
+        onDelete?: (typeof actions)[number];
+        onUpdate?: (typeof actions)[number];
+    }[],
+): DiagramEdge[] {
+    const tables = new Map(
+        nodes.flatMap((node) =>
+            node.type === "component" && node.data.dbTable
+                ? [[node.id, node.data.dbTable] as const]
+                : [],
+        ),
+    );
+    const byId = new Map(nodes.map((node) => [node.id, node]));
+    return flowEdges.map((edge, index) => {
+        const source = tables.get(edge.source);
+        const target = tables.get(edge.target);
+        const spec = specEdges[index];
+        if (!edge.data || !source || !target || !spec) return edge;
+        if (!parseColumnHandle(edge.sourceHandle) || !parseColumnHandle(edge.targetHandle)) {
+            return edge;
+        }
+        const key = inferForeignKey(source, target, edge);
+        if (!key) return edge;
+        // Tables stacked on top of each other join on the same side so the line loops outside
+        const from = byId.get(edge.source);
+        const to = byId.get(edge.target);
+        let sourceHandle = edge.sourceHandle;
+        let targetHandle = edge.targetHandle;
+        if (from && to && edge.source !== edge.target) {
+            const a = getAbsolutePosition(from, byId);
+            const b = getAbsolutePosition(to, byId);
+            const apart = a.x + (from.width ?? 0) <= b.x || b.x + (to.width ?? 0) <= a.x;
+            const column = (handle: string | null | undefined) => parseColumnHandle(handle)!;
+            if (!apart) {
+                sourceHandle = columnHandleId(column(sourceHandle).columnId, "right");
+                targetHandle = columnHandleId(column(targetHandle).columnId, "right");
+            }
+        }
+        const explicit =
+            spec.arrow !== undefined ||
+            spec.head !== undefined ||
+            spec.startHead !== undefined ||
+            spec.endHead !== undefined ||
+            spec.relationship !== undefined;
+        const markers = keyMarkers(key.owner === "source" ? source : target, key);
+        return {
+            ...edge,
+            sourceHandle,
+            targetHandle,
+            data: {
+                ...edge.data,
+                foreignKey: {
+                    ...key,
+                    automatic: !explicit,
+                    ...(spec.onDelete ? { onDelete: spec.onDelete } : {}),
+                    ...(spec.onUpdate ? { onUpdate: spec.onUpdate } : {}),
+                },
+                line: explicit ? edge.data.line : { ...edge.data.line, ...markers },
+            },
+        } as DiagramEdge;
+    });
+}
+
+// A shape or a text note: no icon, the label is its text
+function buildDrawnNode(node: SpecNode, draggable: boolean): DiagramNode {
+    const kind: ShapeKind = node.kind === "text" ? "text" : (node.shape ?? "rectangle");
+    const style = node.style ?? {};
+    const definition = shapeKindDefinitions[kind];
+    const built = createShapeNode(
+        kind,
+        { x: 0, y: 0 },
+        {
+            id: node.id,
+            parentId: node.group,
+            width: node.width,
+            height: node.height,
+            data: {
+                text: node.label || (kind === "text" ? definition.label : ""),
+                ...(node.fontSize ? { fontSize: node.fontSize } : {}),
+                ...(node.align ? { align: node.align } : {}),
+                ...(node.bold ? { bold: true } : {}),
+                ...(node.color ? { preset: node.color } : {}),
+                ...(node.locked ? { locked: true } : {}),
+                ...(style.backgroundColor ? { backgroundColor: style.backgroundColor } : {}),
+                ...(style.backgroundTransparent ? { backgroundTransparent: true } : {}),
+                ...(style.borderColor ? { borderColor: style.borderColor } : {}),
+                ...(style.borderStyle ? { borderStyle: style.borderStyle } : {}),
+                ...(style.borderWidth ? { borderWidth: style.borderWidth } : {}),
+                ...(style.shadow !== undefined ? { shadow: style.shadow } : {}),
+                ...(style.textColor ? { textColor: style.textColor } : {}),
+            },
+        },
+    );
+    return { ...built, draggable } as DiagramNode;
 }
 
 export class ArkoSpecError extends Error {
@@ -316,6 +541,43 @@ class Checker {
         return trimmed;
     }
 
+    hex(where: string, field: string, value: unknown) {
+        if (value === undefined || value === null) return undefined;
+        if (typeof value === "string" && HEX_COLOR.test(value.trim())) return value.trim();
+        this.add(`${where} field "${field}" must be a hex color such as "#2563eb".`);
+        return undefined;
+    }
+
+    // A color that is either a named preset or a hex value
+    presetOrHex<T extends string>(
+        where: string,
+        field: string,
+        value: unknown,
+        allowed: readonly T[],
+        aliases: Record<string, T> = {},
+    ): { preset?: T; hex?: string } {
+        if (typeof value === "string" && value.trim().startsWith("#")) {
+            return { hex: this.hex(where, field, value) };
+        }
+        return { preset: this.choice(where, field, value, allowed, aliases) };
+    }
+
+    marker(where: string, field: string, value: unknown): ConnectionMarker | undefined {
+        if (value === undefined || value === null) return undefined;
+        if (typeof value === "string") {
+            const key = value.trim().toLowerCase();
+            if ((connectionMarkers as readonly string[]).includes(key)) {
+                return key as ConnectionMarker;
+            }
+            const alias = (edgeHeadMarkers as Record<string, ConnectionMarker>)[key];
+            if (alias) return alias;
+        }
+        this.add(
+            `${where} field "${field}" must be one of ${quoted([...connectionMarkers, ...specEdgeHeads])}.`,
+        );
+        return undefined;
+    }
+
     choice<T extends string>(
         where: string,
         field: string,
@@ -335,7 +597,20 @@ class Checker {
     }
 }
 
-type SpecNode = {
+// Look of a node beyond its color preset. Colors are hex values or "transparent" for a fill.
+type SpecStyle = Partial<ComponentNodeAppearance>;
+type SpecBox = { x?: number; y?: number; width?: number; height?: number };
+type SpecNode = SpecBox & {
+    kind: (typeof specNodeKinds)[number];
+    uml?: UmlClass;
+    table?: DbTable;
+    columnIds?: Map<string, string>;
+    shape?: (typeof specShapes)[number];
+    fontSize?: (typeof shapeFontSizes)[number];
+    align?: (typeof shapeTextAlignments)[number];
+    bold?: boolean;
+    locked?: boolean;
+    style?: SpecStyle;
     id: string;
     label: string;
     icon: ComponentIconName;
@@ -348,11 +623,41 @@ type SpecNode = {
     row?: number;
     col?: number;
 };
-type SpecGroup = { id: string; label: string; group?: string; color?: GroupColor };
+type SpecGroup = SpecBox & {
+    id: string;
+    label: string;
+    group?: string;
+    color?: GroupColor;
+    description?: string;
+    transparent?: boolean;
+    locked?: boolean;
+};
+type SpecAnimation = {
+    enabled: boolean;
+    mode?: (typeof connectionAnimationModes)[number];
+    speed?: (typeof connectionAnimationSpeeds)[number];
+    icon?: ComponentIconName;
+    text?: string;
+    color?: string;
+    background?: string;
+};
 type SpecEdge = {
     from: string;
     to: string;
+    fromColumn?: string;
+    toColumn?: string;
+    onDelete?: (typeof actions)[number];
+    onUpdate?: (typeof actions)[number];
     label?: string;
+    labelColor?: string;
+    metadata?: string;
+    lineColor?: string;
+    relationship?: string;
+    startHead?: ConnectionMarker;
+    endHead?: ConnectionMarker;
+    fromMultiplicity?: (typeof multiplicities)[number];
+    toMultiplicity?: (typeof multiplicities)[number];
+    animation?: SpecAnimation;
     color?: ConnectionColorPreset;
     line?: (typeof connectionLineStyles)[number];
     shape?: (typeof specEdgeShapes)[number];
@@ -361,6 +666,321 @@ type SpecEdge = {
     head?: (typeof specEdgeHeads)[number];
     animated?: boolean;
 };
+
+// Reads the look of a node: custom colors, border, shadow, text and icon sizes
+function readStyle(check: Checker, where: string, value: unknown): SpecStyle | undefined {
+    if (value === undefined) return undefined;
+    if (!isRecord(value)) {
+        check.add(`${where} field "style" must be an object.`);
+        return undefined;
+    }
+    const spot = `${where} style`;
+    check.onlyKeys(spot, value, specStyleKeys);
+    const style: SpecStyle = {};
+    const colorOrClear = (field: "fill" | "iconBackground") => {
+        const raw = value[field];
+        if (raw === undefined) return undefined;
+        if (typeof raw === "string" && raw.trim().toLowerCase() === "transparent") {
+            return "transparent" as const;
+        }
+        return check.hex(spot, field, raw);
+    };
+    const fill = colorOrClear("fill");
+    if (fill === "transparent") style.backgroundTransparent = true;
+    else if (fill) style.backgroundColor = fill as `#${string}`;
+    const iconBackground = colorOrClear("iconBackground");
+    if (iconBackground === "transparent") style.iconBackgroundTransparent = true;
+    else if (iconBackground) style.iconBackgroundColor = iconBackground as `#${string}`;
+    const border = check.hex(spot, "border", value.border);
+    if (border) style.borderColor = border as `#${string}`;
+    const textColor = check.hex(spot, "textColor", value.textColor);
+    if (textColor) style.textColor = textColor as `#${string}`;
+    const iconColor = check.hex(spot, "iconColor", value.iconColor);
+    if (iconColor) style.iconColor = iconColor as `#${string}`;
+    const borderStyle = check.choice(spot, "borderStyle", value.borderStyle, componentBorderStyles);
+    if (borderStyle) style.borderStyle = borderStyle;
+    if (value.borderWidth !== undefined) {
+        if ((componentBorderWidths as readonly unknown[]).includes(value.borderWidth)) {
+            style.borderWidth = value.borderWidth as 1 | 2 | 3;
+        } else check.add(`${spot} field "borderWidth" must be 1, 2 or 3.`);
+    }
+    if (value.shadow !== undefined) {
+        if (typeof value.shadow === "boolean") style.shadow = value.shadow;
+        else check.add(`${spot} field "shadow" must be true or false.`);
+    }
+    const textSize = check.choice(spot, "textSize", value.textSize, componentTextSizes);
+    if (textSize) style.textSize = textSize;
+    const textWeight = check.choice(spot, "textWeight", value.textWeight, componentTextWeights);
+    if (textWeight) style.textWeight = textWeight;
+    const iconSize = check.choice(spot, "iconSize", value.iconSize, componentIconSizes);
+    if (iconSize) style.iconSize = iconSize;
+    return style;
+}
+
+// Reads x, y, width and height: where a node sits and how big it is, in pixels
+function readBox(check: Checker, where: string, raw: Record<string, unknown>): SpecBox {
+    const box: SpecBox = {};
+    for (const field of ["x", "y"] as const) {
+        const value = raw[field];
+        if (value === undefined) continue;
+        if (typeof value !== "number" || !Number.isFinite(value) || Math.abs(value) > 100000) {
+            check.add(`${where} field "${field}" must be a number of pixels.`);
+        } else box[field] = Math.round(value);
+    }
+    for (const field of ["width", "height"] as const) {
+        const value = raw[field];
+        if (value === undefined) continue;
+        if (typeof value !== "number" || !Number.isFinite(value) || value < 16 || value > 4000) {
+            check.add(`${where} field "${field}" must be a size in pixels from 16 to 4000.`);
+        } else box[field] = Math.round(value);
+    }
+    if ((box.x === undefined) !== (box.y === undefined)) {
+        check.add(`${where} needs both "x" and "y" or neither.`);
+    }
+    return box;
+}
+
+const foreignActions: Record<string, (typeof actions)[number]> = {
+    cascade: "Cascade",
+    restrict: "Restrict",
+    "set null": "Set null",
+    "set-null": "Set null",
+    "set default": "Set default",
+    "set-default": "Set default",
+    "no action": "No action",
+    "no-action": "No action",
+};
+
+// Reads the members of a class from one line strings or from objects
+function readMembers(
+    check: Checker,
+    where: string,
+    section: "fields" | "methods" | "values",
+    value: unknown,
+) {
+    if (value === undefined) return [];
+    if (!Array.isArray(value) || value.length > 200) {
+        check.add(`${where} field "${section}" must be a list of at most 200 members.`);
+        return [];
+    }
+    const kind: MemberKind =
+        section === "fields" ? "field" : section === "methods" ? "method" : "value";
+    const rows: unknown[] = [];
+    value.forEach((item, index) => {
+        const spot = `${where} ${section}[${index}]`;
+        if (typeof item === "string") {
+            const member = parseMemberInput(item, kind, "+");
+            if (member) rows.push(section === "values" ? member.signature : member);
+            else check.add(`${spot} is empty.`);
+            return;
+        }
+        if (!isRecord(item) || section === "values") {
+            check.add(
+                section === "values"
+                    ? `${spot} must be a text.`
+                    : `${spot} must be a text such as "- count: int" or an object with "signature".`,
+            );
+            return;
+        }
+        check.onlyKeys(spot, item, ["visibility", "signature", "static", "abstract", "modifiers"]);
+        const signature = check.text(spot, "signature", item.signature, {
+            required: true,
+            max: 512,
+        });
+        const visibility = check.choice(
+            spot,
+            "visibility",
+            item.visibility ?? "+",
+            memberVisibilities.map((entry) => entry.symbol),
+            Object.fromEntries(memberVisibilities.map((entry) => [entry.label, entry.symbol])),
+        );
+        for (const flag of ["static", "abstract"] as const) {
+            if (item[flag] !== undefined && typeof item[flag] !== "boolean") {
+                check.add(`${spot} field "${flag}" must be true or false.`);
+            }
+        }
+        if (signature) {
+            rows.push({
+                visibility: visibility ?? "+",
+                signature,
+                ...(item.static === true ? { static: true } : {}),
+                ...(item.abstract === true ? { abstract: true } : {}),
+                ...(Array.isArray(item.modifiers) ? { modifiers: item.modifiers } : {}),
+            });
+        }
+    });
+    return rows;
+}
+
+// Reads the "class" object of a UML class node
+function readClass(check: Checker, where: string, value: unknown): UmlClass | undefined {
+    if (!isRecord(value)) {
+        check.add(`${where} field "class" must be an object.`);
+        return undefined;
+    }
+    const spot = `${where} class`;
+    check.onlyKeys(spot, value, ["type", "stereotype", "generics", "values", "fields", "methods"]);
+    const type = check.choice(spot, "type", value.type, classKinds, {
+        enum: "enumeration",
+        enumeration: "enumeration",
+        "abstract class": "abstract",
+    });
+    const stereotype = check.text(spot, "stereotype", value.stereotype, { max: 40 });
+    let generics: string[] | undefined;
+    if (value.generics !== undefined) {
+        if (
+            Array.isArray(value.generics) &&
+            value.generics.every((item) => typeof item === "string")
+        ) {
+            generics = value.generics as string[];
+        } else check.add(`${spot} field "generics" must be a list of names such as ["T"].`);
+    }
+    const parsed = umlClassSchema.safeParse({
+        kind: type,
+        stereotype,
+        genericParameters: generics,
+        values:
+            type === "enumeration" ? readMembers(check, spot, "values", value.values) : undefined,
+        fields: readMembers(check, spot, "fields", value.fields),
+        methods: readMembers(check, spot, "methods", value.methods),
+    });
+    if (type !== "enumeration" && value.values !== undefined) {
+        check.add(`${spot} has "values" and only an enumeration has values. Set "type": "enum".`);
+    }
+    if (!parsed.success) {
+        check.add(`${spot} is not valid: ${parsed.error.issues[0]?.message ?? "unknown problem"}.`);
+        return undefined;
+    }
+    return parsed.data;
+}
+
+const columnBooleans = ["pk", "fk", "notNull", "unique"] as const;
+
+// Reads the "table" object of a database table node and gives each column an id from its name
+function readTable(check: Checker, where: string, value: unknown) {
+    if (!isRecord(value)) {
+        check.add(`${where} field "table" must be an object.`);
+        return undefined;
+    }
+    const spot = `${where} table`;
+    check.onlyKeys(spot, value, ["columns", "indexes", "checks"]);
+    if (!Array.isArray(value.columns) || value.columns.length === 0 || value.columns.length > 200) {
+        check.add(`${spot} field "columns" must be a list of 1 to 200 columns.`);
+        return undefined;
+    }
+    const ids = new Map<string, string>();
+    const columns: unknown[] = [];
+    value.columns.forEach((item, index) => {
+        const here = `${spot} columns[${index}]`;
+        let column: Record<string, unknown> | undefined;
+        if (typeof item === "string") {
+            const parsed = parseColumnInput(item);
+            if (!parsed) check.add(`${here} is empty. Write it like "email varchar(255) nn uq".`);
+            else column = { ...parsed };
+        } else if (isRecord(item)) {
+            check.onlyKeys(here, item, [
+                "name",
+                "type",
+                ...columnBooleans,
+                "primaryKey",
+                "foreignKey",
+                "default",
+                "note",
+                "generation",
+            ]);
+            const name = check.text(here, "name", item.name, { required: true, max: 64 });
+            for (const flag of columnBooleans) {
+                if (item[flag] !== undefined && typeof item[flag] !== "boolean") {
+                    check.add(`${here} field "${flag}" must be true or false.`);
+                }
+            }
+            const generation = check.choice(here, "generation", item.generation, generationModes);
+            if (name) {
+                column = {
+                    name,
+                    type: check.text(here, "type", item.type, { max: 48 }) ?? "varchar(255)",
+                    ...((item.pk ?? item.primaryKey) === true ? { primaryKey: true } : {}),
+                    ...((item.fk ?? item.foreignKey) === true ? { foreignKey: true } : {}),
+                    ...(item.notNull === true ? { notNull: true } : {}),
+                    ...(item.unique === true ? { unique: true } : {}),
+                    ...(typeof item.default === "string" ? { defaultValue: item.default } : {}),
+                    ...(typeof item.note === "string" ? { note: item.note } : {}),
+                    ...(generation ? { generation } : {}),
+                };
+            }
+        } else {
+            check.add(`${here} must be a text such as "id uuid pk" or an object with "name".`);
+        }
+        if (!column) return;
+        const name = String(column.name);
+        if (ids.has(name)) {
+            check.add(`${here} reuses the column name "${name}".`);
+            return;
+        }
+        const id = `c-${ids.size}`;
+        ids.set(name, id);
+        columns.push({ ...column, id });
+    });
+    // Indexes name their columns and are stored by column id
+    const indexes: unknown[] = [];
+    if (value.indexes !== undefined) {
+        if (!Array.isArray(value.indexes)) check.add(`${spot} field "indexes" must be a list.`);
+        else {
+            value.indexes.forEach((item, index) => {
+                const here = `${spot} indexes[${index}]`;
+                if (!isRecord(item) || !Array.isArray(item.columns)) {
+                    check.add(`${here} must be an object with "columns", a list of column names.`);
+                    return;
+                }
+                check.onlyKeys(here, item, ["name", "columns", "unique"]);
+                const missing = item.columns.filter((name) => !ids.has(String(name)));
+                if (missing.length) {
+                    check.add(
+                        `${here} uses columns the table does not have: ${quoted(missing.map(String))}.`,
+                    );
+                    return;
+                }
+                indexes.push({
+                    id: `i-${index}`,
+                    name: typeof item.name === "string" ? item.name : `idx_${index + 1}`,
+                    kind: item.unique === true ? "Unique index" : "Index",
+                    parts: item.columns.map((name) => ({
+                        column: ids.get(String(name)),
+                        direction: "ASC",
+                    })),
+                });
+            });
+        }
+    }
+    const checks: unknown[] = [];
+    if (value.checks !== undefined) {
+        if (!Array.isArray(value.checks)) check.add(`${spot} field "checks" must be a list.`);
+        else {
+            value.checks.forEach((item, index) => {
+                const here = `${spot} checks[${index}]`;
+                if (!isRecord(item) || typeof item.expression !== "string") {
+                    check.add(`${here} must be an object with "expression".`);
+                    return;
+                }
+                checks.push({
+                    id: `k-${index}`,
+                    name: typeof item.name === "string" ? item.name : `check_${index + 1}`,
+                    expression: item.expression,
+                });
+            });
+        }
+    }
+    const parsed = dbTableSchema.safeParse({
+        columns,
+        ...(indexes.length ? { indexes } : {}),
+        ...(checks.length ? { checks } : {}),
+    });
+    if (!parsed.success) {
+        check.add(`${spot} is not valid: ${parsed.error.issues[0]?.message ?? "unknown problem"}.`);
+        return undefined;
+    }
+    return { table: parsed.data, ids };
+}
 
 function readIds(check: Checker, list: unknown[], kind: string, seen: Map<string, string>) {
     const ids: (string | undefined)[] = [];
@@ -444,14 +1064,45 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
         const id = groupIds[index];
         if (!id || !isRecord(raw)) return;
         const where = `groups[${index}] ("${id}")`;
-        check.onlyKeys(where, raw, ["id", "label", "group", "color"]);
+        check.onlyKeys(where, raw, [
+            "id",
+            "label",
+            "group",
+            "color",
+            "description",
+            "transparent",
+            "locked",
+            "x",
+            "y",
+            "width",
+            "height",
+        ]);
         const label = check.text(where, "label", raw.label, {
             required: true,
             max: MAX_TITLE_LENGTH,
         });
         const color = check.choice(where, "color", raw.color, groupColors, groupColorAliases);
         const parent = check.text(where, "group", raw.group, { max: MAX_ID_LENGTH });
-        if (label) groups.push({ id, label, group: parent, color });
+        const description = check.text(where, "description", raw.description, {
+            max: COMPONENT_DESCRIPTION_MAX_LENGTH,
+        });
+        for (const field of ["transparent", "locked"] as const) {
+            if (raw[field] !== undefined && typeof raw[field] !== "boolean") {
+                check.add(`${where} field "${field}" must be true or false.`);
+            }
+        }
+        if (label) {
+            groups.push({
+                id,
+                label,
+                group: parent,
+                color,
+                description,
+                transparent: raw.transparent === true,
+                locked: raw.locked === true,
+                ...readBox(check, where, raw),
+            });
+        }
     });
 
     const nodes: SpecNode[] = [];
@@ -471,7 +1122,73 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
             "size",
             "row",
             "col",
+            "locked",
+            "style",
+            "x",
+            "y",
+            "width",
+            "height",
+            "kind",
+            "shape",
+            "fontSize",
+            "align",
+            "bold",
+            "class",
+            "table",
         ]);
+        // A "shape" field alone makes a shape, and a note is a node of kind "text"
+        const kind =
+            check.choice(where, "kind", raw.kind, specNodeKinds, {
+                note: "text",
+                label: "text",
+                box: "shape",
+            }) ??
+            (raw.shape !== undefined
+                ? "shape"
+                : raw.class !== undefined
+                  ? "class"
+                  : raw.table !== undefined
+                    ? "table"
+                    : "component");
+        const drawn = kind === "shape" || kind === "text";
+        if (drawn) {
+            for (const field of ["icon", "layout", "frame", "size", "description"]) {
+                if (raw[field] !== undefined) {
+                    check.add(
+                        `${where} is a ${kind} and has no "${field}". Remove it or use a component node.`,
+                    );
+                }
+            }
+        } else {
+            if (kind === "class" || kind === "table") {
+                for (const field of ["layout", "frame", "size"]) {
+                    if (raw[field] !== undefined) {
+                        check.add(
+                            `${where} is a ${kind} and has no "${field}". Its size follows its content.`,
+                        );
+                    }
+                }
+            }
+            for (const field of ["shape", "fontSize", "align", "bold"]) {
+                if (raw[field] !== undefined) {
+                    check.add(
+                        `${where} is a ${kind} and has no "${field}". Use kind "shape" or "text" for it.`,
+                    );
+                }
+            }
+        }
+        const shape = check.choice(where, "shape", raw.shape, specShapes, {
+            circle: "ellipse",
+            oval: "ellipse",
+            box: "rectangle",
+            cylinder: "database",
+            db: "database",
+        });
+        const fontSize = check.choice(where, "fontSize", raw.fontSize, shapeFontSizes);
+        const align = check.choice(where, "align", raw.align, shapeTextAlignments);
+        if (raw.bold !== undefined && typeof raw.bold !== "boolean") {
+            check.add(`${where} field "bold" must be true or false.`);
+        }
         const cell = (field: "row" | "col") => {
             const value = raw[field];
             if (value === undefined) return undefined;
@@ -494,8 +1211,8 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
             check.add(`${where} needs both "row" and "col" or neither.`);
         }
         const label = check.text(where, "label", raw.label, {
-            required: true,
-            max: COMPONENT_TITLE_MAX_LENGTH,
+            required: !drawn,
+            max: drawn ? SHAPE_TEXT_MAX_LENGTH : COMPONENT_TITLE_MAX_LENGTH,
         });
         const description = check.text(where, "description", raw.description, {
             max: COMPONENT_DESCRIPTION_MAX_LENGTH,
@@ -529,8 +1246,9 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
             large: "lg",
         });
 
-        let icon: ComponentIconName = DEFAULT_COMPONENT_ICON;
-        if (raw.icon !== undefined && raw.icon !== null) {
+        let icon: ComponentIconName =
+            kind === "class" ? "braces" : kind === "table" ? "database" : DEFAULT_COMPONENT_ICON;
+        if (!drawn && raw.icon !== undefined && raw.icon !== null) {
             if (typeof raw.icon !== "string" || !raw.icon.trim()) {
                 check.add(`${where} field "icon" must be an icon name.`);
             } else {
@@ -551,10 +1269,62 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
                 }
             }
         }
-        if (label) {
+        if (raw.locked !== undefined && typeof raw.locked !== "boolean") {
+            check.add(`${where} field "locked" must be true or false.`);
+        }
+        const style = readStyle(check, where, raw.style);
+        if (drawn && isRecord(raw.style)) {
+            for (const field of [
+                "iconColor",
+                "iconBackground",
+                "iconSize",
+                "textSize",
+                "textWeight",
+            ]) {
+                if (raw.style[field] !== undefined) {
+                    check.add(
+                        `${where} style has no "${field}" for a ${kind}. Use "fontSize" and "bold" for the text.`,
+                    );
+                }
+            }
+        }
+        const box = readBox(check, where, raw);
+        let uml: UmlClass | undefined;
+        let table: DbTable | undefined;
+        let columnIds: Map<string, string> | undefined;
+        if (kind === "class") {
+            if (raw.class === undefined) {
+                check.add(`${where} is a class and needs a "class" object. Give it at least {} .`);
+            } else uml = readClass(check, where, raw.class);
+        } else if (raw.class !== undefined) {
+            check.add(`${where} has a "class" object. Use kind "class" for a UML class.`);
+        }
+        if (kind === "table") {
+            if (raw.table === undefined) {
+                check.add(`${where} is a table and needs a "table" object with "columns".`);
+            } else {
+                const read = readTable(check, where, raw.table);
+                table = read?.table;
+                columnIds = read?.ids;
+            }
+        } else if (raw.table !== undefined) {
+            check.add(`${where} has a "table" object. Use kind "table" for a database table.`);
+        }
+        if (label || drawn) {
             nodes.push({
+                ...box,
+                kind,
+                shape,
+                fontSize,
+                align,
+                uml,
+                table,
+                columnIds,
+                bold: raw.bold === true,
+                locked: raw.locked === true,
+                style,
                 id,
-                label,
+                label: label ?? "",
                 icon,
                 description,
                 group: parent,
@@ -622,6 +1392,29 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
     }
     const onGrid = placed.length > 0 && placed.length === nodes.length;
 
+    // Pixel places are all or nothing too, and they replace the grid and the automatic layout
+    const boxed = nodes.filter((node) => node.x !== undefined);
+    const boxedGroups = groups.filter((group) => group.x !== undefined);
+    const manual = boxed.length > 0 || boxedGroups.length > 0;
+    if (manual) {
+        if (placed.length > 0) {
+            check.add(`Use either "row" and "col" or "x" and "y" and not both.`);
+        }
+        if (boxed.length < nodes.length) {
+            const missing = nodes.filter((node) => node.x === undefined).map((node) => node.id);
+            check.add(
+                `Some nodes have "x" and "y" and others do not. Give them to every node or to none. Missing on ${quoted(missing.slice(0, 8))}.`,
+            );
+        }
+        for (const group of groups) {
+            if (group.x === undefined || group.width === undefined || group.height === undefined) {
+                check.add(
+                    `The group "${group.id}" needs "x", "y", "width" and "height" because the nodes are placed by pixels.`,
+                );
+            }
+        }
+    }
+
     const nodeById = new Map(nodes.map((node) => [node.id, node]));
     const edges: SpecEdge[] = [];
     rawEdges.forEach((raw, index) => {
@@ -640,13 +1433,25 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
             "from",
             "to",
             "label",
+            "labelColor",
+            "metadata",
             "color",
             "line",
             "shape",
             "arrow",
             "width",
             "head",
+            "startHead",
+            "endHead",
+            "relationship",
+            "fromMultiplicity",
+            "toMultiplicity",
             "animated",
+            "animation",
+            "fromColumn",
+            "toColumn",
+            "onDelete",
+            "onUpdate",
         ]);
         const ends = (["from", "to"] as const).map((field) => {
             const id = check.text(where, field, source[field], {
@@ -654,7 +1459,15 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
                 max: MAX_ID_LENGTH,
             });
             if (!id) return undefined;
-            if (nodeById.has(id)) return id;
+            if (nodeById.has(id)) {
+                if (nodeById.get(id)!.kind === "text") {
+                    check.add(
+                        `${where} field "${field}" points at the text "${id}". A text has no connection points, so use a shape or a component.`,
+                    );
+                    return undefined;
+                }
+                return id;
+            }
             if (groupById.has(id)) {
                 check.add(
                     `${where} field "${field}" points at the group "${id}". Lines connect nodes and not groups.`,
@@ -670,13 +1483,109 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
         const label = check.text(where, "label", source.label, {
             max: CONNECTION_LABEL_MAX_LENGTH,
         });
-        const color = check.choice(
+        const columnRefs = (["fromColumn", "toColumn"] as const).map((field, at) => {
+            const name = check.text(where, field, source[field], { max: 64 });
+            if (!name || !ends[at]) return undefined;
+            const owner = nodeById.get(ends[at]!)!;
+            if (owner.kind !== "table" || !owner.columnIds) {
+                check.add(`${where} field "${field}" needs "${ends[at]}" to be a table.`);
+                return undefined;
+            }
+            if (!owner.columnIds.has(name)) {
+                const hint = closest(name, [...owner.columnIds.keys()]);
+                check.add(
+                    `${where} field "${field}" uses the column "${name}" that "${ends[at]}" does not have.${hint ? ` Did you mean "${hint}"?` : ""}`,
+                );
+                return undefined;
+            }
+            return name;
+        });
+        const onDelete = check.choice(where, "onDelete", source.onDelete, actions, foreignActions);
+        const onUpdate = check.choice(where, "onUpdate", source.onUpdate, actions, foreignActions);
+        const lineColor = check.presetOrHex(
             where,
             "color",
             source.color,
             connectionColorPresets,
             nodeColorAliases as Record<string, ConnectionColorPreset>,
         );
+        const color = lineColor.preset;
+        const labelColor = check.hex(where, "labelColor", source.labelColor);
+        const metadata = check.text(where, "metadata", source.metadata, {
+            max: CONNECTION_METADATA_MAX_LENGTH,
+        });
+        const startHead = check.marker(where, "startHead", source.startHead);
+        const endHead = check.marker(where, "endHead", source.endHead);
+        const fromMultiplicity = check.choice(
+            where,
+            "fromMultiplicity",
+            source.fromMultiplicity,
+            multiplicities,
+        );
+        const toMultiplicity = check.choice(
+            where,
+            "toMultiplicity",
+            source.toMultiplicity,
+            multiplicities,
+        );
+        const relationship = check.choice(
+            where,
+            "relationship",
+            source.relationship,
+            specRelationships as readonly string[],
+            { "one to many": "one-to-many", "many to one": "many-to-one" },
+        );
+        let animation: SpecAnimation | undefined;
+        if (source.animation !== undefined) {
+            if (!isRecord(source.animation)) {
+                check.add(`${where} field "animation" must be an object.`);
+            } else {
+                const spot = `${where} animation`;
+                check.onlyKeys(spot, source.animation, [
+                    "enabled",
+                    "mode",
+                    "speed",
+                    "icon",
+                    "text",
+                    "color",
+                    "background",
+                ]);
+                const enabled = source.animation.enabled;
+                if (enabled !== undefined && typeof enabled !== "boolean") {
+                    check.add(`${spot} field "enabled" must be true or false.`);
+                }
+                let icon: ComponentIconName | undefined;
+                if (source.animation.icon !== undefined) {
+                    const found = resolveIconName(String(source.animation.icon));
+                    if (found.ok) icon = found.name;
+                    else
+                        check.add(
+                            `${spot} icon "${String(source.animation.icon)}" does not exist.`,
+                        );
+                }
+                animation = {
+                    enabled: enabled !== false,
+                    mode: check.choice(
+                        spot,
+                        "mode",
+                        source.animation.mode,
+                        connectionAnimationModes,
+                    ),
+                    speed: check.choice(
+                        spot,
+                        "speed",
+                        source.animation.speed,
+                        connectionAnimationSpeeds,
+                    ),
+                    icon,
+                    text: check.text(spot, "text", source.animation.text, {
+                        max: CONNECTION_ANIMATION_TEXT_MAX_LENGTH,
+                    }),
+                    color: check.hex(spot, "color", source.animation.color),
+                    background: check.hex(spot, "background", source.animation.background),
+                };
+            }
+        }
         const line = check.choice(where, "line", source.line, connectionLineStyles);
         const shape = check.choice(where, "shape", source.shape, specEdgeShapes, {
             "smooth-step": "step",
@@ -705,7 +1614,20 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
             edges.push({
                 from: ends[0],
                 to: ends[1],
+                fromColumn: columnRefs[0],
+                toColumn: columnRefs[1],
+                onDelete,
+                onUpdate,
                 label,
+                labelColor,
+                metadata,
+                lineColor: lineColor.hex,
+                relationship,
+                startHead,
+                endHead,
+                fromMultiplicity,
+                toMultiplicity,
+                animation,
                 color,
                 line,
                 shape,
@@ -725,21 +1647,58 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
         for (let parent = group.group; parent; parent = groupById.get(parent)?.group) depth += 1;
         return depth;
     };
+    // Locking a group also locks what is inside it so nothing in it can be dragged
+    const insideLockedGroup = (parent: string | undefined) => {
+        for (let at = parent; at; at = groupById.get(at)?.group) {
+            if (groupById.get(at)?.locked) return true;
+        }
+        return false;
+    };
     const flowNodes: DiagramNode[] = [
         ...[...groups]
             .sort((a, b) => depthOf(a) - depthOf(b))
             .map((group) =>
                 createGroupNode({
                     id: group.id,
-                    position: { x: 0, y: 0 },
-                    width: 240,
-                    height: 160,
+                    position: { x: group.x ?? 0, y: group.y ?? 0 },
+                    width: group.width ?? 240,
+                    height: group.height ?? 160,
+                    fixedSize: group.width !== undefined,
                     parentId: group.group,
                     title: group.label,
                     color: group.color,
+                    description: group.description,
+                    transparent: group.transparent,
+                    locked: group.locked,
                 }),
             ),
         ...nodes.map((node) => {
+            if (node.kind === "shape" || node.kind === "text") {
+                return buildDrawnNode(node, !node.locked && !insideLockedGroup(node.group));
+            }
+            if (node.uml || node.table) {
+                const data = createComponentNodeData({
+                    title: node.label,
+                    description: node.description,
+                    icon: node.icon,
+                    layout: "vertical",
+                    appearance: {
+                        ...(node.color ? { preset: node.color } : {}),
+                        ...node.style,
+                    },
+                    locked: node.locked,
+                    ...(node.uml ? { umlClass: node.uml } : { dbTable: node.table }),
+                });
+                return {
+                    id: node.id,
+                    type: "component" as const,
+                    position: { x: 0, y: 0 },
+                    ...getRecommendedComponentNodeDimensions(data),
+                    ...(node.group ? { parentId: node.group } : {}),
+                    draggable: !node.locked && !insideLockedGroup(node.group),
+                    data,
+                };
+            }
             const look = node.layout ?? "stack";
             const frame = node.frame ?? "card";
             const size = node.size ?? "md";
@@ -757,7 +1716,9 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
                     ...(frame === "outline" ? { backgroundTransparent: true } : {}),
                     ...(frame === "dashed" ? { borderStyle: "dashed" as const } : {}),
                     ...(size === "md" ? {} : { iconSize: size, textSize: size }),
+                    ...node.style,
                 },
+                locked: node.locked,
             });
             const sized = sizeFor(
                 look,
@@ -774,7 +1735,7 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
                     ? { width: Math.max(sized.width, 136), height: Math.max(sized.width, 136) }
                     : sized),
                 ...(node.group ? { parentId: node.group } : {}),
-                draggable: true,
+                draggable: !node.locked && !insideLockedGroup(node.group),
                 data,
             };
         }),
@@ -783,32 +1744,72 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
     const flowEdges: DiagramEdge[] = edges.map((edge, index) => {
         const arrow = edge.arrow ?? "forward";
         const marker = edgeHeadMarkers[edge.head ?? "closed"];
+        // A named relationship sets both ends and the line style, and explicit heads win over it
+        const named =
+            edge.relationship && edge.relationship in umlRelationships
+                ? umlRelationships[edge.relationship as keyof typeof umlRelationships].line
+                : edge.relationship && edge.relationship in erdRelationships
+                  ? erdRelationships[edge.relationship as keyof typeof erdRelationships].line
+                  : undefined;
         const data: Partial<ConnectionEdgeData> = {
             label: edge.label ?? "",
+            metadata: edge.metadata ?? "",
             preset: edge.color ?? "default",
+            ...(edge.labelColor ? { labelColor: edge.labelColor as `#${string}` } : {}),
             line: {
                 ...DEFAULT_CONNECTION_EDGE_DATA.line,
                 shape: toLineShape(edge.shape),
-                style: edge.line ?? "solid",
+                style: named && !edge.line ? named.style : (edge.line ?? "solid"),
                 ...(edge.width ? { width: edge.width } : {}),
-                startMarker: arrow === "both" || arrow === "back" ? marker : "none",
-                endMarker: arrow === "both" || arrow === "forward" ? marker : "none",
+                ...(edge.lineColor ? { color: edge.lineColor as `#${string}` } : {}),
+                startMarker:
+                    edge.startHead ??
+                    (named && edge.arrow === undefined
+                        ? named.startMarker
+                        : arrow === "both" || arrow === "back"
+                          ? marker
+                          : "none"),
+                endMarker:
+                    edge.endHead ??
+                    (named && edge.arrow === undefined
+                        ? named.endMarker
+                        : arrow === "both" || arrow === "forward"
+                          ? marker
+                          : "none"),
+                ...(edge.fromMultiplicity ? { startMultiplicity: edge.fromMultiplicity } : {}),
+                ...(edge.toMultiplicity ? { endMultiplicity: edge.toMultiplicity } : {}),
             },
             animation: {
                 ...DEFAULT_CONNECTION_EDGE_DATA.animation,
-                enabled: edge.animated === true,
-                mode: "dash",
+                enabled: edge.animation ? edge.animation.enabled : edge.animated === true,
+                mode: edge.animation?.mode ?? "dash",
+                ...(edge.animation?.speed ? { speed: edge.animation.speed } : {}),
+                ...(edge.animation?.icon ? { icon: edge.animation.icon } : {}),
+                ...(edge.animation?.text ? { text: edge.animation.text } : {}),
+                ...(edge.animation?.color ? { color: edge.animation.color as `#${string}` } : {}),
+                ...(edge.animation?.background
+                    ? { backgroundColor: edge.animation.background as `#${string}` }
+                    : {}),
             },
         };
+        const columnOf = (id: string, column: string | undefined, side: "left" | "right") => {
+            const ids = nodeById.get(id)?.columnIds;
+            return column && ids?.has(column) ? columnHandleId(ids.get(column)!, side) : undefined;
+        };
+        const sourceHandle = columnOf(edge.from, edge.fromColumn, "right");
+        const targetHandle = columnOf(edge.to, edge.toColumn, "left");
         return {
             id: `edge-${index + 1}`,
             type: "connection" as const,
             source: edge.from,
             target: edge.to,
+            ...(sourceHandle ? { sourceHandle } : {}),
+            ...(targetHandle ? { targetHandle } : {}),
             data: createConnectionEdgeData(data),
         };
     });
 
+    const flowIndex = new Map([...groups, ...nodes].map((item) => [item.id, item]));
     let laidOut: { nodes: DiagramNode[]; edges: DiagramEdge[] };
     // On a grid the main direction is the one more lines follow in a straight row or column
     // When no line stays in its row and some change row the diagram reads downward like a tree
@@ -831,7 +1832,27 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
         const downward = alongRows === 0 && acrossRows > 0;
         axis = alongCols > alongRows * 2 || downward ? "vertical" : "horizontal";
     }
-    if (onGrid) {
+    if (manual) {
+        const placedNodes = flowNodes.map((node) => {
+            const box = flowIndex.get(node.id);
+            return box
+                ? {
+                      ...node,
+                      position: { x: box.x ?? 0, y: box.y ?? 0 },
+                      width: box.width ?? node.width,
+                      height: box.height ?? node.height,
+                  }
+                : node;
+        }) as DiagramNode[];
+        laidOut = {
+            nodes: placedNodes,
+            edges: attachEdgeSides(
+                placedNodes,
+                flowEdges,
+                direction === "vertical" ? "vertical" : "horizontal",
+            ),
+        };
+    } else if (onGrid) {
         const cells = new Map(nodes.map((node) => [node.id, { row: node.row!, col: node.col! }]));
         const problems = checkGridCells(flowNodes, cells);
         if (problems.length) throw new ArkoSpecError(problems);
@@ -857,11 +1878,11 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
             edge.shape === undefined || edge.shape === "auto" ? [`edge-${index + 1}`] : [],
         ),
     );
-    const shapedEdges = routeSpecEdges(laidOut.nodes, laidOut.edges, autoShaped, axis);
+    const routedEdges = routeSpecEdges(laidOut.nodes, laidOut.edges, autoShaped, axis);
+    const shapedEdges = finishColumnEdges(laidOut.nodes, routedEdges, edges);
     return {
         title: title ?? "Imported diagram",
         viewport: { x: 0, y: 0, zoom: 1 },
-        nodes: laidOut.nodes,
-        edges: shapedEdges,
+        ...syncRelationships({ nodes: laidOut.nodes, edges: shapedEdges }),
     };
 }
