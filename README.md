@@ -127,13 +127,31 @@ Use **Export** in the top bar to get a `png`, `svg` or `pdf`. Choose **Arko file
 
 Arko can read a short `.arko` file that an agent writes for you. The agent only says what the parts are and how they connect. Arko places every node, sizes every group and routes every line, so the result is tidy without any coordinates.
 
-1. Click the robot button in the top bar to copy the guide, then give it to your agent. It lists every icon Arko knows.
+1. Give your agent the skill or the mcp server below. Both carry the guide and the list of every icon Arko knows.
 2. Ask in plain words, for example "draw a three tier web app on aws with a database and a cache", or share an image of a diagram.
 3. Save the file the agent gives you and use **Import**.
 
 If the file has a mistake, Arko lists every problem with a hint, such as the closest icon name. Send the message back to the agent and it can fix the file.
 
 The same guide lives in the repository as a skill, in `skills/arko`, and is available from the app at `/agent.md`.
+
+#### Add the skill
+
+Copy the skill into the skills folder of your agent. This one is for claude code.
+
+```bash
+cp -r skills/arko ~/.claude/skills/arko
+```
+
+#### Add the mcp server
+
+Arko serves an mcp server at `/api/mcp`. Add it to claude code with this command, and give other agents such as cursor the same address in their mcp settings.
+
+```bash
+claude mcp add --transport http arko https://arko.tbin.com/api/mcp
+```
+
+The agent reads the guide, finds icons with `arko_icons`, fixes its file with `arko_check` and finishes with `arko_create`. It then hands you a link that opens the diagram in Arko, so there is no file to import. To change a diagram later it reads it back with `arko_read`, edits it and creates it again. More details are in [docs/mcp.md](docs/mcp.md).
 
 ### Shortcuts
 
@@ -197,7 +215,7 @@ Arko is now running at <http://localhost:3000>. Stop it with `docker compose dow
 To use another address or port, copy `.env.example` to `.env` and edit it before you start.
 
 ```
-APP_URL=https://arko.example.com
+APP_URL=https://arko.tbin.com
 ARKO_PORT=3000
 ```
 

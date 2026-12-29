@@ -284,3 +284,32 @@ export function getDiagram(diagramId: string) {
 export function getProjectDiagrams(projectId: string) {
     return arkoDatabase.diagrams.where("projectId").equals(projectId).sortBy("updatedAt");
 }
+
+/** Creates a project named after the diagram and puts the diagram in it, for diagrams that arrive from a link. */
+export async function createProjectFromContent(content: ArkoFileContent) {
+    const projectId = crypto.randomUUID();
+    const diagramId = crypto.randomUUID();
+    const timestamp = now();
+    const project: Project = {
+        schemaVersion: projectSchemaVersion,
+        id: projectId,
+        name: content.title,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        lastOpenedDiagramId: diagramId,
+    };
+    const document = normalizeDiagramDocument({
+        ...createDiagramDocument(diagramId),
+        ...content,
+        id: diagramId,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+    });
+
+    await arkoDatabase.transaction("rw", arkoDatabase.projects, arkoDatabase.diagrams, async () => {
+        await arkoDatabase.projects.add(project);
+        await arkoDatabase.diagrams.add(diagramRecord(projectId, document));
+    });
+
+    return { project, document };
+}
