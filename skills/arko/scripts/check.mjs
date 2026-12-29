@@ -195,7 +195,19 @@ const checkParent = (where, parent) => {
 
 groups.forEach((group, index) => {
     const where = `groups[${index}] ("${group.id}")`;
-    checkKeys(where, group, ["id", "label", "group", "color"]);
+    checkKeys(where, group, [
+        "id",
+        "label",
+        "group",
+        "color",
+        "description",
+        "transparent",
+        "locked",
+        "x",
+        "y",
+        "width",
+        "height",
+    ]);
     checkLabel(where, group, 80);
     if (
         group.color !== undefined &&
@@ -225,7 +237,23 @@ nodes.forEach((node, index) => {
         "size",
         "row",
         "col",
+        "locked",
+        "style",
+        "x",
+        "y",
+        "width",
+        "height",
+        "kind",
+        "shape",
+        "fontSize",
+        "align",
+        "bold",
+        "class",
+        "table",
     ]);
+    const drawn =
+        ["shape", "text", "note", "label", "box"].includes(String(node.kind)) ||
+        node.shape !== undefined;
     const oneOf = (field, allowed) => {
         if (node[field] !== undefined && !allowed.includes(String(node[field]).toLowerCase()))
             error(`${where} "${field}" must be one of ${allowed.join(", ")}.`);
@@ -255,7 +283,7 @@ nodes.forEach((node, index) => {
         "round",
     ]);
     oneOf("size", ["sm", "md", "lg", "small", "medium", "large"]);
-    checkLabel(where, node, 80);
+    if (!drawn) checkLabel(where, node, 80);
     if (typeof node.description === "string" && node.description.length > 240)
         error(`${where} description is longer than 240 characters.`);
     if (
@@ -267,7 +295,7 @@ nodes.forEach((node, index) => {
         );
     }
     checkParent(where, node.group);
-    if (node.icon !== undefined && !icons.has(node.icon)) {
+    if (!drawn && node.icon !== undefined && !icons.has(node.icon)) {
         const near = suggestIcons(String(node.icon));
         error(
             `${where} icon "${node.icon}" is not in the icon list.${near.length ? ` Close names are ${near.map((name) => `"${name}"`).join(", ")}.` : " Search references/icons.md for a fitting name or use a generic icon."}`,
@@ -299,7 +327,7 @@ if (placedCount > 0 && !onGrid) {
             .join(", ")}.`,
     );
 }
-if (placedCount === 0 && nodes.length > 4)
+if (placedCount === 0 && nodes.length > 4 && !nodes.some((node) => node.x !== undefined))
     warn(`no node has "row" and "col". Place every node on the grid for a clean layout.`);
 
 const edgeColorSet = new Set([...nodeColors, ...nodeColorAliases]);
@@ -318,6 +346,18 @@ edges.forEach((edge, index) => {
         "animated",
         "source",
         "target",
+        "labelColor",
+        "metadata",
+        "startHead",
+        "endHead",
+        "relationship",
+        "fromMultiplicity",
+        "toMultiplicity",
+        "animation",
+        "fromColumn",
+        "toColumn",
+        "onDelete",
+        "onUpdate",
     ]);
     if (edge.width !== undefined && ![1, 2, 3].includes(edge.width))
         error(`${where} "width" must be 1, 2 or 3.`);
@@ -346,7 +386,11 @@ edges.forEach((edge, index) => {
         else if (!nodeIds.has(id))
             error(`${where} "${field}" uses the node "${id}" that does not exist.`);
     }
-    if (edge.color !== undefined && !edgeColorSet.has(String(edge.color).toLowerCase()))
+    if (
+        edge.color !== undefined &&
+        !edgeColorSet.has(String(edge.color).toLowerCase()) &&
+        !/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(String(edge.color))
+    )
         error(`${where} color "${edge.color}" is not a line color.`);
     if (edge.line !== undefined && !["solid", "dashed", "dotted"].includes(edge.line))
         error(`${where} "line" must be solid, dashed or dotted.`);

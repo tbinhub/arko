@@ -432,6 +432,26 @@ More roles for products that have no icon of their own
 - Color says what a node is. Follow the role table in Looks and keep it the same across the diagram. A diagram of five parts or fewer can stay uncolored.
 - Choose the look of nodes and lines on purpose. Follow Looks and do not leave every node as the same card.
 
+## Advanced features
+
+Everything below is optional. Use it when the request asks for it.
+
+**Node look.** `style` on a node takes `fill` (hex or `transparent`), `border`, `borderStyle` (solid, dashed, dotted, none), `borderWidth` (1 to 3), `shadow`, `textColor`, `textSize`, `textWeight`, `iconColor`, `iconBackground` and `iconSize`. `locked: true` stops dragging and editing. Groups take `description`, `transparent` and `locked`.
+
+**Shapes and notes.** A node with `"kind": "shape"` and a `shape` of rectangle, ellipse, diamond, hexagon, database or queue is a plain drawn figure, and `label` is its text. A node with `"kind": "text"` is a free note with no border. Both take `fontSize` (sm, md, lg, xl), `align` (left, center, right), `bold` and `style`. A note has no connection points, so lines go to shapes and components only.
+
+**Pixel placement.** Give every node `x` and `y`, and optionally `width` and `height`, to place things by hand instead of on the grid. Groups then need `x`, `y`, `width` and `height` too. Never mix this with `row` and `col`.
+
+**Line options.** `color` may be a hex value. `labelColor`, `metadata` (a small second line of text), `startHead` and `endHead` (none, arrow, arrow-closed, circle, diamond, triangle-open, diamond-open, crow-one, crow-zero-one, crow-many, crow-zero-many), `fromMultiplicity` and `toMultiplicity` (1, 0..1, *, 0..*, 1..*). `relationship` sets both ends and the line at once: association, inheritance, realization, dependency, aggregation, composition, one-to-one, one-to-many, many-to-one, many-to-many.
+
+**Moving lines.** `animation` is an object with `enabled`, `mode` (dash, icon or text), `speed` (slow, normal, fast), `icon`, `text`, `color` and `background`. `animated: true` is the short form for moving dashes. Use it for the one flow the viewer should follow.
+
+**UML classes.** A node with `"kind": "class"` and a `class` object. `class.type` is class, abstract, interface or enum. `fields` and `methods` are lists of one line strings such as `"- id: string"` and `"+ static create(): Account"`, or objects with `visibility`, `signature`, `static` and `abstract`. An enum has `values`. `generics` lists type parameters. Join classes with `relationship`.
+
+**Database tables.** A node with `"kind": "table"` and a `table` object. `columns` are one line strings such as `"email varchar(255) nn uq"` (flags pk, fk, nn, uq) or objects with `name`, `type`, `pk`, `fk`, `notNull`, `unique`, `default`, `note` and `generation`. `indexes` are `{ "columns": [...], "unique": true }`. Link two tables column to column with `fromColumn` and `toColumn` on the edge, and Arko draws the crow's foot ends and the foreign key. `onDelete` and `onUpdate` are cascade, restrict, set null, set default or no action.
+
+**Balanced diagrams with tables and classes.** Always place these on the grid with `row` and `col` because automatic layout packs them tightly. Put tables that join each other side by side on one row, in the order the keys point. Put a parent class on a row above its children and centre it over them, for example the parent at `col` 1.5 over children at 0, 1.5 and 3. Children of one parent then join its bottom edge like a tree. Keep the same number of nodes on each side of the centre so the picture looks even.
+
 ## Self check
 
 Run the checker that sits next to this file whenever you can run Node.
@@ -612,5 +632,3 @@ This is a real time data pipeline. Airflow, Kafka, Spark and Cassandra form the 
 ## When something goes wrong
 
 Arko reports each problem with its place, for example `nodes[2] ("db") icon "postgress" does not exist. Did you mean "data:postgresql"?` or `group "data" covers node "api" which is not in it`. Fix all of them and write the whole file again.
-
-Not supported yet: class and table nodes, free text and shapes. Draw those parts with normal nodes.
