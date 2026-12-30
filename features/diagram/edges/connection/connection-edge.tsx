@@ -13,6 +13,7 @@ import {
 } from "@xyflow/react";
 import {
     createElement,
+    memo,
     type CSSProperties,
     useEffect,
     useRef,
@@ -207,7 +208,54 @@ function EdgeMarkerDefinition({
     );
 }
 
-export function ConnectionEdgeComponent({
+// Only the handles of a chosen line keep their size on screen
+// They follow the zoom on their own so the other lines stay still while the canvas moves
+function SegmentHandles({
+    segments,
+    color,
+    onMoveStart,
+    onNudge,
+}: {
+    segments: readonly SmoothStepSegment[];
+    color: string;
+    onMoveStart: (event: ReactPointerEvent<SVGGElement>, segmentIndex: number) => void;
+    onNudge: (event: ReactKeyboardEvent<SVGGElement>, segment: SmoothStepSegment) => void;
+}) {
+    const { zoom } = useViewport();
+
+    return segments.map((segment, index) => (
+        <g
+            key={`${segment.index}-${segment.orientation}`}
+            transform={`translate(${segment.center.x} ${segment.center.y})`}
+            role="slider"
+            tabIndex={0}
+            aria-label={`Move connection segment ${index + 1}`}
+            aria-orientation={segment.orientation === "horizontal" ? "vertical" : "horizontal"}
+            aria-valuenow={
+                segment.orientation === "horizontal" ? segment.center.y : segment.center.x
+            }
+            className={`nodrag nopan outline-none ${
+                segment.orientation === "horizontal" ? "cursor-ns-resize" : "cursor-ew-resize"
+            }`}
+            pointerEvents="all"
+            data-edge-segment-handle={segment.index}
+            onPointerDown={(event) => onMoveStart(event, segment.index)}
+            onKeyDown={(event) => onNudge(event, segment)}
+        >
+            <circle
+                r={7 / zoom}
+                fill="var(--background)"
+                stroke={color}
+                strokeWidth={2 / zoom}
+                className="transition-colors hover:fill-muted"
+                pointerEvents="all"
+            />
+            <circle r={2.5 / zoom} fill={color} pointerEvents="none" />
+        </g>
+    ));
+}
+
+export const ConnectionEdgeComponent = memo(function ConnectionEdgeComponent({
     source,
     target,
     id,
@@ -228,7 +276,6 @@ export function ConnectionEdgeComponent({
     );
     const selectConnection = useDiagramStore((state) => state.selectConnectionEdge);
     const { getInternalNode, screenToFlowPosition } = useReactFlow();
-    const { zoom } = useViewport();
     const [editingLabel, setEditingLabel] = useState(false);
     const [draftBendPoints, setDraftBendPoints] = useState(data.line.bendPoints);
     const draftBendPointsRef = useRef(data.line.bendPoints);
@@ -639,44 +686,14 @@ export function ConnectionEdgeComponent({
                     />
                 </EdgeLabelRenderer>
             ) : null}
-            {selected && !self && data.line.shape === "smooth-step"
-                ? smoothStepRoute.segments.map((segment, index) => (
-                      <g
-                          key={`${segment.index}-${segment.orientation}`}
-                          transform={`translate(${segment.center.x} ${segment.center.y})`}
-                          role="slider"
-                          tabIndex={0}
-                          aria-label={`Move connection segment ${index + 1}`}
-                          aria-orientation={
-                              segment.orientation === "horizontal" ? "vertical" : "horizontal"
-                          }
-                          aria-valuenow={
-                              segment.orientation === "horizontal"
-                                  ? segment.center.y
-                                  : segment.center.x
-                          }
-                          className={`nodrag nopan outline-none ${
-                              segment.orientation === "horizontal"
-                                  ? "cursor-ns-resize"
-                                  : "cursor-ew-resize"
-                          }`}
-                          pointerEvents="all"
-                          data-edge-segment-handle={segment.index}
-                          onPointerDown={(event) => startMovingSegment(event, segment.index)}
-                          onKeyDown={(event) => nudgeSegment(event, segment)}
-                      >
-                          <circle
-                              r={7 / zoom}
-                              fill="var(--background)"
-                              stroke={lineColor}
-                              strokeWidth={2 / zoom}
-                              className="transition-colors hover:fill-muted"
-                              pointerEvents="all"
-                          />
-                          <circle r={2.5 / zoom} fill={lineColor} pointerEvents="none" />
-                      </g>
-                  ))
-                : null}
+            {selected && !self && data.line.shape === "smooth-step" ? (
+                <SegmentHandles
+                    segments={smoothStepRoute.segments}
+                    color={lineColor}
+                    onMoveStart={startMovingSegment}
+                    onNudge={nudgeSegment}
+                />
+            ) : null}
         </>
     );
-}
+});
