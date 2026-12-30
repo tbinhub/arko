@@ -241,11 +241,18 @@ type DiagramEditorState = {
 
 export type DiagramStore = ReturnType<typeof createDiagramStore>;
 
-function cloneGraph(document: Pick<DiagramDocument, "nodes" | "edges">): GraphSnapshot {
-    return {
-        nodes: structuredClone(document.nodes),
-        edges: structuredClone(document.edges),
-    };
+// Every change makes new objects and never edits old ones
+// A history step can therefore point at the same nodes instead of copying the whole diagram
+function snapshotGraph({ nodes, edges }: GraphSnapshot): GraphSnapshot {
+    return { nodes, edges };
+}
+
+// An item that already has the wanted state stays the same object so it is not drawn again
+function withSelected<Item extends DiagramNode | DiagramDocument["edges"][number]>(
+    item: Item,
+    selected: boolean,
+): Item {
+    return Boolean(item.selected) === selected ? item : { ...item, selected };
 }
 
 function keyForConnection(
@@ -485,11 +492,10 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             set((state) => ({
                 document: {
                     ...state.document,
-                    nodes: state.document.nodes.map((node) => ({ ...node, selected: false })),
-                    edges: state.document.edges.map((edge) => ({
-                        ...edge,
-                        selected: edge.id === edgeId,
-                    })),
+                    nodes: state.document.nodes.map((node) => withSelected(node, false)),
+                    edges: state.document.edges.map((edge) =>
+                        withSelected(edge, edge.id === edgeId),
+                    ),
                 },
                 selectedNodeIds: [],
                 selectedEdgeIds: [edgeId],
@@ -611,10 +617,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             get().beginTransaction();
             set((state) => ({
                 document: withGraph(state.document, {
-                    nodes: [
-                        ...state.document.nodes.map((item) => ({ ...item, selected: false })),
-                        node,
-                    ],
+                    nodes: [...state.document.nodes.map((item) => withSelected(item, false)), node],
                     edges: state.document.edges,
                 }),
                 selectedNodeIds: [node.id],
@@ -631,7 +634,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             set((state) => ({
                 document: withGraph(state.document, {
                     nodes: [
-                        ...state.document.nodes.map((item) => ({ ...item, selected: false })),
+                        ...state.document.nodes.map((item) => withSelected(item, false)),
                         { ...node, selected: true },
                     ],
                     edges: state.document.edges,
@@ -652,7 +655,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             set((state) => ({
                 document: withGraph(state.document, {
                     nodes: [
-                        ...state.document.nodes.map((item) => ({ ...item, selected: false })),
+                        ...state.document.nodes.map((item) => withSelected(item, false)),
                         { ...node, selected: true },
                     ],
                     edges: state.document.edges,
@@ -677,10 +680,10 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             set((state) => ({
                 document: withGraph(state.document, {
                     nodes: [
-                        ...state.document.nodes.map((item) => ({ ...item, selected: false })),
+                        ...state.document.nodes.map((item) => withSelected(item, false)),
                         { ...node, selected: true },
                     ],
-                    edges: state.document.edges.map((edge) => ({ ...edge, selected: false })),
+                    edges: state.document.edges.map((edge) => withSelected(edge, false)),
                 }),
                 selectedNodeIds: [node.id],
                 selectedEdgeIds: [],
@@ -1146,7 +1149,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             set((state) => ({
                 document: withGraph(state.document, {
                     nodes: [
-                        ...state.document.nodes.map((node) => ({ ...node, selected: false })),
+                        ...state.document.nodes.map((node) => withSelected(node, false)),
                         duplicate,
                     ],
                     edges: state.document.edges,
@@ -1253,7 +1256,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 }
             }
             return {
-                ...cloneGraph({
+                ...snapshotGraph({
                     nodes: document.nodes
                         .filter((node) => selectedIds.has(node.id))
                         .map((node) =>
@@ -1324,11 +1327,11 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             set((state) => ({
                 document: withGraph(state.document, {
                     nodes: [
-                        ...state.document.nodes.map((node) => ({ ...node, selected: false })),
+                        ...state.document.nodes.map((node) => withSelected(node, false)),
                         ...pastedNodes,
                     ],
                     edges: [
-                        ...state.document.edges.map((edge) => ({ ...edge, selected: false })),
+                        ...state.document.edges.map((edge) => withSelected(edge, false)),
                         ...pastedEdges,
                     ],
                 }),
@@ -1358,11 +1361,10 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             get().beginTransaction();
             set((state) => ({
                 document: withGraph(state.document, {
-                    nodes: result.nodes.map((node) => ({
-                        ...node,
-                        selected: node.id === result.groupId,
-                    })),
-                    edges: state.document.edges.map((edge) => ({ ...edge, selected: false })),
+                    nodes: result.nodes.map((node) =>
+                        withSelected(node, node.id === result.groupId),
+                    ),
+                    edges: state.document.edges.map((edge) => withSelected(edge, false)),
                 }),
                 selectedNodeIds: [result.groupId],
                 selectedEdgeIds: [],
@@ -1383,11 +1385,8 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             get().beginTransaction();
             set((state) => ({
                 document: withGraph(state.document, {
-                    nodes: result.nodes.map((node) => ({
-                        ...node,
-                        selected: released.has(node.id),
-                    })),
-                    edges: state.document.edges.map((edge) => ({ ...edge, selected: false })),
+                    nodes: result.nodes.map((node) => withSelected(node, released.has(node.id))),
+                    edges: state.document.edges.map((edge) => withSelected(edge, false)),
                 }),
                 selectedNodeIds: result.releasedIds,
                 selectedEdgeIds: [],
@@ -1572,11 +1571,10 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             set({
                 document: {
                     ...state.document,
-                    nodes: state.document.nodes.map((node) => ({
-                        ...node,
-                        selected: node.id === nodeId,
-                    })),
-                    edges: state.document.edges.map((edge) => ({ ...edge, selected: false })),
+                    nodes: state.document.nodes.map((node) =>
+                        withSelected(node, node.id === nodeId),
+                    ),
+                    edges: state.document.edges.map((edge) => withSelected(edge, false)),
                 },
                 selectedNodeIds: [nodeId],
                 selectedEdgeIds: [],
@@ -1599,8 +1597,8 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             set((state) => ({
                 document: {
                     ...state.document,
-                    nodes: state.document.nodes.map((node) => ({ ...node, selected: true })),
-                    edges: state.document.edges.map((edge) => ({ ...edge, selected: true })),
+                    nodes: state.document.nodes.map((node) => withSelected(node, true)),
+                    edges: state.document.edges.map((edge) => withSelected(edge, true)),
                 },
                 selectedNodeIds,
                 selectedEdgeIds,
@@ -1635,7 +1633,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
 
         beginTransaction: () => {
             set((state) => ({
-                past: [...state.past.slice(-49), cloneGraph(state.document)],
+                past: [...state.past.slice(-49), snapshotGraph(state.document)],
                 future: [],
             }));
         },
@@ -1663,7 +1661,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 document: withGraph(state.document, previous),
                 revision: state.revision + 1,
                 past: state.past.slice(0, -1),
-                future: [cloneGraph(state.document), ...state.future.slice(0, 49)],
+                future: [snapshotGraph(state.document), ...state.future.slice(0, 49)],
                 selectedNodeIds: [],
                 selectedEdgeIds: [],
                 selectedSequencePart: null,
@@ -1678,7 +1676,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             set({
                 document: withGraph(state.document, next),
                 revision: state.revision + 1,
-                past: [...state.past.slice(-49), cloneGraph(state.document)],
+                past: [...state.past.slice(-49), snapshotGraph(state.document)],
                 future: state.future.slice(1),
                 selectedNodeIds: [],
                 selectedEdgeIds: [],
