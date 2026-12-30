@@ -37,7 +37,17 @@ type ComponentNodeContextMenuProps = {
 
 const itemClassName = "h-8 gap-2 px-2 text-[13px]";
 
-export function ComponentNodeContextMenu({ nodeId, locked }: ComponentNodeContextMenuProps) {
+// The items read the diagram only while the menu is open
+// Every node owns a menu so a closed one must cost nothing
+export function ComponentNodeContextMenu(props: ComponentNodeContextMenuProps) {
+    return (
+        <ContextMenuContent className="w-56 p-1.5">
+            <ComponentNodeMenuItems {...props} />
+        </ContextMenuContent>
+    );
+}
+
+function ComponentNodeMenuItems({ nodeId, locked }: ComponentNodeContextMenuProps) {
     const document = useDiagramStore((state) => state.document);
     const selectedNodeIds = useDiagramStore((state) => state.selectedNodeIds);
     const getSelectionSnapshot = useDiagramStore((state) => state.getSelectionSnapshot);
@@ -79,7 +89,7 @@ export function ComponentNodeContextMenu({ nodeId, locked }: ComponentNodeContex
     }
 
     return (
-        <ContextMenuContent className="w-56 p-1.5">
+        <>
             <ContextMenuItem className={itemClassName} onClick={() => void cutSelection()}>
                 <Scissors />
                 Cut
@@ -187,6 +197,6 @@ export function ComponentNodeContextMenu({ nodeId, locked }: ComponentNodeContex
                     Del
                 </ContextMenuShortcut>
             </ContextMenuItem>
-        </ContextMenuContent>
+        </>
     );
 }

@@ -124,13 +124,15 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
 
     return (
         <>
-            <NodeToolbar
-                isVisible={selected && soleSelection}
-                position={Position.Top}
-                offset={data.locked ? 42 : !structure ? 56 : 10}
-            >
-                <ComponentToolbar id={id} data={data} />
-            </NodeToolbar>
+            {selected && soleSelection ? (
+                <NodeToolbar
+                    isVisible
+                    position={Position.Top}
+                    offset={data.locked ? 42 : !structure ? 56 : 10}
+                >
+                    <ComponentToolbar id={id} data={data} />
+                </NodeToolbar>
+            ) : null}
 
             <ContextMenu onOpenChange={setContextMenuOpen}>
                 <ContextMenuTrigger

@@ -34,13 +34,16 @@ import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider
 const itemClassName = "h-8 gap-2 px-2 text-[13px]";
 
 /** Context menu shared by the canvas and by groups; `groupId` adds the group-only entries. */
-export function SelectionContextMenu({
-    groupId,
-    locked = false,
-}: {
-    groupId?: string;
-    locked?: boolean;
-}) {
+export function SelectionContextMenu(props: { groupId?: string; locked?: boolean }) {
+    return (
+        <ContextMenuContent className="w-60 p-1.5">
+            <SelectionMenuItems {...props} />
+        </ContextMenuContent>
+    );
+}
+
+// Mounted only while the menu is open so a closed menu never follows the diagram
+function SelectionMenuItems({ groupId, locked = false }: { groupId?: string; locked?: boolean }) {
     const canGroupSelection = useDiagramStore(
         (state) =>
             state.selectedNodeIds.length >= 2 &&
@@ -103,7 +106,7 @@ export function SelectionContextMenu({
     }
 
     return (
-        <ContextMenuContent className="w-60 p-1.5">
+        <>
             <ContextMenuItem
                 className={itemClassName}
                 disabled={!hasSelection}
@@ -223,6 +226,6 @@ export function SelectionContextMenu({
                     Del
                 </ContextMenuShortcut>
             </ContextMenuItem>
-        </ContextMenuContent>
+        </>
     );
 }
