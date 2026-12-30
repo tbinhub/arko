@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { COMPONENT_DESCRIPTION_MAX_LENGTH } from "../component/component-node.constants";
+import { componentIconNameSchema } from "../component/component-node.schema";
 import { DEFAULT_GROUP_COLOR, groupColors } from "./group-node.colors";
 
 export const groupNodeDataSchema = z.object({
@@ -9,6 +10,8 @@ export const groupNodeDataSchema = z.object({
     fixedSize: z.boolean().catch(false),
     locked: z.boolean().catch(false),
     color: z.enum(groupColors).catch(DEFAULT_GROUP_COLOR),
+    icon: componentIconNameSchema.nullable().catch(null),
+    frame: z.boolean().catch(false),
 });
 
 export const groupNodeSchema = z.object({

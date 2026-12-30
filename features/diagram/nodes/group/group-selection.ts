@@ -200,6 +200,7 @@ export function fitGroupsToChildren(nodes: readonly DiagramNode[]): DiagramNode[
             (node) => node.parentId === id && !removed.has(node.id),
         );
         if (children.length === 0) {
+            if (group.type === "group" && group.data.frame) continue;
             removed.add(id);
             changed = true;
             continue;

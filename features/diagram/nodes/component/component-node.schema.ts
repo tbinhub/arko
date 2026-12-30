@@ -27,7 +27,7 @@ export const hexColorSchema = z.custom<ComponentColorValue>(
     "Expected a six or eight-digit hex color",
 );
 
-const componentIconNameSchema = z.custom<ComponentIconName>(
+export const componentIconNameSchema = z.custom<ComponentIconName>(
     (value) => typeof value === "string" && isComponentIconName(value),
     "Unsupported component icon",
 );
