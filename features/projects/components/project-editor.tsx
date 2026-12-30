@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { memo, useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { FileQuestion, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,13 +18,27 @@ import {
     markDiagramOpened,
     toDiagramDocument,
 } from "@/features/projects/lib/project-repository";
+import type { DiagramRecord } from "@/features/projects/model/types";
+
+// Every save makes the live query answer again
+// The editor owns its document once it is open so it must not draw again for that
+const OpenDiagram = memo(
+    function OpenDiagram({ projectId, diagram }: { projectId: string; diagram: DiagramRecord }) {
+        const [initialDocument] = useState(() => toDiagramDocument(diagram));
+        return <EditorShell projectId={projectId} initialDocument={initialDocument} />;
+    },
+    (previous, next) =>
+        previous.projectId === next.projectId && previous.diagram.id === next.diagram.id,
+);
 
 export function ProjectEditor({ projectId, diagramId }: { projectId: string; diagramId: string }) {
     const diagram = useLiveQuery(() => getDiagram(diagramId), [diagramId]);
 
+    const belongsToProject = diagram?.projectId === projectId;
+
     useEffect(() => {
-        if (diagram?.projectId === projectId) void markDiagramOpened(projectId, diagramId);
-    }, [diagram, diagramId, projectId]);
+        if (belongsToProject) void markDiagramOpened(projectId, diagramId);
+    }, [belongsToProject, diagramId, projectId]);
 
     if (diagram === undefined) {
         return (
@@ -56,11 +70,5 @@ export function ProjectEditor({ projectId, diagramId }: { projectId: string; dia
         );
     }
 
-    return (
-        <EditorShell
-            key={diagram.id}
-            projectId={projectId}
-            initialDocument={toDiagramDocument(diagram)}
-        />
-    );
+    return <OpenDiagram key={diagram.id} projectId={projectId} diagram={diagram} />;
 }
