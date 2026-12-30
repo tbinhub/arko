@@ -569,9 +569,13 @@ test("controls the editor side panels", async ({ page }) => {
     const canvasBeforeHidingPanels = await page.locator(".react-flow").boundingBox();
     await page.getByRole("button", { name: "Hide component library" }).click();
     await expect(page.getByText("Arko Library", { exact: true })).toBeHidden();
-    const canvasAfterHidingLibrary = await page.locator(".react-flow").boundingBox();
-    expect(canvasAfterHidingLibrary!.x).toBeLessThan(canvasBeforeHidingPanels!.x);
-    expect(canvasAfterHidingLibrary!.width).toBeGreaterThan(canvasBeforeHidingPanels!.width);
+    // The panel glides away so the canvas needs a moment to take its place
+    await expect
+        .poll(async () => (await page.locator(".react-flow").boundingBox())!.x)
+        .toBeLessThan(canvasBeforeHidingPanels!.x);
+    await expect
+        .poll(async () => (await page.locator(".react-flow").boundingBox())!.width)
+        .toBeGreaterThan(canvasBeforeHidingPanels!.width);
     await page.getByRole("button", { name: "Show component library" }).click();
     await expect(page.getByText("Arko Library", { exact: true })).toBeVisible();
 
