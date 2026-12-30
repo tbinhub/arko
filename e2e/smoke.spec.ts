@@ -108,12 +108,14 @@ test("previews and uses the microservices template", async ({ page }) => {
 
     await page.getByRole("button", { name: "Use template" }).click();
     await expect(page).toHaveURL(/\/projects\/[^/]+\/diagrams\/[^/]+/);
-    await expect(page.locator(".react-flow__node-component")).toHaveCount(12);
+    // The preview stays hidden in the page so only the editor is searched
+    const editor = page.getByRole("application");
+    await expect(editor.locator(".react-flow__node-component")).toHaveCount(12);
     await expect(
-        page.locator(".react-flow__node-component").filter({ hasText: "API Gateway" }),
+        editor.locator(".react-flow__node-component").filter({ hasText: "API Gateway" }),
     ).toBeVisible();
     await expect(
-        page.locator(".react-flow__node-component").filter({ hasText: "Event Bus" }),
+        editor.locator(".react-flow__node-component").filter({ hasText: "Event Bus" }),
     ).toBeVisible();
 });
 
