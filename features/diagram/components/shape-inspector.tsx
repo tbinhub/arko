@@ -246,7 +246,7 @@ export function ShapeInspector({ node, onHide }: { node: ShapeNode; onHide: () =
                             <ToggleGroup
                                 value={[data.preset]}
                                 variant="outline"
-                                className="flex w-full flex-wrap gap-2"
+                                className="grid w-full grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] justify-items-center gap-1.5"
                                 onValueChange={(values) => {
                                     const preset = values[0] as ShapeNodeData["preset"] | undefined;
                                     if (preset) {
@@ -321,6 +321,10 @@ export function ShapeInspector({ node, onHide }: { node: ShapeNode; onHide: () =
                                     onValueChange={(borderStyle) =>
                                         updateShape(node.id, {
                                             borderStyle: borderStyle as ComponentBorderStyle,
+                                            // A dashed line reads too faint at one pixel
+                                            ...(borderStyle === "dashed" && data.borderWidth < 2
+                                                ? { borderWidth: 2 as const }
+                                                : {}),
                                         })
                                     }
                                 />

@@ -348,7 +348,7 @@ export function ConnectionInspector({
                             <ToggleGroup
                                 value={[data.preset]}
                                 variant="outline"
-                                className="flex w-full flex-wrap gap-2"
+                                className="grid w-full grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] justify-items-center gap-1.5"
                                 onValueChange={(values) => {
                                     const preset = values[0] as
                                         ConnectionEdgeData["preset"] | undefined;
