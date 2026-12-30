@@ -78,20 +78,20 @@ function QuickAddGhost({ ghost, width, height }: { ghost: Ghost; width: number; 
                         orient="auto"
                         markerUnits="userSpaceOnUse"
                     >
-                        <path d="M1.8 1 L10.4 6 L1.8 11 L3.6 6 Z" className="fill-primary" />
+                        <path d="M1.8 1 L10.4 6 L1.8 11 L3.6 6 Z" className="fill-(--glow)" />
                     </marker>
                 </defs>
                 <path
                     d={path}
                     fill="none"
-                    className="stroke-primary"
+                    className="stroke-(--glow)"
                     strokeWidth="2"
                     strokeLinejoin="round"
                     markerEnd="url(#quick-add-head)"
                 />
             </svg>
             <div
-                className="absolute rounded-xl border-2 border-dashed border-primary bg-primary/10"
+                className="absolute rounded-xl border-2 border-dashed border-(--glow) bg-(--glow)/10"
                 style={{ left: gx, top: gy, width: ghost.width, height: ghost.height }}
             />
         </div>
@@ -125,7 +125,7 @@ export function QuickAddControls({
                     data-node-export-exclude
                     aria-label={`Add a node to the ${side}`}
                     className={cn(
-                        "nodrag nopan absolute z-30 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-transform hover:scale-110",
+                        "nodrag nopan absolute z-30 flex size-6 items-center justify-center rounded-full bg-(--glow) text-white shadow-sm transition-transform hover:scale-110",
                         className,
                     )}
                     onPointerEnter={() => {

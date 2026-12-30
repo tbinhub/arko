@@ -27,6 +27,7 @@ import {
     type ShapeFontSize,
     type ShapeKind,
 } from "./shape-node.constants";
+import { selectionGlow } from "@/features/diagram/nodes/shared/selection-glow";
 import { shapePresetStyles } from "./shape-node.colors";
 import type { ShapeNode } from "./shape-node.types";
 
@@ -254,7 +255,8 @@ export const ShapeNodeComponent = memo(function ShapeNodeComponent({
                             transition={{ duration: 0.16, ease: "easeOut" }}
                             className={cn(
                                 "group/shape-node relative size-full rounded-md",
-                                selected && "outline-2 outline-offset-2 outline-primary/60",
+                                selectionGlow[data.preset],
+                                selected && "arko-glow",
                             )}
                             onContextMenu={(event) => {
                                 event.stopPropagation();
@@ -322,7 +324,7 @@ export const ShapeNodeComponent = memo(function ShapeNodeComponent({
                                 position={handle.position}
                                 style={handle.style}
                                 className={cn(
-                                    "pointer-events-auto! size-2.5! border-2! border-background! bg-primary! opacity-0 transition-opacity hover:opacity-100! group-hover/shape-node:opacity-100",
+                                    "pointer-events-auto! size-2.5! border-2! border-background! bg-(--glow)! opacity-0 transition-opacity hover:opacity-100! group-hover/shape-node:opacity-100",
                                     selected && "pointer-events-none! opacity-0!",
                                 )}
                             />
@@ -340,8 +342,8 @@ export const ShapeNodeComponent = memo(function ShapeNodeComponent({
                                 variant={ResizeControlVariant.Handle}
                                 minWidth={SHAPE_MINIMUM_WIDTH}
                                 minHeight={SHAPE_MINIMUM_HEIGHT}
-                                color="var(--primary)"
-                                className="pointer-events-auto! z-20! size-3! rounded-none! border-2! border-primary! bg-background!"
+                                color="var(--glow)"
+                                className="pointer-events-auto! z-20! size-3! rounded-none! border-2! border-(--glow)! bg-background!"
                             />
                         ))}
                 </ContextMenuTrigger>

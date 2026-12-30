@@ -406,6 +406,12 @@ body {
             auto !important;
     }
 
+    /* The panel edges keep the system arrows that say they can be dragged */
+    .arko-app-cursor .arko-resize-handle,
+    .arko-app-cursor .arko-resize-handle * {
+        cursor: col-resize !important;
+    }
+
     .arko-app-cursor .arko-canvas-middle-panning,
     .arko-app-cursor .arko-canvas-middle-panning *,
     .arko-app-cursor .arko-canvas-middle-panning .react-flow__pane::before,
@@ -467,9 +473,14 @@ body {
     filter: saturate(0.5);
 }
 
-/* The node in focus glows in the main colour. */
+/* Whatever is picked shines in its own color and each sets that color itself */
+.arko-glow {
+    filter: drop-shadow(0 0 7px color-mix(in srgb, var(--glow, #64748b) 65%, transparent));
+}
+
+/* The node in focus glows softly. */
 .arko-canvas .react-flow__node.arko-focused {
-    filter: drop-shadow(0 0 12px color-mix(in oklch, var(--primary) 55%, transparent));
+    filter: drop-shadow(0 0 12px color-mix(in srgb, #64748b 45%, transparent));
 }
 
 /* Auto layout: nodes glide to their new place, connections reappear once they have settled. */
@@ -500,4 +511,12 @@ body {
     .arko-layout-animating .react-flow__edgelabel-renderer {
         opacity: 1;
     }
+}
+
+/* The dragged area and the box around what it picked use a calm solid line */
+.arko-canvas .react-flow__selection,
+.arko-canvas .react-flow__nodesselection-rect {
+    background: color-mix(in srgb, #64748b 7%, transparent);
+    border: 1px solid color-mix(in srgb, #64748b 45%, transparent);
+    border-radius: 10px;
 }

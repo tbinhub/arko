@@ -22,7 +22,10 @@ import {
 } from "react";
 import { useReducedMotion } from "motion/react";
 import { useTheme } from "next-themes";
-import { getComponentIcon } from "@/features/diagram/nodes/component/component-node-icons";
+import {
+    getComponentIcon,
+    isBrandedComponentIconName,
+} from "@/features/diagram/nodes/component/component-node-icons";
 import { ConnectionToolbar } from "@/features/diagram/components/floating-toolbar";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { connectionPresetColorValues } from "./connection-edge-appearance";
@@ -311,6 +314,7 @@ export function ConnectionEdgeComponent({
           : placeLabelAlongPath(samplePath(path), labelWidth);
     const labelCenter = labelPlacement.center;
     const animationIcon = getComponentIcon(data.animation.icon);
+    const brandedCarrier = isBrandedComponentIconName(data.animation.icon);
     const animationText = data.animation.text || "DATA";
     const textCarrierWidth = Math.min(144, Math.max(38, animationText.length * 7 + 18));
 
@@ -443,17 +447,26 @@ export function ConnectionEdgeComponent({
                     width={data.line.width}
                 />
             </defs>
-            {selected ? (
-                <path
-                    d={path}
-                    fill="none"
-                    stroke="var(--primary)"
-                    strokeWidth={data.line.width + 6}
-                    strokeLinecap="butt"
-                    opacity="0.18"
-                    pointerEvents="none"
-                />
-            ) : null}
+            {selected
+                ? // Soft wide strokes make a glow in the color of the line
+                  [
+                      { extra: 14, opacity: 0.06 },
+                      { extra: 9, opacity: 0.1 },
+                      { extra: 4, opacity: 0.18 },
+                  ].map((glow) => (
+                      <path
+                          key={glow.extra}
+                          d={path}
+                          fill="none"
+                          stroke={lineColor}
+                          strokeWidth={data.line.width + glow.extra}
+                          strokeOpacity={glow.opacity}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          pointerEvents="none"
+                      />
+                  ))
+                : null}
             <BaseEdge
                 id={id}
                 path={path}
@@ -521,14 +534,21 @@ export function ConnectionEdgeComponent({
                                 stroke={lineColor}
                                 strokeWidth="1"
                             />
-                            {createElement(animationIcon, {
-                                x: -8,
-                                y: -8,
-                                width: 16,
-                                height: 16,
-                                color: carrierColor,
-                                strokeWidth: 1.8,
-                            })}
+                            {brandedCarrier ? (
+                                // A brand logo is plain HTML which an svg only shows inside this
+                                <foreignObject x="-8" y="-8" width="16" height="16">
+                                    {createElement(animationIcon, { className: "size-4" })}
+                                </foreignObject>
+                            ) : (
+                                createElement(animationIcon, {
+                                    x: -8,
+                                    y: -8,
+                                    width: 16,
+                                    height: 16,
+                                    color: carrierColor,
+                                    strokeWidth: 1.8,
+                                })
+                            )}
                         </>
                     ) : (
                         <>
@@ -559,7 +579,8 @@ export function ConnectionEdgeComponent({
                         path={path}
                         dur={`${animationDuration[data.animation.speed]}s`}
                         repeatCount="indefinite"
-                        rotate={data.animation.mode === "icon" ? "auto" : "0"}
+                        // A logo reads wrong when turned along the line
+                        rotate={data.animation.mode === "icon" && !brandedCarrier ? "auto" : "0"}
                     />
                 </g>
             ) : null}
@@ -598,7 +619,7 @@ export function ConnectionEdgeComponent({
                         aria-label="Connection label"
                         spellCheck={false}
                         placeholder="Label"
-                        className="nodrag nopan pointer-events-auto absolute field-sizing-content max-w-72 min-w-20 rounded-lg border border-primary/50 bg-background px-3 py-1 text-center text-xs font-semibold text-foreground shadow-lg ring-4 ring-primary/15 outline-none selection:bg-primary/20 placeholder:font-normal placeholder:text-muted-foreground"
+                        className="nodrag nopan pointer-events-auto absolute field-sizing-content max-w-72 min-w-20 rounded-lg border border-foreground/30 bg-background px-3 py-1 text-center text-xs font-semibold text-foreground shadow-lg ring-4 ring-foreground/10 outline-none selection:bg-foreground/15 placeholder:font-normal placeholder:text-muted-foreground"
                         style={{
                             transform: `translate(-50%, -100%) translate(${labelX}px, ${labelY - 8}px)`,
                         }}
@@ -649,12 +670,12 @@ export function ConnectionEdgeComponent({
                           <circle
                               r={7 / zoom}
                               fill="var(--background)"
-                              stroke="var(--primary)"
+                              stroke={lineColor}
                               strokeWidth={2 / zoom}
-                              className="transition-colors hover:fill-primary/10"
+                              className="transition-colors hover:fill-muted"
                               pointerEvents="all"
                           />
-                          <circle r={2.5 / zoom} fill="var(--primary)" pointerEvents="none" />
+                          <circle r={2.5 / zoom} fill={lineColor} pointerEvents="none" />
                       </g>
                   ))
                 : null}

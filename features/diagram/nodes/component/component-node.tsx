@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Input } from "@/components/ui/input";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
+import { selectionGlow } from "@/features/diagram/nodes/shared/selection-glow";
 import { getComponentNodeAppearance } from "./component-node-appearance";
 import { ComponentNodeContextMenu } from "./component-node-context-menu";
 import { COMPONENT_TITLE_MAX_LENGTH } from "./component-node.constants";
@@ -154,6 +155,8 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                 textOnly && "items-center justify-center px-4 py-3 text-center",
                                 iconOnly && "items-center justify-center p-0.5",
                                 appearance.surfaceClassName,
+                                selectionGlow[data.appearance.preset],
+                                selected && "arko-glow",
                             )}
                             style={appearance.surfaceStyle}
                             onContextMenu={(event) => {
@@ -165,10 +168,6 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                 >
                     {selected && !data.locked && (
                         <>
-                            <span
-                                data-node-export-exclude
-                                className="pointer-events-none absolute inset-0 z-10 border-2 border-primary"
-                            />
                             {resizePositions
                                 .filter(
                                     (position) =>
@@ -183,8 +182,8 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                         minHeight={minimumDimensions.height}
                                         maxWidth={640}
                                         maxHeight={structure ? undefined : 480}
-                                        color="var(--primary)"
-                                        className="!z-20 !size-3 !rounded-none !border-2 !border-primary !bg-background"
+                                        color="var(--glow)"
+                                        className="!z-20 !size-3 !rounded-none !border-2 !border-(--glow) !bg-background"
                                         onResizeStart={beginTransaction}
                                     />
                                 ))}
@@ -207,7 +206,7 @@ export const ComponentNodeComponent = memo(function ComponentNodeComponent({
                                 [handle.position]: -Number(appearance.surfaceStyle.borderWidth),
                             }}
                             className={cn(
-                                "z-1 size-2.5! border-2! border-background! bg-primary! opacity-0 transition-opacity",
+                                "z-1 size-2.5! border-2! border-background! bg-(--glow)! opacity-0 transition-opacity",
                                 !selected && "group-hover/component-node:opacity-100",
                                 selected && "pointer-events-none! opacity-0!",
                             )}
