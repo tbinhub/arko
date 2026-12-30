@@ -29,9 +29,13 @@ const colorSchema = z.custom<ConnectionColorValue>(
     "Expected a six or eight-digit hex color",
 );
 
-const iconSchema = z.custom<ComponentIconName>(
-    (value) => typeof value === "string" && isComponentIconName(value),
-    "Unsupported animation icon",
+// A removed icon must not reset the whole line it rides on
+const iconSchema = z.preprocess(
+    (value) => (typeof value === "string" && value.startsWith("azure:") ? "box" : value),
+    z.custom<ComponentIconName>(
+        (value) => typeof value === "string" && isComponentIconName(value),
+        "Unsupported animation icon",
+    ),
 );
 
 export const connectionEdgeDataSchema = z.object({

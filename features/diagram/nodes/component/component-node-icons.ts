@@ -199,15 +199,16 @@ import {
     CreditCard,
     Landmark,
     Store,
+    GalleryHorizontalEnd,
 } from "lucide-react";
 import {
     aiIconRegistry,
-    azureIconRegistry,
     brandIconLabels,
     dataIconRegistry,
     devIconRegistry,
     opsIconRegistry,
 } from "./component-brand-icons";
+import { createExtraIconRegistries } from "./component-extra-icons";
 import { createRawSvgIcon, type ComponentIcon } from "./component-icon-renderer";
 import { k8sIconLabels, k8sIconRegistry } from "./component-k8s-icons";
 import { tablerIconLabels, tablerIconRegistry } from "./component-tabler-icons";
@@ -290,6 +291,7 @@ const lucideIconRegistry = {
     "credit-card": CreditCard,
     landmark: Landmark,
     store: Store,
+    "gallery-horizontal-end": GalleryHorizontalEnd,
 } satisfies Record<string, ComponentIcon>;
 
 const awsIconRegistry = {
@@ -450,6 +452,11 @@ const gcpIconRegistry = {
     "gcp:vision-api": createRawSvgIcon(gcpVisionApiSvg, "gcp-vision-api"),
 } satisfies Record<string, ComponentIcon>;
 
+const extraIconRegistries = createExtraIconRegistries([
+    ...Object.values(lucideIconRegistry),
+    ...Object.values(tablerIconRegistry),
+]);
+
 export const componentIconRegistry = {
     ...lucideIconRegistry,
     ...tablerIconRegistry,
@@ -460,7 +467,8 @@ export const componentIconRegistry = {
     ...dataIconRegistry,
     ...opsIconRegistry,
     ...devIconRegistry,
-    ...azureIconRegistry,
+    ...extraIconRegistries.lucide,
+    ...extraIconRegistries.tabler,
 };
 
 export type ComponentIconName = keyof typeof componentIconRegistry;
@@ -476,7 +484,8 @@ type ComponentIconGroup = {
         | "data-tools"
         | "ops-tools"
         | "dev"
-        | "azure";
+        | "lucide-more"
+        | "tabler-more";
     label: string;
     names: readonly ComponentIconName[];
 };
@@ -528,9 +537,14 @@ export const componentIconGroups: readonly ComponentIconGroup[] = [
         names: Object.keys(devIconRegistry) as ComponentIconName[],
     },
     {
-        id: "azure",
-        label: "Azure icons",
-        names: Object.keys(azureIconRegistry) as ComponentIconName[],
+        id: "lucide-more",
+        label: "More Lucide icons",
+        names: Object.keys(extraIconRegistries.lucide) as ComponentIconName[],
+    },
+    {
+        id: "tabler-more",
+        label: "More Tabler icons",
+        names: Object.keys(extraIconRegistries.tabler) as ComponentIconName[],
     },
 ];
 
@@ -672,7 +686,7 @@ export function isComponentIconName(value: string): value is ComponentIconName {
 }
 
 export function isBrandedComponentIconName(name: ComponentIconName) {
-    return /^(aws|gcp|k8s|ai|data|ops|dev|azure):/.test(name);
+    return /^(aws|gcp|k8s|ai|data|ops|dev):/.test(name);
 }
 
 export function getComponentIcon(name: string): ComponentIcon {
@@ -680,11 +694,11 @@ export function getComponentIcon(name: string): ComponentIcon {
 }
 
 export function getComponentIconLabel(name: ComponentIconName) {
-    return (
-        componentIconLabels[name] ??
-        name
-            .split("-")
-            .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-            .join(" ")
-    );
+    const known = componentIconLabels[name];
+    if (known) return known;
+    return name
+        .replace(/^(lc|tb):/, "")
+        .split("-")
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(" ");
 }

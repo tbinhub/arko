@@ -19,7 +19,7 @@ Works without an account, a server or any setup. Just drag, link and export.
 Most diagram tools are either too generic or too heavy. Arko is made for the diagrams engineers draw every day, such as services, databases, queues, cloud setups, classes and tables.
 
 - **Your data stays with you.** Everything you draw lives in your own browser storage, and nothing leaves your machine.
-- **Made for architecture.** A large icon set, from generic building blocks to AWS, Google Cloud, Azure, `kubernetes`, databases and `devops` tools.
+- **Made for architecture.** A large icon set, from generic building blocks to AWS, Google Cloud, `kubernetes`, databases and `devops` tools.
 - **Quick to use.** Add an icon, link it, and let auto layout tidy the rest.
 - **Easy to share.** Save as `png`, `svg` or `pdf`, or keep a file you can open again later.
 
@@ -37,7 +37,7 @@ Open it, start drawing, and share your diagram when you are happy with it.
   <tbody>
     <tr>
       <td>Icons</td>
-      <td>Generic nodes plus icons for AWS, Google Cloud, Azure, <code>kubernetes</code>, databases, messaging, <code>devops</code> tools and AI tools</td>
+      <td>Generic nodes plus icons for AWS, Google Cloud, <code>kubernetes</code>, databases, messaging, <code>devops</code> tools and AI tools</td>
     </tr>
     <tr>
       <td>Shapes</td>

@@ -18,7 +18,11 @@ type Entry = {
     label: string;
     // Name and label split into words
     words: Set<string>;
+    // Part of a whole icon pack rather than the library
+    extra: boolean;
 };
+
+export const extraIconGroupIds = ["lucide-more", "tabler-more"];
 
 function toKey(value: string) {
     return value
@@ -121,6 +125,7 @@ function entries() {
             tail: tail.toLowerCase(),
             label: toKey(label),
             words: new Set([...toWords(name), ...toWords(label)]),
+            extra: /^(lc|tb):/.test(name),
         };
     });
     return entriesCache;
@@ -174,7 +179,13 @@ export function suggestIcons(text: string, limit = 5): ComponentIconName[] {
     });
     return scored
         .filter(({ score }) => score >= 12)
-        .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name))
+        .sort(
+            (a, b) =>
+                // Library icons come first because pack icons are only a fallback
+                Number(a.entry.extra) - Number(b.entry.extra) ||
+                b.score - a.score ||
+                a.entry.name.localeCompare(b.entry.name),
+        )
         .slice(0, limit)
         .map(({ entry }) => entry.name);
 }
@@ -194,7 +205,8 @@ export function resolveIconName(input: string): IconResolution {
     const alias = safeAliases[key];
     if (alias) return { ok: true, name: alias };
 
-    const all = entries();
+    // A pack icon is only used when its full name is given
+    const all = entries().filter((entry) => !entry.extra);
     const tries: ((entry: Entry) => boolean)[] = [];
     const dash = key.indexOf("-");
     if (dash > 0) {
@@ -207,7 +219,7 @@ export function resolveIconName(input: string): IconResolution {
         tries.push((entry) => entry.name.startsWith(`${provider}:`) && entry.label === tail);
     }
     // Without a prefix a cloud icon is never picked silently because aws and gcp share names
-    const notCloud = (entry: Entry) => !/^(aws|gcp|azure):/.test(entry.name);
+    const notCloud = (entry: Entry) => !/^(aws|gcp):/.test(entry.name);
     tries.push((entry) => notCloud(entry) && entry.label === key);
     tries.push((entry) => notCloud(entry) && entry.tail === key);
     for (const test of tries) {

@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "cn";
+import { nodeLibraryGroups } from "@/features/diagram/library/node-library";
 import {
     componentIconGroups,
     getComponentIcon,
@@ -21,22 +22,27 @@ import {
     type ComponentIconName,
 } from "./component-node-icons";
 
-// Same sections, titles and order as the node library panel.
-const pickerSections = [
+// System icons are offered in full
+const systemSections = [
     { id: "service", label: "System", sourceIds: ["lucide", "tabler"] },
-    { id: "aws", label: "AWS", sourceIds: ["aws"] },
-    { id: "gcp", label: "Google Cloud", sourceIds: ["gcp"] },
-    { id: "azure", label: "Azure", sourceIds: ["azure"] },
-    { id: "k8s", label: "Kubernetes", sourceIds: ["k8s"] },
-    { id: "devops", label: "DevOps", sourceIds: ["ops-tools", "dev"] },
-    { id: "agent", label: "Agent", sourceIds: ["ai-tools"] },
-    { id: "storage", label: "Storage", sourceIds: ["data-tools"] },
+    { id: "lucide", label: "Lucide", sourceIds: ["lucide-more"] },
+    { id: "tabler", label: "Tabler", sourceIds: ["tabler-more"] },
 ].map(({ sourceIds, ...section }) => ({
     ...section,
     names: sourceIds.flatMap(
         (sourceId) => componentIconGroups.find((group) => group.id === sourceId)?.names ?? [],
     ),
 }));
+
+// Brand icons are read from the node library so the two never drift apart
+const brandSections = nodeLibraryGroups
+    .filter((group) => !["service", "advance"].includes(group.id))
+    .map(({ id, label, items }) => ({ id, label, names: items.map((item) => item.iconName) }));
+
+const pickerSections = [...systemSections, ...brandSections];
+
+// Thousands of icons would freeze the popover so they arrive while scrolling
+const ICON_BATCH = 120;
 
 function IconCell({
     name,
@@ -84,6 +90,7 @@ export function ComponentIconPicker({
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
     const [openGroups, setOpenGroups] = useState<string[]>([]);
+    const [limit, setLimit] = useState(ICON_BATCH);
     const SelectedIcon = getComponentIcon(value);
 
     const sections = useMemo(() => {
@@ -115,6 +122,7 @@ export function ComponentIconPicker({
             onOpenChange={(next) => {
                 setOpen(next);
                 if (next) setOpenGroups(selectedGroupId ? [selectedGroupId] : []);
+                setLimit(ICON_BATCH);
                 if (!next) {
                     setQuery("");
                 }
@@ -153,10 +161,24 @@ export function ComponentIconPicker({
                         aria-label="Search icons"
                         placeholder="Search…"
                         className="pl-8 text-sm"
-                        onChange={(event) => setQuery(event.currentTarget.value)}
+                        onChange={(event) => {
+                            setQuery(event.currentTarget.value);
+                            setLimit(ICON_BATCH);
+                        }}
                     />
                 </div>
-                <div className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
+                <div
+                    className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2"
+                    onScroll={(event) => {
+                        const list = event.currentTarget;
+                        if (list.scrollHeight - list.scrollTop - list.clientHeight < 240) {
+                            const longest = Math.max(
+                                ...sections.map((group) => group.names.length),
+                            );
+                            setLimit((current) => Math.min(current + ICON_BATCH, longest));
+                        }
+                    }}
+                >
                     {sections.length ? (
                         <Accordion
                             value={visibleOpenGroups}
@@ -171,7 +193,7 @@ export function ComponentIconPicker({
                                         {group.label}
                                     </AccordionTrigger>
                                     <AccordionContent className="grid grid-cols-6 gap-1.5 px-0.5 pb-3">
-                                        {group.names.map((name) => (
+                                        {group.names.slice(0, limit).map((name) => (
                                             <IconCell
                                                 key={name}
                                                 name={name}

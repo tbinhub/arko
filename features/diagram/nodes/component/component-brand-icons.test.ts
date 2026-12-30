@@ -4,9 +4,11 @@ import {
     componentIconGroups,
     getComponentIconLabel,
     isBrandedComponentIconName,
+    isComponentIconName,
 } from "./component-node-icons";
+import { createComponentNode, normalizeComponentNode } from "./component-node.factory";
 
-const brandGroupIds = ["ai-tools", "data-tools", "ops-tools", "dev", "azure"];
+const brandGroupIds = ["ai-tools", "data-tools", "ops-tools", "dev"];
 
 describe("brand icon groups", () => {
     it("registers every brand group with curated labels", () => {
@@ -19,5 +21,17 @@ describe("brand icon groups", () => {
                 expect(getComponentIconLabel(name)).not.toMatch(/-/);
             }
         }
+    });
+
+    it("opens a saved node whose Azure icon is gone", () => {
+        const saved = createComponentNode({ x: 0, y: 0 }, { title: "Store" });
+        const node = normalizeComponentNode({
+            ...saved,
+            data: { ...saved.data, icon: "azure:cosmos-db" },
+        });
+
+        expect(isComponentIconName("azure:cosmos-db")).toBe(false);
+        expect(node?.data.title).toBe("Store");
+        expect(node?.data.icon).toBe("box");
     });
 });

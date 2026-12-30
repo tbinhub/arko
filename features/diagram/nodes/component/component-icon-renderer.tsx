@@ -36,6 +36,8 @@ function scopeSvgIdentifiers(svg: string, scope: string) {
 type RawSvgIconOptions = {
     /** Black-only logos disappear on a dark canvas, so flip them to white there. */
     invertOnDark?: boolean;
+    /** White-only logos disappear on a light canvas, so flip them to black there. */
+    invertOnLight?: boolean;
     /** Tailwind display classes; themed icons use them to show only one variant per theme. */
     displayClassName?: string;
 };
@@ -43,10 +45,14 @@ type RawSvgIconOptions = {
 export function createRawSvgIcon(
     svg: string,
     scope: string,
-    { invertOnDark = false, displayClassName = "inline-flex" }: RawSvgIconOptions = {},
+    {
+        invertOnDark = false,
+        invertOnLight = false,
+        displayClassName = "inline-flex",
+    }: RawSvgIconOptions = {},
 ): ComponentType<ComponentIconProps> {
     const scopedSvg = scopeSvgIdentifiers(svg, scope);
-    const baseClassName = `${displayClassName} shrink-0 [&>svg]:size-full ${invertOnDark ? "dark:invert" : ""}`;
+    const baseClassName = `${displayClassName} shrink-0 [&>svg]:size-full ${invertOnDark ? "dark:invert" : ""} ${invertOnLight ? "invert dark:invert-0" : ""}`;
 
     function RawSvgIcon({ className, "aria-label": ariaLabel, role }: ComponentIconProps) {
         return createElement("span", {

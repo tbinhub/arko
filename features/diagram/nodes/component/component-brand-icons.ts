@@ -106,30 +106,6 @@ import { svg as javascriptSvg } from "@thesvg/icons/javascript";
 import { svg as dotnetSvg } from "@thesvg/icons/dotnet";
 import { svg as vueSvg } from "@thesvg/icons/vue";
 import { svg as angularSvg } from "@thesvg/icons/angular";
-import { svg as azureVirtualMachineSvg } from "@thesvg/icons/azure-virtual-machine";
-import { svg as azureAppServicesSvg } from "@thesvg/icons/azure-app-services";
-import { svg as azureFunctionAppsSvg } from "@thesvg/icons/azure-function-apps";
-import { svg as azureKubernetesServicesSvg } from "@thesvg/icons/azure-kubernetes-services";
-import { svg as azureContainerRegistriesSvg } from "@thesvg/icons/azure-container-registries";
-import { svg as azureAzureCosmosDbSvg } from "@thesvg/icons/azure-azure-cosmos-db";
-import { svg as azureSqlDatabaseSvg } from "@thesvg/icons/azure-sql-database";
-import { svg as azureAzureDatabasePostgresqlServerSvg } from "@thesvg/icons/azure-azure-database-postgresql-server";
-import { svg as azureAzureDatabaseMysqlServerSvg } from "@thesvg/icons/azure-azure-database-mysql-server";
-import { svg as azureCacheRedisSvg } from "@thesvg/icons/azure-cache-redis";
-import { svg as azureStorageAccountsSvg } from "@thesvg/icons/azure-storage-accounts";
-import { svg as azureAzureServiceBusSvg } from "@thesvg/icons/azure-azure-service-bus";
-import { svg as azureEventHubsSvg } from "@thesvg/icons/azure-event-hubs";
-import { svg as azureApiManagementServicesSvg } from "@thesvg/icons/azure-api-management-services";
-import { svg as azureFrontDoorAndCdnProfilesSvg } from "@thesvg/icons/azure-front-door-and-cdn-profiles";
-import { svg as azureApplicationGatewaysSvg } from "@thesvg/icons/azure-application-gateways";
-import { svg as azureLoadBalancersSvg } from "@thesvg/icons/azure-load-balancers";
-import { svg as azureVirtualNetworksSvg } from "@thesvg/icons/azure-virtual-networks";
-import { svg as azureFirewallsSvg } from "@thesvg/icons/azure-firewalls";
-import { svg as azureKeyVaultsSvg } from "@thesvg/icons/azure-key-vaults";
-import { svg as azureApplicationInsightsSvg } from "@thesvg/icons/azure-application-insights";
-import { svg as azureLogAnalyticsWorkspacesSvg } from "@thesvg/icons/azure-log-analytics-workspaces";
-import { svg as azureAzureDevopsSvg } from "@thesvg/icons/azure-azure-devops";
-import { svg as azureAzureOpenaiSvg } from "@thesvg/icons/azure-azure-openai";
 import { svg as memcachedSvg } from "@thesvg/icons/memcached";
 import { variants as oracleVariants } from "@thesvg/icons/oracle";
 import { svg as sqlServerSvg } from "@thesvg/icons/microsoft-sql-server";
@@ -206,6 +182,118 @@ import {
     createThemedSvgIcon,
     type ComponentIcon,
 } from "./component-icon-renderer";
+import { svg as podmanSvg } from "@thesvg/icons/podman";
+import { svg as containerdSvg } from "@thesvg/icons/containerd";
+import { svg as portainerSvg } from "@thesvg/icons/portainer";
+import { svg as harborSvg } from "@thesvg/icons/harbor";
+import { svg as argoSvg } from "@thesvg/icons/argo";
+import { svg as fluxSvg } from "@thesvg/icons/flux";
+import { svg as k3sSvg } from "@thesvg/icons/k3s";
+import { svg as rancherSvg } from "@thesvg/icons/rancher";
+import { svg as linkerdSvg } from "@thesvg/icons/linkerd";
+import { svg as vagrantSvg } from "@thesvg/icons/vagrant";
+import { svg as packerSvg } from "@thesvg/icons/packer";
+import { svg as gitSvg } from "@thesvg/icons/git";
+import { svg as sonarqubeSvg } from "@thesvg/icons/sonarqube";
+import { svg as artifactorySvg } from "@thesvg/icons/artifactory";
+import { svg as trivySvg } from "@thesvg/icons/trivy";
+import { svg as snykSvg } from "@thesvg/icons/snyk";
+import { svg as falcoSvg } from "@thesvg/icons/falco";
+import { svg as tailscaleSvg } from "@thesvg/icons/tailscale";
+import { svg as wireguardSvg } from "@thesvg/icons/wireguard";
+import { svg as openvpnSvg } from "@thesvg/icons/openvpn";
+import { svg as netlifySvg } from "@thesvg/icons/netlify";
+import { svg as digitaloceanSvg } from "@thesvg/icons/digitalocean";
+import { svg as railwaySvg } from "@thesvg/icons/railway";
+import { svg as renderSvg } from "@thesvg/icons/render";
+import { svg as herokuSvg } from "@thesvg/icons/heroku";
+import { svg as appwriteSvg } from "@thesvg/icons/appwrite";
+import { svg as pocketbaseSvg } from "@thesvg/icons/pocketbase";
+import { svg as clerkSvg } from "@thesvg/icons/clerk";
+import { svg as supertokensSvg } from "@thesvg/icons/supertokens";
+import { svg as paypalSvg } from "@thesvg/icons/paypal";
+import { svg as resendSvg } from "@thesvg/icons/resend";
+import { svg as postmanSvg } from "@thesvg/icons/postman";
+import { svg as swaggerSvg } from "@thesvg/icons/swagger";
+import { svg as openapiSvg } from "@thesvg/icons/openapi";
+import { svg as insomniaSvg } from "@thesvg/icons/insomnia";
+import { svg as figmaSvg } from "@thesvg/icons/figma";
+import { svg as notionSvg } from "@thesvg/icons/notion";
+import { svg as discordSvg } from "@thesvg/icons/discord";
+import { svg as telegramSvg } from "@thesvg/icons/telegram";
+import { svg as whatsappSvg } from "@thesvg/icons/whatsapp";
+import { svg as zoomSvg } from "@thesvg/icons/zoom";
+import { svg as wordpressSvg } from "@thesvg/icons/wordpress";
+import { svg as shopifySvg } from "@thesvg/icons/shopify";
+import { svg as strapiSvg } from "@thesvg/icons/strapi";
+import { svg as sanitySvg } from "@thesvg/icons/sanity";
+import { svg as contentfulSvg } from "@thesvg/icons/contentful";
+import { svg as zapierSvg } from "@thesvg/icons/zapier";
+import { svg as posthogSvg } from "@thesvg/icons/posthog";
+import { svg as googleAnalyticsSvg } from "@thesvg/icons/google-analytics";
+import { svg as mixpanelSvg } from "@thesvg/icons/mixpanel";
+import { svg as ubuntuSvg } from "@thesvg/icons/ubuntu";
+import { svg as debianSvg } from "@thesvg/icons/debian";
+import { svg as windowsSvg } from "@thesvg/icons/windows";
+import { svg as appleSvg } from "@thesvg/icons/apple";
+import { svg as pm2Svg } from "@thesvg/icons/pm2";
+import { svg as tomcatSvg } from "@thesvg/icons/tomcat";
+import { svg as gunicornSvg } from "@thesvg/icons/gunicorn";
+import { svg as nuxtSvg } from "@thesvg/icons/nuxt";
+import { variants as astroVariants } from "@thesvg/icons/astro";
+import { svg as remixSvg } from "@thesvg/icons/remix";
+import { svg as solidjsSvg } from "@thesvg/icons/solidjs";
+import { svg as qwikSvg } from "@thesvg/icons/qwik";
+import { svg as bootstrapSvg } from "@thesvg/icons/bootstrap";
+import { svg as muiSvg } from "@thesvg/icons/mui";
+import { svg as html5Svg } from "@thesvg/icons/html5";
+import { svg as css3Svg } from "@thesvg/icons/css3";
+import { svg as sassSvg } from "@thesvg/icons/sass";
+import { svg as reduxSvg } from "@thesvg/icons/redux";
+import { svg as zodSvg } from "@thesvg/icons/zod";
+import { svg as bunSvg } from "@thesvg/icons/bun";
+import { svg as denoSvg } from "@thesvg/icons/deno";
+import { svg as fastifySvg } from "@thesvg/icons/fastify";
+import { svg as honoSvg } from "@thesvg/icons/hono";
+import { svg as phpSvg } from "@thesvg/icons/php";
+import { svg as rubySvg } from "@thesvg/icons/ruby";
+import { svg as elixirSvg } from "@thesvg/icons/elixir";
+import { svg as scalaSvg } from "@thesvg/icons/scala";
+import { svg as symfonySvg } from "@thesvg/icons/symfony";
+import { svg as springSvg } from "@thesvg/icons/spring";
+import { svg as webassemblySvg } from "@thesvg/icons/webassembly";
+import { svg as reactnativeSvg } from "@thesvg/icons/reactnative";
+import { svg as expoSvg } from "@thesvg/icons/expo";
+import { svg as dartSvg } from "@thesvg/icons/dart";
+import { svg as electronSvg } from "@thesvg/icons/electron";
+import { svg as tauriSvg } from "@thesvg/icons/tauri";
+import { svg as prismaSvg } from "@thesvg/icons/prisma";
+import { svg as drizzleSvg } from "@thesvg/icons/drizzle";
+import { svg as typeormSvg } from "@thesvg/icons/typeorm";
+import { svg as sequelizeSvg } from "@thesvg/icons/sequelize";
+import { svg as trpcSvg } from "@thesvg/icons/trpc";
+import { svg as sidekiqSvg } from "@thesvg/icons/sidekiq";
+import { svg as jestSvg } from "@thesvg/icons/jest";
+import { svg as vitestSvg } from "@thesvg/icons/vitest";
+import { svg as playwrightSvg } from "@thesvg/icons/playwright";
+import { variants as cypressVariants } from "@thesvg/icons/cypress";
+import { svg as seleniumSvg } from "@thesvg/icons/selenium";
+import { svg as storybookSvg } from "@thesvg/icons/storybook";
+import { svg as pytestSvg } from "@thesvg/icons/pytest";
+import { svg as junitSvg } from "@thesvg/icons/junit";
+import { variants as eslintVariants } from "@thesvg/icons/eslint";
+import { svg as prettierSvg } from "@thesvg/icons/prettier";
+import { svg as npmSvg } from "@thesvg/icons/npm";
+import { svg as pnpmSvg } from "@thesvg/icons/pnpm";
+import { svg as yarnSvg } from "@thesvg/icons/yarn";
+import { svg as gradleSvg } from "@thesvg/icons/gradle";
+import { svg as webpackSvg } from "@thesvg/icons/webpack";
+import { svg as turboSvg } from "@thesvg/icons/turbo";
+import { svg as nxSvg } from "@thesvg/icons/nx";
+import { svg as intellijIdeaSvg } from "@thesvg/icons/intellij-idea";
+import { svg as cursorSvg } from "@thesvg/icons/cursor";
+import { svg as meilisearchSvg } from "@thesvg/icons/meilisearch";
+import { svg as typesenseSvg } from "@thesvg/icons/typesense";
 import { svg as grpcSvg } from "@thesvg/icons/grpc";
 
 // Use the dark blue logo on light backgrounds
@@ -344,6 +432,8 @@ export const dataIconRegistry = {
     "data:superset": createRawSvgIcon(supersetSvg, "data-superset"),
     "data:celery": createRawSvgIcon(celerySvg, "data-celery"),
     "data:mqtt": createThemedSvgIcon(mqttSvg, mqttDarkSvg, "data-mqtt"),
+    "data:meilisearch": createRawSvgIcon(meilisearchSvg, "data-meilisearch"),
+    "data:typesense": createRawSvgIcon(typesenseSvg, "data-typesense"),
 } satisfies Record<string, ComponentIcon>;
 
 export const opsIconRegistry = {
@@ -405,6 +495,63 @@ export const opsIconRegistry = {
     "ops:sap": createRawSvgIcon(sapSvg, "ops-sap"),
     "ops:hubspot": createRawSvgIcon(hubspotSvg, "ops-hubspot"),
     "ops:zendesk": createThemedSvgIcon(zendeskSvg, zendeskDarkSvg, "ops-zendesk"),
+    "ops:podman": createRawSvgIcon(podmanSvg, "ops-podman"),
+    "ops:containerd": createRawSvgIcon(containerdSvg, "ops-containerd"),
+    "ops:portainer": createRawSvgIcon(portainerSvg, "ops-portainer"),
+    "ops:harbor": createRawSvgIcon(harborSvg, "ops-harbor"),
+    "ops:argo": createRawSvgIcon(argoSvg, "ops-argo"),
+    "ops:flux": createRawSvgIcon(fluxSvg, "ops-flux"),
+    "ops:k3s": createRawSvgIcon(k3sSvg, "ops-k3s"),
+    "ops:rancher": createRawSvgIcon(rancherSvg, "ops-rancher"),
+    "ops:linkerd": createRawSvgIcon(linkerdSvg, "ops-linkerd"),
+    "ops:vagrant": createRawSvgIcon(vagrantSvg, "ops-vagrant"),
+    "ops:packer": createRawSvgIcon(packerSvg, "ops-packer"),
+    "ops:git": createRawSvgIcon(gitSvg, "ops-git"),
+    "ops:sonarqube": createRawSvgIcon(sonarqubeSvg, "ops-sonarqube"),
+    "ops:artifactory": createRawSvgIcon(artifactorySvg, "ops-artifactory"),
+    "ops:trivy": createRawSvgIcon(trivySvg, "ops-trivy", { invertOnDark: true }),
+    "ops:snyk": createRawSvgIcon(snykSvg, "ops-snyk"),
+    "ops:falco": createRawSvgIcon(falcoSvg, "ops-falco"),
+    "ops:tailscale": createRawSvgIcon(tailscaleSvg, "ops-tailscale", { invertOnDark: true }),
+    "ops:wireguard": createRawSvgIcon(wireguardSvg, "ops-wireguard"),
+    "ops:openvpn": createRawSvgIcon(openvpnSvg, "ops-openvpn"),
+    "ops:netlify": createRawSvgIcon(netlifySvg, "ops-netlify"),
+    "ops:digitalocean": createRawSvgIcon(digitaloceanSvg, "ops-digitalocean"),
+    "ops:railway": createRawSvgIcon(railwaySvg, "ops-railway", { invertOnLight: true }),
+    "ops:render": createRawSvgIcon(renderSvg, "ops-render", { invertOnDark: true }),
+    "ops:heroku": createRawSvgIcon(herokuSvg, "ops-heroku", { invertOnDark: true }),
+    "ops:appwrite": createRawSvgIcon(appwriteSvg, "ops-appwrite"),
+    "ops:pocketbase": createRawSvgIcon(pocketbaseSvg, "ops-pocketbase"),
+    "ops:clerk": createRawSvgIcon(clerkSvg, "ops-clerk", { invertOnLight: true }),
+    "ops:supertokens": createRawSvgIcon(supertokensSvg, "ops-supertokens"),
+    "ops:paypal": createRawSvgIcon(paypalSvg, "ops-paypal"),
+    "ops:resend": createRawSvgIcon(resendSvg, "ops-resend", { invertOnLight: true }),
+    "ops:postman": createRawSvgIcon(postmanSvg, "ops-postman"),
+    "ops:swagger": createRawSvgIcon(swaggerSvg, "ops-swagger"),
+    "ops:openapi": createRawSvgIcon(openapiSvg, "ops-openapi"),
+    "ops:insomnia": createRawSvgIcon(insomniaSvg, "ops-insomnia", { invertOnDark: true }),
+    "ops:figma": createRawSvgIcon(figmaSvg, "ops-figma"),
+    "ops:notion": createRawSvgIcon(notionSvg, "ops-notion"),
+    "ops:discord": createRawSvgIcon(discordSvg, "ops-discord"),
+    "ops:telegram": createRawSvgIcon(telegramSvg, "ops-telegram"),
+    "ops:whatsapp": createRawSvgIcon(whatsappSvg, "ops-whatsapp"),
+    "ops:zoom": createRawSvgIcon(zoomSvg, "ops-zoom"),
+    "ops:wordpress": createRawSvgIcon(wordpressSvg, "ops-wordpress"),
+    "ops:shopify": createRawSvgIcon(shopifySvg, "ops-shopify"),
+    "ops:strapi": createRawSvgIcon(strapiSvg, "ops-strapi"),
+    "ops:sanity": createRawSvgIcon(sanitySvg, "ops-sanity", { invertOnLight: true }),
+    "ops:contentful": createRawSvgIcon(contentfulSvg, "ops-contentful"),
+    "ops:zapier": createRawSvgIcon(zapierSvg, "ops-zapier"),
+    "ops:posthog": createRawSvgIcon(posthogSvg, "ops-posthog"),
+    "ops:google-analytics": createRawSvgIcon(googleAnalyticsSvg, "ops-google-analytics"),
+    "ops:mixpanel": createRawSvgIcon(mixpanelSvg, "ops-mixpanel"),
+    "ops:ubuntu": createRawSvgIcon(ubuntuSvg, "ops-ubuntu"),
+    "ops:debian": createRawSvgIcon(debianSvg, "ops-debian"),
+    "ops:windows": createRawSvgIcon(windowsSvg, "ops-windows"),
+    "ops:apple": createRawSvgIcon(appleSvg, "ops-apple", { invertOnLight: true }),
+    "ops:pm2": createRawSvgIcon(pm2Svg, "ops-pm2"),
+    "ops:tomcat": createRawSvgIcon(tomcatSvg, "ops-tomcat"),
+    "ops:gunicorn": createRawSvgIcon(gunicornSvg, "ops-gunicorn"),
 } satisfies Record<string, ComponentIcon>;
 
 export const devIconRegistry = {
@@ -439,68 +586,66 @@ export const devIconRegistry = {
     "dev:android": createRawSvgIcon(androidSvg, "dev-android"),
     "dev:ios": createRawSvgIcon(iosSvg, "dev-ios", { invertOnDark: true }),
     "dev:linux": createRawSvgIcon(linuxSvg, "dev-linux"),
-} satisfies Record<string, ComponentIcon>;
-
-export const azureIconRegistry = {
-    "azure:virtual-machine": createRawSvgIcon(azureVirtualMachineSvg, "azure-virtual-machine"),
-    "azure:app-services": createRawSvgIcon(azureAppServicesSvg, "azure-app-services"),
-    "azure:function-apps": createRawSvgIcon(azureFunctionAppsSvg, "azure-function-apps"),
-    "azure:kubernetes-services": createRawSvgIcon(
-        azureKubernetesServicesSvg,
-        "azure-kubernetes-services",
-    ),
-    "azure:container-registries": createRawSvgIcon(
-        azureContainerRegistriesSvg,
-        "azure-container-registries",
-    ),
-    "azure:cosmos-db": createRawSvgIcon(azureAzureCosmosDbSvg, "azure-cosmos-db"),
-    "azure:sql-database": createRawSvgIcon(azureSqlDatabaseSvg, "azure-sql-database"),
-    "azure:database-postgresql-server": createRawSvgIcon(
-        azureAzureDatabasePostgresqlServerSvg,
-        "azure-database-postgresql-server",
-    ),
-    "azure:database-mysql-server": createRawSvgIcon(
-        azureAzureDatabaseMysqlServerSvg,
-        "azure-database-mysql-server",
-    ),
-    "azure:cache-redis": createRawSvgIcon(azureCacheRedisSvg, "azure-cache-redis"),
-    "azure:storage-accounts": createRawSvgIcon(azureStorageAccountsSvg, "azure-storage-accounts"),
-    "azure:service-bus": createRawSvgIcon(azureAzureServiceBusSvg, "azure-service-bus"),
-    "azure:event-hubs": createRawSvgIcon(azureEventHubsSvg, "azure-event-hubs"),
-    "azure:api-management-services": createRawSvgIcon(
-        azureApiManagementServicesSvg,
-        "azure-api-management-services",
-    ),
-    "azure:front-door-and-cdn-profiles": createRawSvgIcon(
-        azureFrontDoorAndCdnProfilesSvg,
-        "azure-front-door-and-cdn-profiles",
-    ),
-    "azure:application-gateways": createRawSvgIcon(
-        azureApplicationGatewaysSvg,
-        "azure-application-gateways",
-    ),
-    "azure:load-balancers": createRawSvgIcon(azureLoadBalancersSvg, "azure-load-balancers"),
-    "azure:virtual-networks": createRawSvgIcon(azureVirtualNetworksSvg, "azure-virtual-networks"),
-    "azure:firewalls": createRawSvgIcon(azureFirewallsSvg, "azure-firewalls"),
-    "azure:key-vaults": createRawSvgIcon(azureKeyVaultsSvg, "azure-key-vaults"),
-    "azure:application-insights": createRawSvgIcon(
-        azureApplicationInsightsSvg,
-        "azure-application-insights",
-    ),
-    "azure:log-analytics-workspaces": createRawSvgIcon(
-        azureLogAnalyticsWorkspacesSvg,
-        "azure-log-analytics-workspaces",
-    ),
-    "azure:devops": createRawSvgIcon(azureAzureDevopsSvg, "azure-devops"),
-    "azure:openai": createRawSvgIcon(azureAzureOpenaiSvg, "azure-openai"),
+    "dev:nuxt": createRawSvgIcon(nuxtSvg, "dev-nuxt"),
+    "dev:astro": createThemedSvgIcon(astroVariants.light, astroVariants.dark, "dev-astro"),
+    "dev:remix": createRawSvgIcon(remixSvg, "dev-remix", { invertOnLight: true }),
+    "dev:solidjs": createRawSvgIcon(solidjsSvg, "dev-solidjs"),
+    "dev:qwik": createRawSvgIcon(qwikSvg, "dev-qwik"),
+    "dev:bootstrap": createRawSvgIcon(bootstrapSvg, "dev-bootstrap"),
+    "dev:mui": createRawSvgIcon(muiSvg, "dev-mui"),
+    "dev:html5": createRawSvgIcon(html5Svg, "dev-html5"),
+    "dev:css3": createRawSvgIcon(css3Svg, "dev-css3"),
+    "dev:sass": createRawSvgIcon(sassSvg, "dev-sass"),
+    "dev:redux": createRawSvgIcon(reduxSvg, "dev-redux"),
+    "dev:zod": createRawSvgIcon(zodSvg, "dev-zod"),
+    "dev:bun": createRawSvgIcon(bunSvg, "dev-bun"),
+    "dev:deno": createRawSvgIcon(denoSvg, "dev-deno", { invertOnLight: true }),
+    "dev:fastify": createRawSvgIcon(fastifySvg, "dev-fastify", { invertOnLight: true }),
+    "dev:hono": createRawSvgIcon(honoSvg, "dev-hono"),
+    "dev:php": createRawSvgIcon(phpSvg, "dev-php", { invertOnLight: true }),
+    "dev:ruby": createRawSvgIcon(rubySvg, "dev-ruby"),
+    "dev:elixir": createRawSvgIcon(elixirSvg, "dev-elixir"),
+    "dev:scala": createRawSvgIcon(scalaSvg, "dev-scala"),
+    "dev:symfony": createRawSvgIcon(symfonySvg, "dev-symfony", { invertOnDark: true }),
+    "dev:spring": createRawSvgIcon(springSvg, "dev-spring"),
+    "dev:webassembly": createRawSvgIcon(webassemblySvg, "dev-webassembly"),
+    "dev:reactnative": createRawSvgIcon(reactnativeSvg, "dev-reactnative"),
+    "dev:expo": createRawSvgIcon(expoSvg, "dev-expo", { invertOnDark: true }),
+    "dev:dart": createRawSvgIcon(dartSvg, "dev-dart"),
+    "dev:electron": createRawSvgIcon(electronSvg, "dev-electron"),
+    "dev:tauri": createRawSvgIcon(tauriSvg, "dev-tauri"),
+    "dev:prisma": createRawSvgIcon(prismaSvg, "dev-prisma", { invertOnLight: true }),
+    "dev:drizzle": createRawSvgIcon(drizzleSvg, "dev-drizzle"),
+    "dev:typeorm": createRawSvgIcon(typeormSvg, "dev-typeorm"),
+    "dev:sequelize": createRawSvgIcon(sequelizeSvg, "dev-sequelize"),
+    "dev:trpc": createRawSvgIcon(trpcSvg, "dev-trpc"),
+    "dev:sidekiq": createRawSvgIcon(sidekiqSvg, "dev-sidekiq"),
+    "dev:jest": createRawSvgIcon(jestSvg, "dev-jest"),
+    "dev:vitest": createRawSvgIcon(vitestSvg, "dev-vitest"),
+    "dev:playwright": createRawSvgIcon(playwrightSvg, "dev-playwright"),
+    "dev:cypress": createRawSvgIcon(cypressVariants.mono, "dev-cypress", { invertOnDark: true }),
+    "dev:selenium": createRawSvgIcon(seleniumSvg, "dev-selenium"),
+    "dev:storybook": createRawSvgIcon(storybookSvg, "dev-storybook"),
+    "dev:pytest": createRawSvgIcon(pytestSvg, "dev-pytest"),
+    "dev:junit": createRawSvgIcon(junitSvg, "dev-junit"),
+    "dev:eslint": createThemedSvgIcon(eslintVariants.light, eslintVariants.dark, "dev-eslint"),
+    "dev:prettier": createRawSvgIcon(prettierSvg, "dev-prettier"),
+    "dev:npm": createRawSvgIcon(npmSvg, "dev-npm"),
+    "dev:pnpm": createRawSvgIcon(pnpmSvg, "dev-pnpm"),
+    "dev:yarn": createRawSvgIcon(yarnSvg, "dev-yarn"),
+    "dev:gradle": createRawSvgIcon(gradleSvg, "dev-gradle", { invertOnDark: true }),
+    "dev:webpack": createRawSvgIcon(webpackSvg, "dev-webpack"),
+    "dev:turbo": createRawSvgIcon(turboSvg, "dev-turbo"),
+    "dev:nx": createRawSvgIcon(nxSvg, "dev-nx", { invertOnLight: true }),
+    "dev:intellij-idea": createRawSvgIcon(intellijIdeaSvg, "dev-intellij-idea"),
+    "dev:cursor": createRawSvgIcon(cursorSvg, "dev-cursor", { invertOnLight: true }),
 } satisfies Record<string, ComponentIcon>;
 
 export const brandIconLabels: Record<
     | keyof typeof aiIconRegistry
     | keyof typeof dataIconRegistry
     | keyof typeof opsIconRegistry
-    | keyof typeof devIconRegistry
-    | keyof typeof azureIconRegistry,
+    | keyof typeof devIconRegistry,
     string
 > = {
     "ai:openai": "OpenAI",
@@ -612,30 +757,6 @@ export const brandIconLabels: Record<
     "dev:dotnet": ".NET",
     "dev:vue": "Vue",
     "dev:angular": "Angular",
-    "azure:virtual-machine": "Azure Virtual Machine",
-    "azure:app-services": "Azure App Service",
-    "azure:function-apps": "Azure Functions",
-    "azure:kubernetes-services": "Azure Kubernetes Service (AKS)",
-    "azure:container-registries": "Azure Container Registry",
-    "azure:cosmos-db": "Azure Cosmos DB",
-    "azure:sql-database": "Azure SQL Database",
-    "azure:database-postgresql-server": "Azure Database for PostgreSQL",
-    "azure:database-mysql-server": "Azure Database for MySQL",
-    "azure:cache-redis": "Azure Cache for Redis",
-    "azure:storage-accounts": "Azure Storage Account",
-    "azure:service-bus": "Azure Service Bus",
-    "azure:event-hubs": "Azure Event Hubs",
-    "azure:api-management-services": "Azure API Management",
-    "azure:front-door-and-cdn-profiles": "Azure Front Door and CDN",
-    "azure:application-gateways": "Azure Application Gateway",
-    "azure:load-balancers": "Azure Load Balancer",
-    "azure:virtual-networks": "Azure Virtual Network",
-    "azure:firewalls": "Azure Firewall",
-    "azure:key-vaults": "Azure Key Vault",
-    "azure:application-insights": "Application Insights",
-    "azure:log-analytics-workspaces": "Log Analytics Workspace",
-    "azure:devops": "Azure DevOps",
-    "azure:openai": "Azure OpenAI",
     "data:memcached": "Memcached",
     "data:oracle": "Oracle Database",
     "data:sql-server": "SQL Server",
@@ -707,4 +828,116 @@ export const brandIconLabels: Record<
     "ops:sap": "SAP",
     "ops:hubspot": "HubSpot",
     "ops:zendesk": "Zendesk",
+    "ops:podman": "Podman",
+    "ops:containerd": "containerd",
+    "ops:portainer": "Portainer",
+    "ops:harbor": "Harbor",
+    "ops:argo": "Argo",
+    "ops:flux": "Flux",
+    "ops:k3s": "K3s",
+    "ops:rancher": "Rancher",
+    "ops:linkerd": "Linkerd",
+    "ops:vagrant": "Vagrant",
+    "ops:packer": "Packer",
+    "ops:git": "Git",
+    "ops:sonarqube": "SonarQube",
+    "ops:artifactory": "Artifactory",
+    "ops:trivy": "Trivy",
+    "ops:snyk": "Snyk",
+    "ops:falco": "Falco",
+    "ops:tailscale": "Tailscale",
+    "ops:wireguard": "WireGuard",
+    "ops:openvpn": "OpenVPN",
+    "ops:netlify": "Netlify",
+    "ops:digitalocean": "DigitalOcean",
+    "ops:railway": "Railway",
+    "ops:render": "Render",
+    "ops:heroku": "Heroku",
+    "ops:appwrite": "Appwrite",
+    "ops:pocketbase": "PocketBase",
+    "ops:clerk": "Clerk",
+    "ops:supertokens": "SuperTokens",
+    "ops:paypal": "PayPal",
+    "ops:resend": "Resend",
+    "ops:postman": "Postman",
+    "ops:swagger": "Swagger",
+    "ops:openapi": "OpenAPI",
+    "ops:insomnia": "Insomnia",
+    "ops:figma": "Figma",
+    "ops:notion": "Notion",
+    "ops:discord": "Discord",
+    "ops:telegram": "Telegram",
+    "ops:whatsapp": "WhatsApp",
+    "ops:zoom": "Zoom",
+    "ops:wordpress": "WordPress",
+    "ops:shopify": "Shopify",
+    "ops:strapi": "Strapi",
+    "ops:sanity": "Sanity",
+    "ops:contentful": "Contentful",
+    "ops:zapier": "Zapier",
+    "ops:posthog": "PostHog",
+    "ops:google-analytics": "Google Analytics",
+    "ops:mixpanel": "Mixpanel",
+    "ops:ubuntu": "Ubuntu",
+    "ops:debian": "Debian",
+    "ops:windows": "Windows",
+    "ops:apple": "Apple",
+    "ops:pm2": "PM2",
+    "ops:tomcat": "Tomcat",
+    "ops:gunicorn": "Gunicorn",
+    "dev:nuxt": "Nuxt",
+    "dev:astro": "Astro",
+    "dev:remix": "Remix",
+    "dev:solidjs": "SolidJS",
+    "dev:qwik": "Qwik",
+    "dev:bootstrap": "Bootstrap",
+    "dev:mui": "MUI",
+    "dev:html5": "HTML5",
+    "dev:css3": "CSS3",
+    "dev:sass": "Sass",
+    "dev:redux": "Redux",
+    "dev:zod": "Zod",
+    "dev:bun": "Bun",
+    "dev:deno": "Deno",
+    "dev:fastify": "Fastify",
+    "dev:hono": "Hono",
+    "dev:php": "PHP",
+    "dev:ruby": "Ruby",
+    "dev:elixir": "Elixir",
+    "dev:scala": "Scala",
+    "dev:symfony": "Symfony",
+    "dev:spring": "Spring",
+    "dev:webassembly": "WebAssembly",
+    "dev:reactnative": "React Native",
+    "dev:expo": "Expo",
+    "dev:dart": "Dart",
+    "dev:electron": "Electron",
+    "dev:tauri": "Tauri",
+    "dev:prisma": "Prisma",
+    "dev:drizzle": "Drizzle",
+    "dev:typeorm": "TypeORM",
+    "dev:sequelize": "Sequelize",
+    "dev:trpc": "tRPC",
+    "dev:sidekiq": "Sidekiq",
+    "dev:jest": "Jest",
+    "dev:vitest": "Vitest",
+    "dev:playwright": "Playwright",
+    "dev:cypress": "Cypress",
+    "dev:selenium": "Selenium",
+    "dev:storybook": "Storybook",
+    "dev:pytest": "pytest",
+    "dev:junit": "JUnit",
+    "dev:eslint": "ESLint",
+    "dev:prettier": "Prettier",
+    "dev:npm": "npm",
+    "dev:pnpm": "pnpm",
+    "dev:yarn": "Yarn",
+    "dev:gradle": "Gradle",
+    "dev:webpack": "Webpack",
+    "dev:turbo": "Turborepo",
+    "dev:nx": "Nx",
+    "dev:intellij-idea": "IntelliJ IDEA",
+    "dev:cursor": "Cursor",
+    "data:meilisearch": "Meilisearch",
+    "data:typesense": "Typesense",
 };
