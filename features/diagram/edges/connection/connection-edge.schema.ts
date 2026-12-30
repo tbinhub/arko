@@ -3,7 +3,7 @@ import { z } from "zod";
 import {
     isComponentIconName,
     type ComponentIconName,
-} from "@/features/diagram/nodes/component/component-node-icons";
+} from "@/features/diagram/nodes/component/component-icon-names";
 import {
     CONNECTION_ANIMATION_TEXT_MAX_LENGTH,
     CONNECTION_BEND_POINT_LIMIT,

@@ -1,6 +1,6 @@
 import type { Connection } from "@xyflow/react";
 import { nanoid } from "nanoid";
-import { isComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
+import { isComponentIconName } from "@/features/diagram/nodes/component/component-icon-names";
 import { CONNECTION_EDGE_TYPE, DEFAULT_CONNECTION_EDGE_DATA } from "./connection-edge.constants";
 import { connectionEdgeDataSchema } from "./connection-edge.schema";
 import type { ConnectionEdge, ConnectionEdgeData } from "./connection-edge.types";

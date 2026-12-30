@@ -1,5 +1,5 @@
 import type { Node } from "@xyflow/react";
-import type { ComponentIconName } from "../component/component-node-icons";
+import type { ComponentIconName } from "../component/component-icon-names";
 import type { GroupColor } from "./group-node.colors";
 
 export type GroupNodeData = {

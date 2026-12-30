@@ -5,7 +5,7 @@ import {
     getComponentIconLabel,
     isBrandedComponentIconName,
     isComponentIconName,
-} from "./component-node-icons";
+} from "./component-icon-names";
 import { createComponentNode, normalizeComponentNode } from "./component-node.factory";
 
 const brandGroupIds = ["ai-tools", "data-tools", "ops-tools", "dev"];

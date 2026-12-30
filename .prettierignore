@@ -14,3 +14,4 @@ next-env.d.ts
 /skills/arko/SKILL.md
 /skills/arko/references/icons.md
 /public/agent.md
+/features/diagram/nodes/component/artwork/*.json

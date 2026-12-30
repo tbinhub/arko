@@ -16,13 +16,13 @@ import { cn } from "cn";
 import { nodeLibraryGroups } from "@/features/diagram/library/node-library";
 import {
     componentIconGroups,
-    getComponentIcon,
     getComponentIconLabel,
     isBrandedComponentIconName,
     type ComponentIconName,
-} from "./component-node-icons";
+} from "./component-icon-names";
+import { getComponentIcon } from "./component-node-icons";
 
-// System icons are offered in full
+// Outline system icons come first
 const systemSections = [
     { id: "service", label: "System", sourceIds: ["lucide", "tabler"] },
     { id: "lucide", label: "Lucide", sourceIds: ["lucide-more"] },
@@ -41,7 +41,7 @@ const brandSections = nodeLibraryGroups
 
 const pickerSections = [...systemSections, ...brandSections];
 
-// Thousands of icons would freeze the popover so they arrive while scrolling
+// Hundreds of icons at once would slow the popover down so they arrive while scrolling
 const ICON_BATCH = 120;
 
 function IconCell({

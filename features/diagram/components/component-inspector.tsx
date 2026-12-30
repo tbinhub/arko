@@ -43,7 +43,7 @@ import { IconShadow } from "@tabler/icons-react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ComponentIconPicker } from "@/features/diagram/nodes/component/component-icon-picker";
-import { isBrandedComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
+import { isBrandedComponentIconName } from "@/features/diagram/nodes/component/component-icon-names";
 import {
     componentPresetColorValues,
     componentPresetSwatches,

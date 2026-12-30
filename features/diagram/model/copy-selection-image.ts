@@ -1,4 +1,5 @@
 import { toBlob, toJpeg, toSvg } from "html-to-image";
+import { logosReady } from "@/features/diagram/nodes/component/component-logo-store";
 
 export type SelectionImageFormat = "png" | "svg";
 export type RenderedImage = { width: number; height: number; blob: Blob };
@@ -59,6 +60,7 @@ export async function renderDiagramImage(
     format: SelectionImageFormat | "jpeg",
     options: { background?: boolean; pixelRatio?: number; embedFonts?: boolean } = {},
 ): Promise<RenderedImage> {
+    await logosReady();
     const viewport = document.querySelector<HTMLElement>(".arko-canvas .react-flow__viewport");
     if (!viewport) throw new Error("The canvas is not available.");
 

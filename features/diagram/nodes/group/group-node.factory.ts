@@ -1,7 +1,7 @@
 import type { XYPosition } from "@xyflow/react";
 import { nanoid } from "nanoid";
 import { DEFAULT_GROUP_COLOR, type GroupColor } from "./group-node.colors";
-import type { ComponentIconName } from "../component/component-node-icons";
+import type { ComponentIconName } from "../component/component-icon-names";
 import { DEFAULT_GROUP_TITLE, FRAME_Z_INDEX, GROUP_NODE_TYPE } from "./group-node.constants";
 import { groupNodeSchema } from "./group-node.schema";
 import type { GroupNode } from "./group-node.types";

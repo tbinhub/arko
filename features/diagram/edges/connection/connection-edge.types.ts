@@ -1,6 +1,6 @@
 import type { ForeignKey } from "../../nodes/erd/constraints";
 import type { Edge } from "@xyflow/react";
-import type { ComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
+import type { ComponentIconName } from "@/features/diagram/nodes/component/component-icon-names";
 
 export const connectionColorPresets = [
     "default",

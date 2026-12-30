@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { cn } from "cn";
-import { isBrandedComponentIconName } from "./component-node-icons";
+import { isBrandedComponentIconName } from "./component-icon-names";
 import type { ComponentNodeData } from "./component-node.types";
 
 const presetClasses = {

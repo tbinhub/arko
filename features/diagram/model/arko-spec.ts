@@ -30,7 +30,7 @@ import {
 import {
     isBrandedComponentIconName,
     type ComponentIconName,
-} from "@/features/diagram/nodes/component/component-node-icons";
+} from "@/features/diagram/nodes/component/component-icon-names";
 import { getRecommendedComponentNodeDimensions } from "@/features/diagram/nodes/component/component-node-sizing";
 import {
     componentBorderStyles,

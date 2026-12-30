@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { componentIconNames } from "@/features/diagram/nodes/component/component-node-icons";
+import { componentIconNames } from "@/features/diagram/nodes/component/component-icon-names";
 import { getAbsolutePosition } from "@/features/diagram/nodes/group/group-selection";
 import { countEdgeCrossings } from "./auto-layout";
 import { parseArkoFile, serializeArkoFile } from "./arko-file";

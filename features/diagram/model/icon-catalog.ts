@@ -4,7 +4,7 @@ import {
     getComponentIconLabel,
     isComponentIconName,
     type ComponentIconName,
-} from "@/features/diagram/nodes/component/component-node-icons";
+} from "@/features/diagram/nodes/component/component-icon-names";
 
 export type IconResolution =
     | { ok: true; name: ComponentIconName }

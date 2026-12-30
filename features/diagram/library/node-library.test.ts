@@ -1,4 +1,4 @@
-import { isBrandedComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
+import { isBrandedComponentIconName } from "@/features/diagram/nodes/component/component-icon-names";
 import { describe, expect, it } from "vitest";
 import { findNodeLibraryItem, nodeLibraryGroups } from "./node-library";
 

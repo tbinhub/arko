@@ -1,6 +1,6 @@
 import type { ConnectionColorPreset } from "@/features/diagram/edges/connection/connection-edge.types";
 import type { ComponentColorPreset } from "@/features/diagram/nodes/component/component-node.types";
-import type { ComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
+import type { ComponentIconName } from "@/features/diagram/nodes/component/component-icon-names";
 import { diagramSchemaVersion, type DiagramDocument } from "@/features/diagram/model/types";
 import type { DiagramTemplate } from "@/features/templates/model/types";
 import { component, connection } from "./template-helpers";

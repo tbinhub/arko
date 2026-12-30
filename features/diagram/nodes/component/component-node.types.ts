@@ -1,7 +1,7 @@
 import type { Node } from "@xyflow/react";
 import type { DbTable } from "../erd/table-model";
 import type { UmlClass } from "../uml/class-model";
-import type { ComponentIconName } from "./component-node-icons";
+import type { ComponentIconName } from "./component-icon-names";
 import type { CustomIconAsset } from "@/features/diagram/library/custom-icon.types";
 
 export const componentColorPresets = [

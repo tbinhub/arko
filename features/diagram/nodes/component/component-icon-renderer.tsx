@@ -1,19 +1,14 @@
-import {
-    createElement,
-    Fragment,
-    type ComponentType,
-    type ForwardRefExoticComponent,
-    type RefAttributes,
-    type SVGProps,
-} from "react";
+import type { ComponentType, ForwardRefExoticComponent, RefAttributes, SVGProps } from "react";
+import { cn } from "cn";
 
-type ComponentIconProps = SVGProps<SVGSVGElement>;
+export type ComponentIconProps = SVGProps<SVGSVGElement>;
 
 export type ComponentIcon =
     | ComponentType<ComponentIconProps>
     | ForwardRefExoticComponent<ComponentIconProps & RefAttributes<SVGSVGElement>>;
 
-function scopeSvgIdentifiers(svg: string, scope: string) {
+// Ids inside a drawing get a prefix so two logos on one page never mix
+export function scopeSvgIdentifiers(svg: string, scope: string) {
     const normalizedSvg = svg.replace(/<\?xml[\s\S]*?\?>/g, "").trim();
     const scopedClasses = normalizedSvg.replace(/class="([^"]+)"/g, (_, classNames: string) => {
         const value = classNames
@@ -33,64 +28,53 @@ function scopeSvgIdentifiers(svg: string, scope: string) {
         .replace(/(href|xlink:href)="#([^"]+)"/g, `$1="#${scope}-$2"`);
 }
 
-type RawSvgIconOptions = {
-    /** Black-only logos disappear on a dark canvas, so flip them to white there. */
-    invertOnDark?: boolean;
-    /** White-only logos disappear on a light canvas, so flip them to black there. */
-    invertOnLight?: boolean;
-    /** Tailwind display classes; themed icons use them to show only one variant per theme. */
+type LogoSvgProps = ComponentIconProps & {
+    svg: string | undefined;
+    scope: string;
+    // Tailwind display classes so a themed logo shows one drawing per theme
     displayClassName?: string;
+    invert?: "light" | "dark";
 };
 
-export function createRawSvgIcon(
-    svg: string,
-    scope: string,
-    {
-        invertOnDark = false,
-        invertOnLight = false,
-        displayClassName = "inline-flex",
-    }: RawSvgIconOptions = {},
-): ComponentType<ComponentIconProps> {
-    const scopedSvg = scopeSvgIdentifiers(svg, scope);
-    const baseClassName = `${displayClassName} shrink-0 [&>svg]:size-full ${invertOnDark ? "dark:invert" : ""} ${invertOnLight ? "invert dark:invert-0" : ""}`;
+const invertClassNames = {
+    dark: "dark:invert",
+    light: "invert dark:invert-0",
+};
 
-    function RawSvgIcon({ className, "aria-label": ariaLabel, role }: ComponentIconProps) {
-        return createElement("span", {
-            "aria-hidden": ariaLabel ? undefined : true,
-            "aria-label": ariaLabel,
-            "data-cloud-icon": scope,
-            role,
-            className: `${baseClassName} ${className ?? ""}`,
-            dangerouslySetInnerHTML: { __html: scopedSvg },
-        });
+export function LogoSvg({
+    svg,
+    scope,
+    displayClassName = "inline-flex",
+    invert,
+    className,
+    "aria-label": ariaLabel,
+    role,
+}: LogoSvgProps) {
+    return (
+        <span
+            aria-hidden={ariaLabel ? undefined : true}
+            aria-label={ariaLabel}
+            data-cloud-icon={scope}
+            role={role}
+            className={cn(
+                displayClassName,
+                "shrink-0 [&>svg]:size-full",
+                invert && invertClassNames[invert],
+                className,
+            )}
+            dangerouslySetInnerHTML={{ __html: svg ?? "" }}
+        />
+    );
+}
+
+// A logo from artwork that is already in the bundle
+export function createRawSvgIcon(svg: string, scope: string): ComponentType<ComponentIconProps> {
+    const scopedSvg = scopeSvgIdentifiers(svg, scope);
+
+    function RawSvgIcon(props: ComponentIconProps) {
+        return <LogoSvg {...props} svg={scopedSvg} scope={scope} />;
     }
 
     RawSvgIcon.displayName = `CloudIcon(${scope})`;
     return RawSvgIcon;
-}
-
-/** A logo that ships separate artwork for light and dark themes; only the matching one shows. */
-export function createThemedSvgIcon(
-    lightSvg: string,
-    darkSvg: string,
-    scope: string,
-): ComponentType<ComponentIconProps> {
-    const LightIcon = createRawSvgIcon(lightSvg, `${scope}-light`, {
-        displayClassName: "inline-flex dark:hidden",
-    });
-    const DarkIcon = createRawSvgIcon(darkSvg, `${scope}-dark`, {
-        displayClassName: "hidden dark:inline-flex",
-    });
-
-    function ThemedSvgIcon(props: ComponentIconProps) {
-        return createElement(
-            Fragment,
-            null,
-            createElement(LightIcon, props),
-            createElement(DarkIcon, props),
-        );
-    }
-
-    ThemedSvgIcon.displayName = `CloudIcon(${scope})`;
-    return ThemedSvgIcon;
 }

@@ -1,11 +1,9 @@
 import { createComponentNodeData } from "@/features/diagram/nodes/component/component-node.factory";
 import {
     componentIconGroups,
-    getComponentIcon,
     getComponentIconLabel,
-    type ComponentIcon,
     type ComponentIconName,
-} from "@/features/diagram/nodes/component/component-node-icons";
+} from "@/features/diagram/nodes/component/component-icon-names";
 import type { ComponentNodeData } from "@/features/diagram/nodes/component/component-node.types";
 import { createColumnId } from "@/features/diagram/nodes/erd/table-model";
 import type { CustomIconRecord } from "./custom-icon.types";
@@ -16,7 +14,6 @@ export const ARKO_NODE_DATA_DRAG_TYPE = "application/x-arko-node-data";
 export type NodeLibraryItem = {
     id: string;
     label: string;
-    icon: ComponentIcon;
     iconName: ComponentIconName;
     customIcon?: CustomIconRecord;
     createData: () => ComponentNodeData;
@@ -42,7 +39,6 @@ function defineNodeLibraryItem({
     return {
         id,
         label,
-        icon: getComponentIcon(icon),
         iconName: icon,
         createData: () =>
             createComponentNodeData({
@@ -720,7 +716,6 @@ export const nodeLibraryGroups: readonly NodeLibraryGroup[] = [
             {
                 id: "class",
                 label: "Class",
-                icon: getComponentIcon("braces"),
                 iconName: "braces",
                 createData: () =>
                     createComponentNodeData({
@@ -733,7 +728,6 @@ export const nodeLibraryGroups: readonly NodeLibraryGroup[] = [
             {
                 id: "db-table",
                 label: "Table",
-                icon: getComponentIcon("database"),
                 iconName: "database",
                 createData: () =>
                     createComponentNodeData({
@@ -792,7 +786,6 @@ export function createCustomIconLibraryItem(record: CustomIconRecord): NodeLibra
     return {
         id: `custom-icon:${record.id}`,
         label: record.name,
-        icon: getComponentIcon("box"),
         iconName: "box",
         customIcon: record,
         createData: () =>

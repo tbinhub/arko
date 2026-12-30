@@ -2,7 +2,7 @@ import {
     DEFAULT_FRAME_TITLE,
     FRAME_SIZE,
 } from "@/features/diagram/nodes/group/group-node.constants";
-import type { ComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
+import type { ComponentIconName } from "@/features/diagram/nodes/component/component-icon-names";
 import { COMPONENT_DESCRIPTION_MAX_LENGTH } from "@/features/diagram/nodes/component/component-node.constants";
 import type { Connection, EdgeChangeset, NodeChangeset, Viewport } from "@xyflow/react";
 import { nanoid } from "nanoid";

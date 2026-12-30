@@ -5,7 +5,7 @@ import {
     STARTER_SEQUENCE_SIZE,
 } from "@/features/diagram/nodes/sequence/sequence-node.constants";
 import Image from "next/image";
-import { useDeferredValue, useMemo, useState } from "react";
+import { createElement, useDeferredValue, useMemo, useState } from "react";
 import {
     ArrowRightLeft,
     ChevronsDown,
@@ -69,7 +69,8 @@ import {
     ARKO_FRAME_DRAG_TYPE,
     FRAME_SIZE,
 } from "@/features/diagram/nodes/group/group-node.constants";
-import { isBrandedComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
+import { isBrandedComponentIconName } from "@/features/diagram/nodes/component/component-icon-names";
+import { getComponentIcon } from "@/features/diagram/nodes/component/component-node-icons";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { EditorPanelHeader } from "./editor-panel-header";
 import { getRecommendedComponentNodeDimensions } from "@/features/diagram/nodes/component/component-node-sizing";
@@ -77,7 +78,6 @@ import { getRecommendedComponentNodeDimensions } from "@/features/diagram/nodes/
 function LibraryItem({ item }: { item: NodeLibraryItem }) {
     const addComponentNode = useDiagramStore((state) => state.addComponentNode);
     const { screenToFlowPosition } = useReactFlow();
-    const Icon = item.icon;
 
     function addAtCanvasCenter() {
         const position = screenToFlowPosition({
@@ -130,13 +130,13 @@ function LibraryItem({ item }: { item: NodeLibraryItem }) {
                         className="pointer-events-none size-7 object-contain"
                     />
                 ) : (
-                    <Icon
-                        className={cn(
+                    createElement(getComponentIcon(item.iconName), {
+                        className: cn(
                             "pointer-events-none text-muted-foreground transition-colors group-hover:text-foreground",
                             isBrandedComponentIconName(item.iconName) ? "size-6" : "size-5",
-                        )}
-                        strokeWidth={1.8}
-                    />
+                        ),
+                        strokeWidth: 1.8,
+                    })
                 )}
                 <span className="pointer-events-none block w-full truncate text-xs leading-tight font-medium">
                     {item.label}

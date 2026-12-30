@@ -22,10 +22,8 @@ import {
 } from "react";
 import { useReducedMotion } from "motion/react";
 import { useTheme } from "next-themes";
-import {
-    getComponentIcon,
-    isBrandedComponentIconName,
-} from "@/features/diagram/nodes/component/component-node-icons";
+import { isBrandedComponentIconName } from "@/features/diagram/nodes/component/component-icon-names";
+import { getComponentIcon } from "@/features/diagram/nodes/component/component-node-icons";
 import { ConnectionToolbar } from "@/features/diagram/components/floating-toolbar";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { connectionPresetColorValues } from "./connection-edge-appearance";

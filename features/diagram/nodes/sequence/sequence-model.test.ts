@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
+import type { ComponentIconName } from "@/features/diagram/nodes/component/component-icon-names";
 import {
     addFragmentSection,
     addParticipant,

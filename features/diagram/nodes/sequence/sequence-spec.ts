@@ -1,4 +1,4 @@
-import type { ComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
+import type { ComponentIconName } from "@/features/diagram/nodes/component/component-icon-names";
 import {
     componentColorPresets,
     type ComponentColorPreset,

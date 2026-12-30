@@ -5,7 +5,7 @@ import {
     CUSTOM_ICON_MAX_DATA_URL_LENGTH,
     customIconMimeTypes,
 } from "@/features/diagram/library/custom-icon.types";
-import { isComponentIconName, type ComponentIconName } from "./component-node-icons";
+import { isComponentIconName, type ComponentIconName } from "./component-icon-names";
 import {
     componentBorderStyles,
     componentBorderWidths,

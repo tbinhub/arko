@@ -1,6 +1,6 @@
 import type { XYPosition } from "@xyflow/react";
 import { nanoid } from "nanoid";
-import { isComponentIconName } from "./component-node-icons";
+import { isComponentIconName } from "./component-icon-names";
 import {
     COMPONENT_NODE_TYPE,
     DEFAULT_COMPONENT_APPEARANCE,
