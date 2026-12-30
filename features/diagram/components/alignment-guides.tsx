@@ -1,7 +1,8 @@
-import { ViewportPortal } from "@xyflow/react";
+import { useViewport, ViewportPortal } from "@xyflow/react";
 import type { NodeAlignment } from "@/features/diagram/model/alignment-guides";
 
-export function AlignmentGuides({ alignment, zoom }: { alignment: NodeAlignment; zoom: number }) {
+export function AlignmentGuides({ alignment }: { alignment: NodeAlignment }) {
+    const { zoom } = useViewport();
     const thickness = 1.5 / zoom;
 
     return (

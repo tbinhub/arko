@@ -9,7 +9,6 @@ import {
     SelectionMode,
     useReactFlow,
     useNodesInitialized,
-    useViewport,
     type EdgeTypes,
     type OnNodeDrag,
     type NodeTypes,
@@ -68,6 +67,20 @@ const nodeTypes: NodeTypes = {
 };
 const edgeTypes: EdgeTypes = { connection: ConnectionEdgeComponent };
 
+const styledCopies = {
+    "arko-focused": new WeakMap<object, object>(),
+    "arko-dimmed": new WeakMap<object, object>(),
+};
+
+// The same item gives the same styled copy so nodes that did not change are not drawn again
+function withClassName<Item extends object>(item: Item, className: keyof typeof styledCopies) {
+    const known = styledCopies[className].get(item);
+    if (known) return known as Item;
+    const copy: Item = { ...item, className };
+    styledCopies[className].set(item, copy);
+    return copy;
+}
+
 export function DiagramCanvas() {
     const canvasRef = useRef<HTMLDivElement>(null);
     const [alignment, setAlignment] = useState<NodeAlignment | null>(null);
@@ -97,7 +110,6 @@ export function DiagramCanvas() {
     const finishMarqueeSelection = useDiagramStore((state) => state.finishMarqueeSelection);
     const beginTransaction = useDiagramStore((state) => state.beginTransaction);
     const setViewport = useDiagramStore((state) => state.setViewport);
-    const viewport = useDiagramStore((state) => state.document.viewport);
     const addComponentNode = useDiagramStore((state) => state.addComponentNode);
     const addShapeNode = useDiagramStore((state) => state.addShapeNode);
     const addSequenceNode = useDiagramStore((state) => state.addSequenceNode);
@@ -116,19 +128,21 @@ export function DiagramCanvas() {
         return {
             shownNodes: nodes.map((node) =>
                 node.id === focused.id
-                    ? { ...node, className: "arko-focused" }
+                    ? withClassName(node, "arko-focused")
                     : node.type === "group" || involved.has(node.id)
                       ? node
-                      : { ...node, className: "arko-dimmed" },
+                      : withClassName(node, "arko-dimmed"),
             ),
             shownEdges: edges.map((edge) =>
-                trace.edgeIds.has(edge.id) ? edge : { ...edge, className: "arko-dimmed" },
+                trace.edgeIds.has(edge.id) ? edge : withClassName(edge, "arko-dimmed"),
             ),
         };
     }, [nodes, edges, focusedNodeId, selectedNodeId, canvasSettings.dependencyFocus]);
     const marqueeStart = useRef<{ x: number; y: number } | null>(null);
     const storeApi = useDiagramStoreApi();
-    const { screenToFlowPosition, fitView, zoomIn, zoomOut } = useReactFlow();
+    // Only the first render needs it because the canvas owns the viewport afterwards
+    const [initialViewport] = useState(() => storeApi.getState().document.viewport);
+    const { screenToFlowPosition, fitView, zoomIn, zoomOut, getZoom } = useReactFlow();
     const layoutRun = useDiagramStore((state) => state.layoutRun);
     const lastLayoutRun = useRef(layoutRun);
     // While an auto layout settles, nodes glide to their new place instead of jumping.
@@ -179,7 +193,6 @@ export function DiagramCanvas() {
         );
         return () => cancelAnimationFrame(frame);
     }, [layoutRun, fitView, storeApi]);
-    const { zoom } = useViewport();
 
     // Alignment is computed in canvas coordinates against every other visible node, so guides
     // line up (and are drawn in the right place) for nodes inside groups too. It reads the latest
@@ -200,7 +213,7 @@ export function DiagramCanvas() {
         const others = latestNodes
             .filter((item) => !moving.has(item.id) && !ancestors.has(item.id))
             .map(toAbsolute);
-        const alignment = getNodeAlignment(toAbsolute(node), others, 16 / zoom);
+        const alignment = getNodeAlignment(toAbsolute(node), others, 16 / getZoom());
         if (!alignment) return { alignment: null, position: null };
 
         const origin = node.parentId
@@ -402,7 +415,7 @@ export function DiagramCanvas() {
                     snapToGrid={canvasSettings.snapToGrid}
                     snapGrid={[16, 16]}
                     fitView
-                    defaultViewport={viewport}
+                    defaultViewport={initialViewport}
                     onMoveEnd={(_, nextViewport) => setViewport(nextViewport)}
                     fitViewOptions={{ padding: "10%", maxZoom: 1 }}
                     minZoom={0.05}
@@ -418,7 +431,7 @@ export function DiagramCanvas() {
                             color="color-mix(in oklch, var(--muted-foreground) 22%, transparent)"
                         />
                     ) : null}
-                    {alignment ? <AlignmentGuides alignment={alignment} zoom={zoom} /> : null}
+                    {alignment ? <AlignmentGuides alignment={alignment} /> : null}
                 </ReactFlow>
                 <CanvasToolbar
                     activeTool={activeTool}
