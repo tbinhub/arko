@@ -40,6 +40,14 @@ import { componentColorPresets } from "@/features/diagram/nodes/component/compon
 import { groupColors } from "@/features/diagram/nodes/group/group-node.colors";
 import { actions, generationModes } from "@/features/diagram/nodes/erd/constraints";
 import { classKinds, memberVisibilities } from "@/features/diagram/nodes/uml/class-model";
+import {
+    fragmentKinds,
+    messageKinds,
+    participantShapes,
+    SEQUENCE_MAX_PARTICIPANTS,
+    SEQUENCE_MAX_STEPS,
+    splittableFragments,
+} from "@/features/diagram/nodes/sequence/sequence-model";
 import { createDiagramDocument } from "@/features/diagram/model/templates";
 import { buildOpenLink, readOpenLink } from "./link";
 
@@ -133,6 +141,13 @@ function catalog() {
             shapes: specShapes,
             fontSizes: specFontSizes,
             alignments: specAlignments,
+        },
+        sequence: {
+            participantShapes,
+            messageTypes: messageKinds,
+            fragments: fragmentKinds,
+            splittableFragments,
+            limits: { participants: SEQUENCE_MAX_PARTICIPANTS, rows: SEQUENCE_MAX_STEPS },
         },
         groups: { colors: groupColors },
         edges: {

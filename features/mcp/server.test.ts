@@ -97,3 +97,33 @@ describe("mcp server", () => {
         expect(readOpenLink(link!)).toBe("héllo".repeat(10));
     });
 });
+
+describe("mcp sequence", () => {
+    const flow = {
+        format: "arko-spec",
+        version: 1,
+        title: "Flow",
+        nodes: [
+            {
+                id: "s",
+                label: "Login",
+                sequence: {
+                    participants: ["app", "api"],
+                    messages: [{ from: "app", to: "api", label: "POST /login" }],
+                },
+            },
+        ],
+    };
+
+    it("checks, creates, reads back and describes a sequence", async () => {
+        const check = await tool("arko_check", { spec: flow });
+        expect(check.data.valid).toBe(true);
+        const made = await tool("arko_create", { spec: flow });
+        expect(made.isError).toBe(false);
+        const read = await tool("arko_read", { link: made.data.link });
+        expect(read.data.spec.nodes[0].sequence.messages[0].label).toBe("POST /login");
+        expect((await tool("arko_trace", { spec: flow, node: "s" })).isError).toBe(false);
+        const catalog = await tool("arko_catalog", {});
+        expect(catalog.data.sequence.fragments).toContain("alt");
+    });
+});

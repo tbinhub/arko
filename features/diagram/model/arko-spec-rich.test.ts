@@ -402,3 +402,82 @@ describe("class hierarchies", () => {
         }
     });
 });
+
+const sequenceNode = {
+    id: "checkout",
+    kind: "sequence",
+    label: "Checkout",
+    sequence: {
+        numbered: true,
+        participants: [
+            { id: "user", label: "Customer", shape: "actor" },
+            { id: "web", label: "Web App", icon: "globe" },
+            { id: "pay", label: "Payments", color: "violet" },
+        ],
+        messages: [
+            { from: "user", to: "web", label: "Place order" },
+            { from: "web", to: "pay", label: "Charge card" },
+            {
+                fragment: "alt",
+                label: "accepted",
+                messages: [{ from: "pay", to: "web", label: "paid", type: "reply" }],
+                else: [
+                    {
+                        label: "declined",
+                        messages: [{ from: "pay", to: "web", label: "declined", type: "reply" }],
+                    },
+                ],
+            },
+            { note: "Stock is held for ten minutes", over: ["web", "pay"] },
+            { from: "web", to: "user", label: "Show result", type: "reply" },
+        ],
+    },
+};
+
+describe("sequence nodes", () => {
+    const spec = (nodes: unknown[], extra: object = {}) => ({
+        format: "arko-spec",
+        version: 1,
+        nodes,
+        ...extra,
+    });
+
+    it("builds a block sized by its content inside a group next to a component", () => {
+        const diagram = buildDiagramFromSpec(
+            spec(
+                [
+                    { ...sequenceNode, group: "g" },
+                    { id: "api", label: "API" },
+                ],
+                {
+                    groups: [{ id: "g", label: "Flows" }],
+                    edges: [],
+                },
+            ),
+        );
+        const node = diagram.nodes.find((item) => item.id === "checkout");
+        expect(node?.type).toBe("sequence");
+        expect(node?.parentId).toBe("g");
+        expect(node!.width).toBeGreaterThan(300);
+    });
+
+    it("names the place of a participant that is not listed", () => {
+        const broken = structuredClone(sequenceNode);
+        const fragment = broken.sequence.messages[2] as {
+            else: { messages: { to: string }[] }[];
+        };
+        fragment.else[0]!.messages[0]!.to = "bank";
+        expect(problems(spec([broken]))).toContain('messages[2] else[0] messages[0] field "to"');
+    });
+
+    it("refuses lines to the block and sizes on it", () => {
+        const nodes = [sequenceNode, { id: "api", label: "API" }];
+        expect(problems(spec(nodes, { edges: [{ from: "api", to: "checkout" }] }))).toContain(
+            "points at the sequence",
+        );
+        expect(problems(spec([{ ...sequenceNode, width: 400 }]))).toContain('has no "width"');
+        expect(problems(spec([{ id: "s", label: "S", kind: "sequence" }]))).toContain(
+            'needs a "sequence" object',
+        );
+    });
+});

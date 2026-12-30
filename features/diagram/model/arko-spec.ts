@@ -82,6 +82,9 @@ import {
     type RouterRect,
     type RouterRequest,
 } from "./orthogonal-router";
+import { createSequenceNode } from "@/features/diagram/nodes/sequence/sequence-node.factory";
+import type { SequenceNodeData } from "@/features/diagram/nodes/sequence/sequence-model";
+import { readSequenceSpec } from "@/features/diagram/nodes/sequence/sequence-spec";
 import type { ArkoFileContent } from "./arko-file";
 import { resolveIconName } from "./icon-catalog";
 import type { DiagramEdge, DiagramNode } from "./types";
@@ -133,7 +136,7 @@ export const specStyleKeys = [
     "iconBackground",
     "iconSize",
 ] as const;
-export const specNodeKinds = ["component", "shape", "text", "class", "table"] as const;
+export const specNodeKinds = ["component", "shape", "text", "class", "table", "sequence"] as const;
 export const specShapes = [
     "rectangle",
     "ellipse",
@@ -386,6 +389,30 @@ function finishColumnEdges(
 }
 
 // A shape or a text note: no icon, the label is its text
+// Returns null after it has said what is wrong with the name
+function readIcon(check: Checker, where: string, value: unknown): ComponentIconName | null {
+    if (typeof value !== "string" || !value.trim()) {
+        check.add(`${where} field "icon" must be an icon name.`);
+        return null;
+    }
+    const found = resolveIconName(value);
+    if (found.ok) return found.name;
+    if (found.reason === "ambiguous") {
+        check.add(
+            `${where} icon "${value}" fits several icons. Use the exact name, one of ${quoted(found.suggestions.slice(0, 6))}.`,
+        );
+    } else {
+        check.add(
+            `${where} icon "${value}" does not exist.${
+                found.suggestions.length
+                    ? ` Did you mean ${quoted(found.suggestions)}?`
+                    : ` Pick a name from the icon list.`
+            }`,
+        );
+    }
+    return null;
+}
+
 function buildDrawnNode(node: SpecNode, draggable: boolean): DiagramNode {
     const kind: ShapeKind = node.kind === "text" ? "text" : (node.shape ?? "rectangle");
     const style = node.style ?? {};
@@ -605,6 +632,7 @@ type SpecNode = SpecBox & {
     uml?: UmlClass;
     table?: DbTable;
     columnIds?: Map<string, string>;
+    sequence?: SequenceNodeData;
     shape?: (typeof specShapes)[number];
     fontSize?: (typeof shapeFontSizes)[number];
     align?: (typeof shapeTextAlignments)[number];
@@ -628,6 +656,8 @@ type SpecGroup = SpecBox & {
     label: string;
     group?: string;
     color?: GroupColor;
+    icon: ComponentIconName | null;
+    frame: boolean;
     description?: string;
     transparent?: boolean;
     locked?: boolean;
@@ -1072,6 +1102,8 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
             "description",
             "transparent",
             "locked",
+            "icon",
+            "frame",
             "x",
             "y",
             "width",
@@ -1086,13 +1118,16 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
         const description = check.text(where, "description", raw.description, {
             max: COMPONENT_DESCRIPTION_MAX_LENGTH,
         });
-        for (const field of ["transparent", "locked"] as const) {
+        for (const field of ["transparent", "locked", "frame"] as const) {
             if (raw[field] !== undefined && typeof raw[field] !== "boolean") {
                 check.add(`${where} field "${field}" must be true or false.`);
             }
         }
+        const icon = raw.icon === undefined ? null : readIcon(check, where, raw.icon);
         if (label) {
             groups.push({
+                icon,
+                frame: raw.frame === true,
                 id,
                 label,
                 group: parent,
@@ -1135,6 +1170,7 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
             "bold",
             "class",
             "table",
+            "sequence",
         ]);
         // A "shape" field alone makes a shape, and a note is a node of kind "text"
         const kind =
@@ -1149,7 +1185,9 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
                   ? "class"
                   : raw.table !== undefined
                     ? "table"
-                    : "component");
+                    : raw.sequence !== undefined
+                      ? "sequence"
+                      : "component");
         const drawn = kind === "shape" || kind === "text";
         if (drawn) {
             for (const field of ["icon", "layout", "frame", "size", "description"]) {
@@ -1160,6 +1198,25 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
                 }
             }
         } else {
+            if (kind === "sequence") {
+                for (const field of [
+                    "layout",
+                    "frame",
+                    "size",
+                    "icon",
+                    "style",
+                    "color",
+                    "description",
+                    "width",
+                    "height",
+                ]) {
+                    if (raw[field] !== undefined) {
+                        check.add(
+                            `${where} is a sequence and has no "${field}". Its size follows its messages.`,
+                        );
+                    }
+                }
+            }
             if (kind === "class" || kind === "table") {
                 for (const field of ["layout", "frame", "size"]) {
                     if (raw[field] !== undefined) {
@@ -1248,26 +1305,8 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
 
         let icon: ComponentIconName =
             kind === "class" ? "braces" : kind === "table" ? "database" : DEFAULT_COMPONENT_ICON;
-        if (!drawn && raw.icon !== undefined && raw.icon !== null) {
-            if (typeof raw.icon !== "string" || !raw.icon.trim()) {
-                check.add(`${where} field "icon" must be an icon name.`);
-            } else {
-                const found = resolveIconName(raw.icon);
-                if (found.ok) icon = found.name;
-                else if (found.reason === "ambiguous") {
-                    check.add(
-                        `${where} icon "${raw.icon}" fits several icons. Use the exact name, one of ${quoted(found.suggestions.slice(0, 6))}.`,
-                    );
-                } else {
-                    check.add(
-                        `${where} icon "${raw.icon}" does not exist.${
-                            found.suggestions.length
-                                ? ` Did you mean ${quoted(found.suggestions)}?`
-                                : ` Pick a name from the icon list.`
-                        }`,
-                    );
-                }
-            }
+        if (!drawn && kind !== "sequence" && raw.icon !== undefined && raw.icon !== null) {
+            icon = readIcon(check, where, raw.icon) ?? icon;
         }
         if (raw.locked !== undefined && typeof raw.locked !== "boolean") {
             check.add(`${where} field "locked" must be true or false.`);
@@ -1310,8 +1349,28 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
         } else if (raw.table !== undefined) {
             check.add(`${where} has a "table" object. Use kind "table" for a database table.`);
         }
+        let sequence: SequenceNodeData | undefined;
+        if (kind === "sequence") {
+            if (raw.sequence === undefined) {
+                check.add(
+                    `${where} is a sequence and needs a "sequence" object with "participants" and "messages".`,
+                );
+            } else {
+                sequence = readSequenceSpec(
+                    where,
+                    raw.sequence,
+                    label ?? "",
+                    raw.locked === true,
+                    (problem) => check.add(problem),
+                    (spot, value) => readIcon(check, spot, value),
+                );
+            }
+        } else if (raw.sequence !== undefined) {
+            check.add(`${where} has a "sequence" object. Use kind "sequence" for it.`);
+        }
         if (label || drawn) {
             nodes.push({
+                sequence,
                 ...box,
                 kind,
                 shape,
@@ -1377,7 +1436,7 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
         if (item.group) used.add(item.group);
     }
     for (const group of groups) {
-        if (!used.has(group.id)) {
+        if (!used.has(group.id) && !group.frame) {
             check.add(`The group "${group.id}" is empty. Put a node or a group inside it.`);
         }
     }
@@ -1463,6 +1522,12 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
                 if (nodeById.get(id)!.kind === "text") {
                     check.add(
                         `${where} field "${field}" points at the text "${id}". A text has no connection points, so use a shape or a component.`,
+                    );
+                    return undefined;
+                }
+                if (nodeById.get(id)!.kind === "sequence") {
+                    check.add(
+                        `${where} field "${field}" points at the sequence "${id}". A sequence has no connection points, so write its calls in "sequence.messages".`,
                     );
                     return undefined;
                 }
@@ -1663,7 +1728,9 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
                     position: { x: group.x ?? 0, y: group.y ?? 0 },
                     width: group.width ?? 240,
                     height: group.height ?? 160,
-                    fixedSize: group.width !== undefined,
+                    fixedSize: group.width !== undefined || group.frame,
+                    icon: group.icon,
+                    frame: group.frame,
                     parentId: group.group,
                     title: group.label,
                     color: group.color,
@@ -1673,6 +1740,15 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
                 }),
             ),
         ...nodes.map((node) => {
+            if (node.kind === "sequence" && node.sequence) {
+                return {
+                    ...createSequenceNode(
+                        { x: 0, y: 0 },
+                        { id: node.id, parentId: node.group, data: node.sequence },
+                    ),
+                    draggable: !node.locked && !insideLockedGroup(node.group),
+                };
+            }
             if (node.kind === "shape" || node.kind === "text") {
                 return buildDrawnNode(node, !node.locked && !insideLockedGroup(node.group));
             }
@@ -1714,7 +1790,9 @@ export function buildDiagramFromSpec(value: unknown): ArkoFileContent {
                         ? { iconBackgroundTransparent: true }
                         : {}),
                     ...(frame === "outline" ? { backgroundTransparent: true } : {}),
-                    ...(frame === "dashed" ? { borderStyle: "dashed" as const } : {}),
+                    ...(frame === "dashed"
+                        ? { borderStyle: "dashed" as const, borderWidth: 2 as const }
+                        : {}),
                     ...(size === "md" ? {} : { iconSize: size, textSize: size }),
                     ...node.style,
                 },

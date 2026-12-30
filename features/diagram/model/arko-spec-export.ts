@@ -2,6 +2,8 @@ import type { ConnectionEdge } from "@/features/diagram/edges/connection/connect
 import type { ComponentNode } from "@/features/diagram/nodes/component/component-node.types";
 import type { GroupNode } from "@/features/diagram/nodes/group/group-node.types";
 import type { ShapeNode } from "@/features/diagram/nodes/shape/shape-node.types";
+import type { SequenceNode } from "@/features/diagram/nodes/sequence/sequence-node.factory";
+import { exportSequenceSpec } from "@/features/diagram/nodes/sequence/sequence-spec";
 import { parseColumnHandle } from "@/features/diagram/nodes/erd/table-model";
 import type { ArkoFileContent } from "./arko-file";
 import { ARKO_SPEC_FORMAT, ARKO_SPEC_VERSION } from "./arko-spec";
@@ -53,6 +55,8 @@ function exportGroup(node: GroupNode): Json {
         description: node.data.description,
         transparent: node.data.transparent || undefined,
         locked: node.data.locked || undefined,
+        icon: node.data.icon ?? undefined,
+        frame: node.data.frame || undefined,
         x: Math.round(node.position.x),
         y: Math.round(node.position.y),
         width: Math.round(node.width ?? 240),
@@ -85,6 +89,19 @@ function exportShape(node: ShapeNode): Json {
         y: Math.round(node.position.y),
         width: Math.round(node.width ?? 160),
         height: Math.round(node.height ?? 80),
+    });
+}
+
+function exportSequence(node: SequenceNode): Json {
+    return compact({
+        id: node.id,
+        kind: "sequence",
+        label: node.data.title,
+        group: node.parentId,
+        locked: node.data.locked || undefined,
+        x: Math.round(node.position.x),
+        y: Math.round(node.position.y),
+        sequence: exportSequenceSpec(node.data),
     });
 }
 
@@ -229,7 +246,9 @@ export function documentToSpec(content: ArkoFileContent): Json {
                 ? [exportComponent(node)]
                 : node.type === "shape"
                   ? [exportShape(node)]
-                  : [],
+                  : node.type === "sequence"
+                    ? [exportSequence(node)]
+                    : [],
         ),
         edges: content.edges.map((edge) => exportEdge(edge, components)),
     };

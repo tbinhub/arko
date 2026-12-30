@@ -70,3 +70,32 @@ describe("document to spec", () => {
         expect(second.edges[2].data.foreignKey?.onDelete).toBe("Cascade");
     });
 });
+
+describe("sequence export", () => {
+    it("builds the same block again from the exported spec", () => {
+        const first = buildDiagramFromSpec({
+            format: "arko-spec",
+            version: 1,
+            title: "Flows",
+            nodes: [
+                {
+                    id: "s",
+                    label: "Login",
+                    sequence: {
+                        participants: ["a", "b"],
+                        messages: [
+                            { from: "a", to: "b", label: "hi" },
+                            { fragment: "loop", messages: [{ from: "b", to: "b" }] },
+                        ],
+                    },
+                },
+            ],
+        });
+        const again = buildDiagramFromSpec(documentToSpec(first));
+        const [before] = first.nodes;
+        const [after] = again.nodes;
+        expect(after?.type).toBe("sequence");
+        expect([after?.width, after?.height]).toEqual([before?.width, before?.height]);
+        expect(documentToSpec(again)).toEqual(documentToSpec(first));
+    });
+});
