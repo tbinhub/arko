@@ -32,7 +32,9 @@ function TooltipContent({
                 alignOffset={alignOffset}
                 side={side}
                 sideOffset={sideOffset}
-                className="isolate z-50"
+                // A fixed box can leave the screen without making the page scroll
+                positionMethod="fixed"
+                className="isolate z-50 data-anchor-hidden:invisible"
             >
                 <TooltipPrimitive.Popup
                     data-slot="tooltip-content"
