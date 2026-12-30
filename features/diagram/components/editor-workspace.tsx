@@ -1,18 +1,33 @@
 "use client";
 
 import { useState } from "react";
+import { cn } from "cn";
 import { PanelLeftOpen, PanelRightOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { useIsDesktop } from "@/hooks/use-is-desktop";
 import { ComponentInspector } from "./component-inspector";
 import { DiagramCanvas } from "./diagram-canvas";
 import { NodeLibraryPanel } from "./node-library-panel";
+import { PanelResizer } from "./panel-resizer";
+
+const PANEL_WIDTH = 380;
 
 export function EditorWorkspace() {
     const isDesktop = useIsDesktop();
     const [isLibraryVisible, setIsLibraryVisible] = useState(true);
     const [isInspectorVisible, setIsInspectorVisible] = useState(true);
+    const [libraryWidth, setLibraryWidth] = useState(PANEL_WIDTH);
+    const [inspectorWidth, setInspectorWidth] = useState(PANEL_WIDTH);
+    const [isResizing, setIsResizing] = useState(false);
+    // Asking for the code of a sequence brings a hidden panel back
+    const codeOpen = useDiagramStore(
+        (state) =>
+            state.selectedNodeIds.length === 1 &&
+            state.selectedNodeIds[0] === state.sequenceCodeNodeId,
+    );
+    if (codeOpen && !isInspectorVisible) setIsInspectorVisible(true);
 
     if (!isDesktop) {
         return <DiagramCanvas />;
@@ -20,9 +35,13 @@ export function EditorWorkspace() {
 
     return (
         <div
-            className="relative grid min-h-0 flex-1 transition-[grid-template-columns] duration-200 ease-out"
+            // The glide is for showing and hiding and would lag behind a drag
+            className={cn(
+                "relative grid min-h-0 flex-1",
+                !isResizing && "transition-[grid-template-columns] duration-200 ease-out",
+            )}
             style={{
-                gridTemplateColumns: `${isLibraryVisible ? "380px" : "0px"} minmax(0, 1fr) ${isInspectorVisible ? "380px" : "0px"}`,
+                gridTemplateColumns: `${isLibraryVisible ? libraryWidth : 0}px minmax(0, 1fr) ${isInspectorVisible ? inspectorWidth : 0}px`,
             }}
         >
             <div className={isLibraryVisible ? "min-h-0 bg-muted/15" : "min-h-0"}>
@@ -38,6 +57,26 @@ export function EditorWorkspace() {
                     <ComponentInspector onHide={() => setIsInspectorVisible(false)} />
                 ) : null}
             </div>
+            {isLibraryVisible ? (
+                <PanelResizer
+                    label="Resize component library"
+                    side="left"
+                    width={libraryWidth}
+                    reserved={isInspectorVisible ? inspectorWidth : 0}
+                    onResize={setLibraryWidth}
+                    onResizingChange={setIsResizing}
+                />
+            ) : null}
+            {isInspectorVisible ? (
+                <PanelResizer
+                    label="Resize configuration panel"
+                    side="right"
+                    width={inspectorWidth}
+                    reserved={isLibraryVisible ? libraryWidth : 0}
+                    onResize={setInspectorWidth}
+                    onResizingChange={setIsResizing}
+                />
+            ) : null}
             {!isLibraryVisible ? (
                 <PanelRestoreButton
                     label="Show component library"

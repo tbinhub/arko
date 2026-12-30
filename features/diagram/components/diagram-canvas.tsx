@@ -23,6 +23,15 @@ import { ConnectionEdgeComponent } from "@/features/diagram/edges/connection/con
 import { ComponentNodeComponent } from "@/features/diagram/nodes/component/component-node";
 import { GroupNodeComponent } from "@/features/diagram/nodes/group/group-node";
 import { ShapeNodeComponent } from "@/features/diagram/nodes/shape/shape-node";
+import { SequenceNodeComponent } from "@/features/diagram/nodes/sequence/sequence-node";
+import {
+    ARKO_SEQUENCE_DRAG_TYPE,
+    STARTER_SEQUENCE_SIZE,
+} from "@/features/diagram/nodes/sequence/sequence-node.constants";
+import {
+    ARKO_FRAME_DRAG_TYPE,
+    FRAME_SIZE,
+} from "@/features/diagram/nodes/group/group-node.constants";
 import { getRecommendedComponentNodeDimensions } from "@/features/diagram/nodes/component/component-node-sizing";
 import {
     ARKO_SHAPE_DRAG_TYPE,
@@ -55,6 +64,7 @@ const nodeTypes: NodeTypes = {
     component: ComponentNodeComponent,
     group: GroupNodeComponent,
     shape: ShapeNodeComponent,
+    sequence: SequenceNodeComponent,
 };
 const edgeTypes: EdgeTypes = { connection: ConnectionEdgeComponent };
 
@@ -90,6 +100,8 @@ export function DiagramCanvas() {
     const viewport = useDiagramStore((state) => state.document.viewport);
     const addComponentNode = useDiagramStore((state) => state.addComponentNode);
     const addShapeNode = useDiagramStore((state) => state.addShapeNode);
+    const addSequenceNode = useDiagramStore((state) => state.addSequenceNode);
+    const addFrameNode = useDiagramStore((state) => state.addFrameNode);
     // With one node chosen, whatever it calls or is called by stays clear and the rest steps back
     const { shownNodes, shownEdges } = useMemo(() => {
         const focused = canvasSettings.dependencyFocus
@@ -253,6 +265,28 @@ export function DiagramCanvas() {
         event.preventDefault();
         // WebKit can strip the custom MIME type when dropping onto the canvas.
         const text = event.dataTransfer.getData("text/plain");
+        if (
+            event.dataTransfer.types.includes(ARKO_FRAME_DRAG_TYPE) ||
+            text === ARKO_FRAME_DRAG_TYPE
+        ) {
+            const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+            addFrameNode({
+                x: position.x - FRAME_SIZE.width / 2,
+                y: position.y - FRAME_SIZE.height / 2,
+            });
+            return;
+        }
+        if (
+            event.dataTransfer.types.includes(ARKO_SEQUENCE_DRAG_TYPE) ||
+            text === ARKO_SEQUENCE_DRAG_TYPE
+        ) {
+            const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+            addSequenceNode({
+                x: position.x - STARTER_SEQUENCE_SIZE.width / 2,
+                y: position.y - STARTER_SEQUENCE_SIZE.height / 2,
+            });
+            return;
+        }
         const prefix = `${ARKO_SHAPE_DRAG_TYPE}:`;
         const shapeKind =
             event.dataTransfer.getData(ARKO_SHAPE_DRAG_TYPE) ||

@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { AutoLayoutControl } from "./auto-layout-control";
 
 export type CanvasTool = "select" | "hand" | "text";
 export type CanvasSettings = {
@@ -116,6 +117,15 @@ export function CanvasToolbar({
                     onClick={onFitSelection}
                 />
                 <ToolButton label="Fit view" icon={Scan} onClick={onFitView} />
+            </div>
+
+            <Separator orientation="vertical" className="mx-0.5 h-5! w-px! shrink-0" />
+
+            <AutoLayoutControl />
+
+            <Separator orientation="vertical" className="mx-0.5 h-5! w-px! shrink-0" />
+
+            <div className="flex shrink-0 items-center gap-0.5">
                 <ToolButton
                     label="Snap to grid"
                     icon={Magnet}

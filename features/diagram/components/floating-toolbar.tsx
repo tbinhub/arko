@@ -39,11 +39,11 @@ export function ToolbarShell({ children }: { children: ReactNode }) {
     return <div className={shellClassName}>{children}</div>;
 }
 
-function Divider() {
+export function Divider() {
     return <span aria-hidden="true" className="mx-1 h-6 w-px bg-foreground/15" />;
 }
 
-function ToolbarButton({
+export function ToolbarButton({
     label,
     onClick,
     pressed,
@@ -81,20 +81,23 @@ function ToolbarButton({
     );
 }
 
-type Choice = { value: string; label: string; content: ReactNode };
+type Choice = { value: string; label: string; content: ReactNode; caption?: string };
 
 // A button showing the current choice that opens a small grid of the others
-function ChoicePopover({
+export function ChoicePopover({
     label,
     value,
     choices,
     columns = 4,
+    icon,
     onChange,
 }: {
     label: string;
     value: string;
     choices: readonly Choice[];
     columns?: number;
+    // Shown when no choice is the current one
+    icon?: ReactNode;
     onChange: (value: string) => void;
 }) {
     const current = choices.find((choice) => choice.value === value);
@@ -111,7 +114,7 @@ function ChoicePopover({
                     />
                 }
             >
-                {current?.content}
+                {current?.content ?? icon}
             </PopoverTrigger>
             <PopoverContent side="top" sideOffset={8} className="w-auto gap-1 p-2 [&_svg]:size-5">
                 <div
@@ -123,14 +126,23 @@ function ChoicePopover({
                             key={choice.value}
                             type="button"
                             variant="ghost"
-                            size="icon"
+                            size={choice.caption ? "sm" : "icon"}
                             aria-label={choice.label}
                             title={choice.label}
                             aria-pressed={choice.value === value}
-                            className={cn(choice.value === value && "bg-accent")}
+                            className={cn(
+                                choice.caption &&
+                                    "h-14 w-16 flex-col gap-1.5 px-0 text-muted-foreground",
+                                choice.value === value && "bg-accent text-foreground",
+                            )}
                             onClick={() => onChange(choice.value)}
                         >
                             {choice.content}
+                            {choice.caption ? (
+                                <span className="text-[11px] leading-none font-medium">
+                                    {choice.caption}
+                                </span>
+                            ) : null}
                         </Button>
                     ))}
                 </div>
@@ -143,7 +155,10 @@ function swatch(className: string) {
     return <span className={cn("size-5 rounded-full ring-1 ring-black/10", className)} />;
 }
 
-function colorChoices(presets: readonly string[], swatches: Record<string, string>): Choice[] {
+export function colorChoices(
+    presets: readonly string[],
+    swatches: Record<string, string>,
+): Choice[] {
     return presets.map((preset) => ({
         value: preset,
         label: capitalize(preset),
@@ -199,7 +214,12 @@ export function ComponentToolbar({ id, data }: { id: string; data: ComponentNode
                         choices={borderChoices}
                         columns={4}
                         onChange={(borderStyle) =>
-                            patch({ borderStyle: borderStyle as typeof appearance.borderStyle })
+                            patch({
+                                borderStyle: borderStyle as typeof appearance.borderStyle,
+                                ...(borderStyle === "dashed" && appearance.borderWidth < 2
+                                    ? { borderWidth: 2 as const }
+                                    : {}),
+                            })
                         }
                     />
                     <Divider />
@@ -255,6 +275,10 @@ export function ShapeToolbar({ id, data }: { id: string; data: ShapeNodeData }) 
                             onChange={(borderStyle) =>
                                 update(id, {
                                     borderStyle: borderStyle as ShapeNodeData["borderStyle"],
+                                    // A dashed line reads too faint at one pixel
+                                    ...(borderStyle === "dashed" && data.borderWidth < 2
+                                        ? { borderWidth: 2 as const }
+                                        : {}),
                                 })
                             }
                         />

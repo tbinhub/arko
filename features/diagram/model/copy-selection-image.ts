@@ -62,7 +62,6 @@ export async function renderDiagramImage(
     const viewport = document.querySelector<HTMLElement>(".arko-canvas .react-flow__viewport");
     if (!viewport) throw new Error("The canvas is not available.");
 
-    const { embedFonts = false } = options;
     const nodeIdSet = new Set(nodeIds);
     const edgeIdSet = new Set(edgeIds);
     const nodeElements = [...viewport.querySelectorAll<HTMLElement>(".react-flow__node")].filter(
@@ -73,6 +72,10 @@ export async function renderDiagramImage(
         (element) => edgeIdSet.has(element.getAttribute("data-id") ?? ""),
     );
 
+    // A sequence sizes its boxes for the app font and another font would cut the names
+    const embedFonts =
+        options.embedFonts ??
+        nodeElements.some((element) => element.classList.contains("react-flow__node-sequence"));
     const scale = getViewportScale(viewport);
     const bounds = unionRects(
         [...nodeElements, ...edgeElements],

@@ -29,6 +29,7 @@ export function EditorKeyboardShortcuts({ children }: { children: ReactNode }) {
     const getSelectionSnapshot = useDiagramStore((state) => state.getSelectionSnapshot);
     const pasteSelection = useDiagramStore((state) => state.pasteSelection);
     const deleteSelection = useDiagramStore((state) => state.deleteSelection);
+    const deleteSelectedPart = useDiagramStore((state) => state.deleteSelectedPart);
     const selectAll = useDiagramStore((state) => state.selectAll);
     const selectedNodeIds = useDiagramStore((state) => state.selectedNodeIds);
     const moveComponentNodeLayer = useDiagramStore((state) => state.moveComponentNodeLayer);
@@ -95,7 +96,7 @@ export function EditorKeyboardShortcuts({ children }: { children: ReactNode }) {
             if (command === "undo") undo();
             if (command === "redo") redo();
             if (command === "duplicate") duplicateSelection();
-            if (command === "delete") deleteSelection();
+            if (command === "delete" && !deleteSelectedPart()) deleteSelection();
             if (command === "select-all") selectAll();
             if (command === "group") groupSelection();
             if (command === "ungroup") ungroupSelection();
@@ -119,6 +120,7 @@ export function EditorKeyboardShortcuts({ children }: { children: ReactNode }) {
             window.removeEventListener("keydown", onKeyDown);
         };
     }, [
+        deleteSelectedPart,
         deleteSelection,
         duplicateSelection,
         getSelectionSnapshot,

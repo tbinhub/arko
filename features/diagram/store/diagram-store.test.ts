@@ -4,6 +4,10 @@ import { createDiagramDocument } from "@/features/diagram/model/templates";
 import { createComponentNodeData } from "@/features/diagram/nodes/component/component-node.factory";
 import type { DiagramNode } from "@/features/diagram/model/types";
 import { createDiagramStore } from "@/features/diagram/store/diagram-store";
+import {
+    parseDiagramSelection,
+    serializeDiagramSelection,
+} from "@/features/diagram/model/diagram-clipboard";
 
 describe("diagram store", () => {
     it("updates diagram metadata and viewport", () => {
@@ -847,5 +851,65 @@ describe("diagram store", () => {
             height: 112,
             data: { kind: "hexagon", text: "Assumes one region", bold: true },
         });
+    });
+});
+
+describe("sequence block", () => {
+    const setup = () => {
+        const store = createDiagramStore(createDiagramDocument("test"));
+        const id = store.getState().addSequenceNode({ x: 0, y: 0 });
+        const data = () => {
+            const node = store.getState().document.nodes.find((item) => item.id === id);
+            if (node?.type !== "sequence") throw new Error("missing sequence");
+            return node.data;
+        };
+        return { store, id, data };
+    };
+
+    it("changes in one undo step and skips a change that changes nothing", () => {
+        const { store, id, data } = setup();
+        const before = store.getState().past.length;
+        store.getState().updateSequenceNode(id, (current) => ({ ...current }));
+        expect(store.getState().past).toHaveLength(before);
+        store.getState().updateSequenceNode(id, (current) => ({ ...current, title: "Login" }));
+        expect(data().title).toBe("Login");
+        store.getState().undo();
+        expect(data().title).toBe("Sequence");
+    });
+
+    it("cannot be changed while locked", () => {
+        const { store, id, data } = setup();
+        store.getState().toggleComponentNodeLock(id);
+        store.getState().updateSequenceNode(id, (current) => ({ ...current, title: "Login" }));
+        expect(data().title).toBe("Sequence");
+        expect(data().locked).toBe(true);
+    });
+
+    it("removes only the picked message with the delete key", () => {
+        const { store, id, data } = setup();
+        expect(store.getState().deleteSelectedPart()).toBe(false);
+        const step = data().steps[0];
+        store.getState().selectSequencePart({ nodeId: id, kind: "step", id: step.id });
+        store.getState().setSelection([id], []);
+        expect(store.getState().deleteSelectedPart()).toBe(true);
+        expect(data().steps).toHaveLength(3);
+        expect(store.getState().selectedSequencePart).toBeNull();
+    });
+
+    it("drops the picked part when something else is selected", () => {
+        const { store, id, data } = setup();
+        store.getState().selectSequencePart({ nodeId: id, kind: "step", id: data().steps[0].id });
+        store.getState().setSelection([], []);
+        expect(store.getState().selectedSequencePart).toBeNull();
+    });
+
+    it("duplicates with a new id and stays a valid clipboard", () => {
+        const { store, id } = setup();
+        const snapshot = store.getState().getSelectionSnapshot()!;
+        expect(parseDiagramSelection(serializeDiagramSelection(snapshot))).not.toBeNull();
+        const [copy] = store.getState().duplicateSelection();
+        expect(copy).not.toBe(id);
+        const node = store.getState().document.nodes.find((item) => item.id === copy);
+        expect(node?.type).toBe("sequence");
     });
 });

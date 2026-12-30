@@ -6,10 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
     BookOpen,
-    ChevronDown,
     Download,
     Image as ImageIcon,
-    LayoutGrid,
     Package,
     Redo2,
     Spline,
@@ -34,27 +32,11 @@ import {
     serializeArkoFile,
 } from "@/features/diagram/model/arko-file";
 import {
-    getAutoLayoutScope,
-    type AutoLayoutDirection,
-    type AutoLayoutSpacing,
-} from "@/features/diagram/model/auto-layout";
-import {
     exportDiagramImage,
     type DiagramImageFormat,
 } from "@/features/diagram/model/export-diagram-image";
 import { importDiagram } from "@/features/projects/lib/project-repository";
 import { DiagramSwitcher } from "@/features/projects/components/diagram-switcher";
-
-const directionOptions: { value: AutoLayoutDirection | "auto"; label: string }[] = [
-    { value: "auto", label: "Auto" },
-    { value: "horizontal", label: "Horizontal" },
-    { value: "vertical", label: "Vertical" },
-];
-const spacingOptions: { value: AutoLayoutSpacing; label: string }[] = [
-    { value: "compact", label: "Compact" },
-    { value: "normal", label: "Normal" },
-    { value: "spacious", label: "Spacious" },
-];
 
 function ExportOption({
     icon: Icon,
@@ -83,37 +65,6 @@ function ExportOption({
     );
 }
 
-function LayoutOptionRow<T extends string>({
-    label,
-    options,
-    value,
-    onChange,
-}: {
-    label: string;
-    options: { value: T; label: string }[];
-    value: T;
-    onChange: (value: T) => void;
-}) {
-    return (
-        <div className="flex flex-col gap-1.5">
-            <span className="px-0.5 text-xs font-medium text-muted-foreground">{label}</span>
-            <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
-                {options.map((option) => (
-                    <button
-                        key={option.value}
-                        type="button"
-                        aria-pressed={value === option.value}
-                        onClick={() => onChange(option.value)}
-                        className="rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
-                    >
-                        {option.label}
-                    </button>
-                ))}
-            </div>
-        </div>
-    );
-}
-
 /** "Software Architecture" -> "software_architecture" (accents stripped, lowercase). */
 function toSnakeCase(value: string) {
     return value
@@ -133,19 +84,8 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
     const canUndo = useDiagramStore((state) => state.past.length > 0);
     const canRedo = useDiagramStore((state) => state.future.length > 0);
     const store = useDiagramStoreApi();
-    const autoLayout = useDiagramStore((state) => state.autoLayout);
-    const layoutsSelection = useDiagramStore(
-        (state) => getAutoLayoutScope(state.document.nodes, state.selectedNodeIds) !== null,
-    );
-    const canAutoLayout = useDiagramStore((state) => state.document.nodes.length >= 2);
-    const [layoutDirection, setLayoutDirection] = useState<AutoLayoutDirection | "auto">("auto");
-    const [layoutSpacing, setLayoutSpacing] = useState<AutoLayoutSpacing>("normal");
     const router = useRouter();
     const fileInput = useRef<HTMLInputElement>(null);
-
-    function runAutoLayout() {
-        autoLayout({ direction: layoutDirection, spacing: layoutSpacing });
-    }
 
     const [exporting, setExporting] = useState(false);
     const [exportOpen, setExportOpen] = useState(false);
@@ -155,6 +95,9 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
         const document = store.getState().document;
         setExporting(true);
         try {
+            // A picked part is highlighted and the picture should not show that
+            store.getState().selectSequencePart(null);
+            await new Promise(requestAnimationFrame);
             await exportDiagramImage(document, format, toSnakeCase(document.title) || "diagram");
             toast.success(`Exported as ${format.toUpperCase()}.`);
             setExportOpen(false);
@@ -247,56 +190,6 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
                     </Tooltip>
                 </div>
                 <Separator orientation="vertical" className="mx-2 h-5! w-px! shrink-0 bg-border" />
-                <div className="hidden items-center sm:flex">
-                    <Tooltip>
-                        <TooltipTrigger
-                            render={
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="rounded-r-none"
-                                    disabled={!canAutoLayout}
-                                    aria-label="Auto layout"
-                                    onClick={runAutoLayout}
-                                />
-                            }
-                        >
-                            <LayoutGrid className="size-4.5" />
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            {layoutsSelection ? "Auto layout selection" : "Auto layout"}
-                        </TooltipContent>
-                    </Tooltip>
-                    <Popover>
-                        <PopoverTrigger
-                            render={
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="w-5 rounded-l-none"
-                                    disabled={!canAutoLayout}
-                                    aria-label="Layout options"
-                                />
-                            }
-                        >
-                            <ChevronDown className="size-3.5" />
-                        </PopoverTrigger>
-                        <PopoverContent align="end" className="w-60">
-                            <LayoutOptionRow
-                                label="Layout"
-                                options={directionOptions}
-                                value={layoutDirection}
-                                onChange={setLayoutDirection}
-                            />
-                            <LayoutOptionRow
-                                label="Spacing"
-                                options={spacingOptions}
-                                value={layoutSpacing}
-                                onChange={setLayoutSpacing}
-                            />
-                        </PopoverContent>
-                    </Popover>
-                </div>
                 <ThemeToggle />
                 <input
                     ref={fileInput}

@@ -75,6 +75,7 @@ import { borderStyleOptions } from "./border-style-options";
 import { EditorPanelHeader } from "./editor-panel-header";
 import { ConnectionInspector } from "./connection-inspector";
 import { GroupInspector } from "./group-inspector";
+import { SequenceInspector } from "./sequence-inspector";
 import { ShapeInspector } from "./shape-inspector";
 import { TooltipToggle, TooltipToggleGroupItem, capitalize } from "./tooltip-toggle";
 
@@ -167,7 +168,7 @@ function AppearanceSections({
                     <ToggleGroup
                         value={[data.appearance.preset]}
                         variant="outline"
-                        className="flex w-full flex-wrap gap-2"
+                        className="grid w-full grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] justify-items-center gap-1.5"
                         onValueChange={(values) => {
                             const preset = values[0] as
                                 ComponentNodeAppearance["preset"] | undefined;
@@ -239,6 +240,10 @@ function AppearanceSections({
                         onValueChange={(borderStyle) =>
                             onAppearanceChange({
                                 borderStyle: borderStyle as ComponentNodeAppearance["borderStyle"],
+                                // A dashed line reads too faint at one pixel
+                                ...(borderStyle === "dashed" && data.appearance.borderWidth < 2
+                                    ? { borderWidth: 2 }
+                                    : {}),
                             })
                         }
                     />
@@ -972,10 +977,15 @@ export function ComponentInspector({ onHide }: { onHide: () => void }) {
         selectedNodeIds.length === 1
             ? nodes.find((node) => node.id === selectedNodeIds[0] && node.type === "shape")
             : undefined;
-    // Groups and shapes have no multi-edit panel, so any mix with them is only a count.
+    const selectedSequence =
+        selectedNodeIds.length === 1
+            ? nodes.find((node) => node.id === selectedNodeIds[0] && node.type === "sequence")
+            : undefined;
+    // Groups, shapes and sequences have no multi-edit panel, so any mix with them is only a count.
     const selectedGroupCount = nodes.filter(
         (node) =>
-            (node.type === "group" || node.type === "shape") && selectedNodeIds.includes(node.id),
+            (node.type === "group" || node.type === "shape" || node.type === "sequence") &&
+            selectedNodeIds.includes(node.id),
     ).length;
     const selectedEdge = edges.find((edge) => selectedEdgeIds.includes(edge.id));
 
@@ -995,6 +1005,8 @@ export function ComponentInspector({ onHide }: { onHide: () => void }) {
                 <GroupInspector node={selectedGroup} onHide={onHide} />
             ) : selectedShape?.type === "shape" ? (
                 <ShapeInspector node={selectedShape} onHide={onHide} />
+            ) : selectedSequence?.type === "sequence" ? (
+                <SequenceInspector node={selectedSequence} onHide={onHide} />
             ) : selectedEdge ? (
                 <ConnectionInspector edge={selectedEdge} onHide={onHide} />
             ) : (

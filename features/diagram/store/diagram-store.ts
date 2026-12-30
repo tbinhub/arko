@@ -1,3 +1,8 @@
+import {
+    DEFAULT_FRAME_TITLE,
+    FRAME_SIZE,
+} from "@/features/diagram/nodes/group/group-node.constants";
+import type { ComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
 import { COMPONENT_DESCRIPTION_MAX_LENGTH } from "@/features/diagram/nodes/component/component-node.constants";
 import type { Connection, EdgeChangeset, NodeChangeset, Viewport } from "@xyflow/react";
 import { nanoid } from "nanoid";
@@ -52,6 +57,15 @@ import {
     inferForeignKey,
     syncRelationships,
 } from "@/features/diagram/nodes/erd/table-relationship";
+import { createSequenceNode } from "@/features/diagram/nodes/sequence/sequence-node.factory";
+import {
+    normalizeSequenceData,
+    removeSteps,
+    removeParticipant,
+    removeStep,
+    type SequenceNodeData,
+} from "@/features/diagram/nodes/sequence/sequence-model";
+import { layoutSequence } from "@/features/diagram/nodes/sequence/sequence-layout";
 import type { ShapeKind } from "@/features/diagram/nodes/shape/shape-node.constants";
 import type { ShapeNodeData } from "@/features/diagram/nodes/shape/shape-node.types";
 import {
@@ -135,6 +149,15 @@ export type ComponentNodeAlignment =
     | "bottom"
     | "distribute-horizontal"
     | "distribute-vertical";
+// A participant or a step picked inside a sequence block
+export type SelectedSequencePart = {
+    nodeId: string;
+    kind: "participant" | "step";
+    id: string;
+    // The other end when a run of steps is picked
+    endId?: string;
+};
+
 export type ComponentNodeLayerMove = "forward" | "backward" | "front" | "back";
 
 type DiagramEditorState = {
@@ -148,6 +171,9 @@ type DiagramEditorState = {
     selectedEdgeIds: string[];
     /** A freshly placed text box asks to open for typing; its node consumes the request. */
     shapeEditRequest: string | null;
+    selectedSequencePart: SelectedSequencePart | null;
+    /** A sequence whose Mermaid code was asked for; the code editor consumes the request. */
+    sequenceCodeNodeId: string | null;
     past: GraphSnapshot[];
     future: GraphSnapshot[];
     onNodesChange: (changes: NodeChangeset<DiagramNode>) => void;
@@ -163,6 +189,15 @@ type DiagramEditorState = {
     addShapeNode: (kind: ShapeKind, position: { x: number; y: number }) => string;
     updateShapeNode: (nodeId: string, patch: Partial<ShapeNodeData>) => void;
     requestShapeEdit: (nodeId: string | null) => void;
+    addSequenceNode: (position: { x: number; y: number }) => string;
+    addFrameNode: (position: { x: number; y: number }) => string;
+    updateSequenceNode: (
+        nodeId: string,
+        change: (data: SequenceNodeData) => SequenceNodeData,
+    ) => void;
+    selectSequencePart: (part: SelectedSequencePart | null) => void;
+    deleteSelectedPart: () => boolean;
+    openSequenceCode: (nodeId: string | null) => void;
     updateSelectedComponentAppearance: (patch: Partial<ComponentNodeAppearance>) => void;
     alignSelectedComponents: (alignment: ComponentNodeAlignment) => void;
     autoLayout: (options?: {
@@ -190,6 +225,7 @@ type DiagramEditorState = {
     setGroupTransparent: (groupId: string, transparent: boolean) => void;
     setGroupDescription: (groupId: string, description: string) => void;
     setGroupColor: (groupId: string, color: GroupColor) => void;
+    setGroupIcon: (groupId: string, icon: ComponentIconName | null) => void;
     finishMarqueeSelection: (marquee: FlowRect) => void;
     deleteNode: (nodeId: string) => void;
     selectComponentNode: (nodeId: string) => void;
@@ -296,6 +332,13 @@ function cloneNodeForPaste(
         };
     }
 
+    if (normalized.type === "sequence") {
+        return {
+            ...createSequenceNode(position, { id, parentId, data: normalized.data }),
+            selected: !parentId,
+        };
+    }
+
     return {
         ...createGroupNode({
             position,
@@ -323,6 +366,8 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
         selectedNodeIds: [],
         selectedEdgeIds: [],
         shapeEditRequest: null,
+        selectedSequencePart: null,
+        sequenceCodeNodeId: null,
         past: [],
         future: [],
 
@@ -574,6 +619,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 }),
                 selectedNodeIds: [node.id],
                 selectedEdgeIds: [],
+                selectedSequencePart: null,
                 revision: state.revision + 1,
             }));
             return node.id;
@@ -592,12 +638,96 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 }),
                 selectedNodeIds: [node.id],
                 selectedEdgeIds: [],
+                selectedSequencePart: null,
                 revision: state.revision + 1,
             }));
             return node.id;
         },
 
         requestShapeEdit: (nodeId) => set({ shapeEditRequest: nodeId }),
+
+        addSequenceNode: (position) => {
+            const node = createSequenceNode(position);
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: [
+                        ...state.document.nodes.map((item) => ({ ...item, selected: false })),
+                        { ...node, selected: true },
+                    ],
+                    edges: state.document.edges,
+                }),
+                selectedNodeIds: [node.id],
+                selectedEdgeIds: [],
+                selectedSequencePart: null,
+                revision: state.revision + 1,
+            }));
+            return node.id;
+        },
+
+        addFrameNode: (position) => {
+            const node = createGroupNode({
+                position,
+                ...FRAME_SIZE,
+                title: DEFAULT_FRAME_TITLE,
+                fixedSize: true,
+                frame: true,
+            });
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: [
+                        ...state.document.nodes.map((item) => ({ ...item, selected: false })),
+                        { ...node, selected: true },
+                    ],
+                    edges: state.document.edges.map((edge) => ({ ...edge, selected: false })),
+                }),
+                selectedNodeIds: [node.id],
+                selectedEdgeIds: [],
+                selectedSequencePart: null,
+                revision: state.revision + 1,
+            }));
+            return node.id;
+        },
+
+        updateSequenceNode: (nodeId, change) => {
+            const source = get().document.nodes.find((node) => node.id === nodeId);
+            if (!source || source.type !== "sequence" || source.data.locked) return;
+            const data = normalizeSequenceData(change(source.data));
+            if (JSON.stringify(data) === JSON.stringify(source.data)) return;
+            const { width, height } = layoutSequence(data);
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: state.document.nodes.map((node) =>
+                        node.id === nodeId && node.type === "sequence"
+                            ? { ...node, data, width, height }
+                            : node,
+                    ),
+                    edges: state.document.edges,
+                }),
+                revision: state.revision + 1,
+            }));
+        },
+
+        selectSequencePart: (part) => set({ selectedSequencePart: part }),
+
+        // Says yes whenever a part is picked so the Delete key never takes the whole block then
+        openSequenceCode: (nodeId) => set({ sequenceCodeNodeId: nodeId }),
+
+        deleteSelectedPart: () => {
+            const part = get().selectedSequencePart;
+            if (!part) return false;
+            get().updateSequenceNode(part.nodeId, (data) =>
+                part.kind === "participant"
+                    ? removeParticipant(data, part.id)
+                    : part.endId
+                      ? removeSteps(data, part.id, part.endId)
+                      : removeStep(data, part.id),
+            );
+            set({ selectedSequencePart: null });
+            return true;
+        },
 
         updateShapeNode: (nodeId, patch) => {
             const source = get().document.nodes.find((node) => node.id === nodeId);
@@ -944,6 +1074,23 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 }));
                 return;
             }
+            if (source.type === "sequence") {
+                const locked = !source.data.locked;
+                get().beginTransaction();
+                set((state) => ({
+                    document: withGraph(state.document, {
+                        nodes: state.document.nodes.map((node) =>
+                            node.id === nodeId && node.type === "sequence"
+                                ? { ...node, draggable: !locked, data: { ...node.data, locked } }
+                                : node,
+                        ),
+                        edges: state.document.edges,
+                    }),
+                    selectedSequencePart: null,
+                    revision: state.revision + 1,
+                }));
+                return;
+            }
             if (source.type === "shape") {
                 const locked = !source.data.locked;
                 get().beginTransaction();
@@ -1087,6 +1234,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 }),
                 selectedNodeIds: [node.id],
                 selectedEdgeIds: [],
+                selectedSequencePart: null,
                 revision: state.revision + 1,
             }));
             return node.id;
@@ -1186,6 +1334,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 }),
                 selectedNodeIds: pastedIds,
                 selectedEdgeIds: [],
+                selectedSequencePart: null,
                 revision: state.revision + 1,
             }));
             return pastedIds;
@@ -1339,6 +1488,24 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
             }));
         },
 
+        setGroupIcon: (groupId, icon) => {
+            const group = get().document.nodes.find((node) => node.id === groupId);
+            if (!group || group.type !== "group" || group.data.icon === icon) return;
+
+            get().beginTransaction();
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: state.document.nodes.map((node) =>
+                        node.id === groupId && node.type === "group"
+                            ? { ...node, data: { ...node.data, icon } }
+                            : node,
+                    ),
+                    edges: state.document.edges,
+                }),
+                revision: state.revision + 1,
+            }));
+        },
+
         setGroupColor: (groupId, color) => {
             const group = get().document.nodes.find((node) => node.id === groupId);
             if (!group || group.type !== "group" || group.data.color === color) return;
@@ -1389,6 +1556,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 }),
                 selectedNodeIds: [],
                 selectedEdgeIds: [],
+                selectedSequencePart: null,
                 revision: state.revision + 1,
             }));
         },
@@ -1396,6 +1564,9 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
         selectComponentNode: (nodeId) => {
             const state = get();
             if (!state.document.nodes.some((node) => node.id === nodeId)) return;
+            if (state.selectedSequencePart?.nodeId !== nodeId) {
+                set({ selectedSequencePart: null });
+            }
             if (state.selectedNodeIds.includes(nodeId)) return;
 
             set({
@@ -1413,7 +1584,10 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
         },
 
         setSelection: (selectedNodeIds, selectedEdgeIds) => {
-            set({ selectedNodeIds, selectedEdgeIds });
+            const part = get().selectedSequencePart;
+            const keep =
+                selectedNodeIds.length === 1 && selectedNodeIds[0] === part?.nodeId ? part : null;
+            set({ selectedNodeIds, selectedEdgeIds, selectedSequencePart: keep });
         },
 
         selectAll: () => {
@@ -1430,6 +1604,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 },
                 selectedNodeIds,
                 selectedEdgeIds,
+                selectedSequencePart: null,
             }));
         },
 
@@ -1453,6 +1628,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 }),
                 selectedNodeIds: [],
                 selectedEdgeIds: [],
+                selectedSequencePart: null,
                 revision: state.revision + 1,
             }));
         },
@@ -1490,6 +1666,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 future: [cloneGraph(state.document), ...state.future.slice(0, 49)],
                 selectedNodeIds: [],
                 selectedEdgeIds: [],
+                selectedSequencePart: null,
             });
         },
 
@@ -1505,6 +1682,7 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 future: state.future.slice(1),
                 selectedNodeIds: [],
                 selectedEdgeIds: [],
+                selectedSequencePart: null,
             });
         },
     }));

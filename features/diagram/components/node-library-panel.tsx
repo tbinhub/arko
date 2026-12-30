@@ -1,8 +1,13 @@
 "use client";
 
+import {
+    ARKO_SEQUENCE_DRAG_TYPE,
+    STARTER_SEQUENCE_SIZE,
+} from "@/features/diagram/nodes/sequence/sequence-node.constants";
 import Image from "next/image";
 import { useDeferredValue, useMemo, useState } from "react";
 import {
+    ArrowRightLeft,
     ChevronsDown,
     ChevronsUp,
     Code2,
@@ -11,6 +16,7 @@ import {
     PanelLeftClose,
     Search,
     Upload,
+    SquareDashed,
 } from "lucide-react";
 import { useReactFlow } from "@xyflow/react";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -59,6 +65,10 @@ import {
     basicShapeKinds,
     type ShapeKind,
 } from "@/features/diagram/nodes/shape/shape-node.constants";
+import {
+    ARKO_FRAME_DRAG_TYPE,
+    FRAME_SIZE,
+} from "@/features/diagram/nodes/group/group-node.constants";
 import { isBrandedComponentIconName } from "@/features/diagram/nodes/component/component-node-icons";
 import { useDiagramStore } from "@/features/diagram/store/diagram-store-provider";
 import { EditorPanelHeader } from "./editor-panel-header";
@@ -137,6 +147,56 @@ function LibraryItem({ item }: { item: NodeLibraryItem }) {
     );
 }
 
+function SequenceLibraryItem() {
+    const addSequenceNode = useDiagramStore((state) => state.addSequenceNode);
+    const { screenToFlowPosition } = useReactFlow();
+
+    function addAtCanvasCenter() {
+        const position = screenToFlowPosition({
+            x: window.innerWidth / 2,
+            y: window.innerHeight / 2,
+        });
+        addSequenceNode({
+            x: position.x - STARTER_SEQUENCE_SIZE.width / 2,
+            y: position.y - STARTER_SEQUENCE_SIZE.height / 2,
+        });
+    }
+
+    return (
+        <Tooltip>
+            <TooltipTrigger
+                render={
+                    <div
+                        role="button"
+                        tabIndex={0}
+                        draggable
+                        aria-label="Add Sequence"
+                        className="group flex aspect-square min-w-0 cursor-grab touch-none flex-col items-center justify-center gap-2 rounded-lg border bg-background p-2 text-center shadow-xs select-none transition-[border-color,box-shadow,background-color] duration-150 hover:border-foreground/20 hover:bg-accent/50 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none active:cursor-grabbing active:bg-accent"
+                        onClick={addAtCanvasCenter}
+                        onDragStart={(event) => {
+                            event.dataTransfer.effectAllowed = "copy";
+                            event.dataTransfer.setData(ARKO_SEQUENCE_DRAG_TYPE, "sequence");
+                            event.dataTransfer.setData("text/plain", ARKO_SEQUENCE_DRAG_TYPE);
+                        }}
+                        onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                addAtCanvasCenter();
+                            }
+                        }}
+                    />
+                }
+            >
+                <ArrowRightLeft className="pointer-events-none size-6 text-muted-foreground transition-colors group-hover:text-foreground" />
+                <span className="pointer-events-none block w-full truncate text-xs leading-tight font-medium">
+                    Sequence
+                </span>
+            </TooltipTrigger>
+            <TooltipContent side="top">Sequence</TooltipContent>
+        </Tooltip>
+    );
+}
+
 function ShapeLibraryItem({ kind }: { kind: ShapeKind }) {
     const addShapeNode = useDiagramStore((state) => state.addShapeNode);
     const { screenToFlowPosition } = useReactFlow();
@@ -187,6 +247,56 @@ function ShapeLibraryItem({ kind }: { kind: ShapeKind }) {
                 </span>
             </TooltipTrigger>
             <TooltipContent side="top">{label}</TooltipContent>
+        </Tooltip>
+    );
+}
+
+function FrameLibraryItem() {
+    const addFrameNode = useDiagramStore((state) => state.addFrameNode);
+    const { screenToFlowPosition } = useReactFlow();
+
+    function addAtCanvasCenter() {
+        const position = screenToFlowPosition({
+            x: window.innerWidth / 2,
+            y: window.innerHeight / 2,
+        });
+        addFrameNode({
+            x: position.x - FRAME_SIZE.width / 2,
+            y: position.y - FRAME_SIZE.height / 2,
+        });
+    }
+
+    return (
+        <Tooltip>
+            <TooltipTrigger
+                render={
+                    <div
+                        role="button"
+                        tabIndex={0}
+                        draggable
+                        aria-label="Add Frame"
+                        className="group flex aspect-square min-w-0 cursor-grab touch-none flex-col items-center justify-center gap-2 rounded-lg border bg-background p-2 text-center shadow-xs select-none transition-[border-color,box-shadow,background-color] duration-150 hover:border-foreground/20 hover:bg-accent/50 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none active:cursor-grabbing active:bg-accent"
+                        onClick={addAtCanvasCenter}
+                        onDragStart={(event) => {
+                            event.dataTransfer.effectAllowed = "copy";
+                            event.dataTransfer.setData(ARKO_FRAME_DRAG_TYPE, "frame");
+                            event.dataTransfer.setData("text/plain", ARKO_FRAME_DRAG_TYPE);
+                        }}
+                        onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                addAtCanvasCenter();
+                            }
+                        }}
+                    />
+                }
+            >
+                <SquareDashed className="pointer-events-none size-6 text-muted-foreground transition-colors group-hover:text-foreground" />
+                <span className="pointer-events-none block w-full truncate text-xs leading-tight font-medium">
+                    Frame
+                </span>
+            </TooltipTrigger>
+            <TooltipContent side="top">Frame</TooltipContent>
         </Tooltip>
     );
 }
@@ -356,8 +466,12 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
             ...group,
             items: group.items.filter((item) => matches(item.label)),
             shapes: group.id === "advance" ? advancedShapeKinds.filter(matchesShape) : [],
+            sequence: group.id === "advance" && matches("Sequence"),
+            frame: group.id === "advance" && matches("Frame"),
         }))
-        .filter((group) => group.items.length || group.shapes.length);
+        .filter(
+            (group) => group.items.length || group.shapes.length || group.sequence || group.frame,
+        );
     const shapes = basicShapeKinds.filter(matchesShape);
     const visibleGroupIds = [
         ...(shapes.length ? ["shapes"] : []),
@@ -482,7 +596,7 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
                                     <AccordionTrigger className="px-1 py-2.5 text-xs font-semibold tracking-wide uppercase hover:no-underline">
                                         Shapes
                                     </AccordionTrigger>
-                                    <AccordionContent className="grid grid-cols-4 gap-2 px-0.5 pb-3">
+                                    <AccordionContent className="grid grid-cols-[repeat(auto-fill,4.6875rem)] justify-between gap-2 px-0.5 pb-3">
                                         {shapes.map((kind) => (
                                             <ShapeLibraryItem key={kind} kind={kind} />
                                         ))}
@@ -494,13 +608,15 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
                                     <AccordionTrigger className="px-1 py-2.5 text-xs font-semibold tracking-wide uppercase hover:no-underline">
                                         {group.label}
                                     </AccordionTrigger>
-                                    <AccordionContent className="grid grid-cols-4 gap-2 px-0.5 pb-3">
+                                    <AccordionContent className="grid grid-cols-[repeat(auto-fill,4.6875rem)] justify-between gap-2 px-0.5 pb-3">
                                         {group.items.map((item) => (
                                             <LibraryItem key={item.id} item={item} />
                                         ))}
                                         {group.shapes.map((kind) => (
                                             <ShapeLibraryItem key={kind} kind={kind} />
                                         ))}
+                                        {group.sequence ? <SequenceLibraryItem /> : null}
+                                        {group.frame ? <FrameLibraryItem /> : null}
                                     </AccordionContent>
                                 </AccordionItem>
                             ))}

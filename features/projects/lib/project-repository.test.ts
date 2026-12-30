@@ -55,6 +55,10 @@ describe("project repository", () => {
 
         const diagrams = await getProjectDiagrams(project.id);
         expect(diagrams).toHaveLength(2);
+        expect(diagrams.map((diagram) => diagram.title)).toEqual([
+            "Workflow diagram",
+            "Workflow diagram",
+        ]);
 
         await renameDiagram(diagrams[0]!.id, "System context");
         expect(

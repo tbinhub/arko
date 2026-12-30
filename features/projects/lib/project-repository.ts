@@ -13,6 +13,9 @@ import {
     type ProjectSummary,
 } from "@/features/projects/model/types";
 
+// Every new diagram starts with the same name and the user renames it when it matters
+const NEW_DIAGRAM_TITLE = "Workflow diagram";
+
 function now() {
     return new Date().toISOString();
 }
@@ -56,7 +59,7 @@ export async function createProject(name = "Untitled project") {
     };
     const document = {
         ...createDiagramDocument(diagramId),
-        title: "Workflow diagram",
+        title: NEW_DIAGRAM_TITLE,
     };
 
     await arkoDatabase.transaction("rw", arkoDatabase.projects, arkoDatabase.diagrams, async () => {
@@ -101,12 +104,11 @@ export async function createDiagram(projectId: string) {
     const project = await arkoDatabase.projects.get(projectId);
     if (!project) throw new Error("Project not found.");
 
-    const count = await arkoDatabase.diagrams.where("projectId").equals(projectId).count();
     const diagramId = crypto.randomUUID();
     const timestamp = now();
     const document = {
         ...createDiagramDocument(diagramId),
-        title: `Diagram ${count + 1}`,
+        title: NEW_DIAGRAM_TITLE,
     };
 
     await arkoDatabase.transaction("rw", arkoDatabase.projects, arkoDatabase.diagrams, async () => {

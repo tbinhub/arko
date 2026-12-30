@@ -878,12 +878,18 @@ function arrangeOnce(
 // other end of each line that leaves a group ended up so its lane leans the right way
 // The arrangement with fewer lines through nodes and fewer crossings is kept
 export function autoLayoutDiagram(
-    nodes: readonly DiagramNode[],
+    all: readonly DiagramNode[],
     edges: readonly DiagramEdge[],
     direction: AutoLayoutDirection,
     spacing: AutoLayoutSpacing = "normal",
     scope: ReadonlySet<string> | null = null,
 ): { nodes: DiagramNode[]; edges: DiagramEdge[] } {
+    // An empty frame is a backdrop placed by hand so it takes no part and keeps its place
+    const filled = new Set(all.map((node) => node.parentId));
+    const backdrops = all.filter(
+        (node) => node.type === "group" && node.data.frame && !filled.has(node.id),
+    );
+    const nodes = all.filter((node) => !backdrops.includes(node));
     const finish = (laidOut: DiagramNode[]) => {
         // Lines through nodes are fixed afterwards but only when the whole diagram is arranged
         const tidy = scope ? laidOut : repairLineHits(laidOut, edges, direction);
@@ -891,12 +897,16 @@ export function autoLayoutDiagram(
     };
     const first = finish(arrangeOnce(nodes, edges, direction, spacing, scope, null));
     // Without groups nothing leaves a group so one pass is all there is
-    if (!nodes.some((node) => node.type === "group")) return first;
+    const keep = (result: typeof first) => ({
+        ...result,
+        nodes: [...backdrops, ...result.nodes],
+    });
+    if (!nodes.some((node) => node.type === "group")) return keep(first);
     const second = finish(arrangeOnce(nodes, edges, direction, spacing, scope, first.nodes));
     const cost = (result: { nodes: DiagramNode[]; edges: DiagramEdge[] }) =>
         countEdgeNodeHits(result.nodes, result.edges) +
         countEdgeCrossings(result.nodes, result.edges) * 0.75;
-    return cost(second) < cost(first) ? second : first;
+    return keep(cost(second) < cost(first) ? second : first);
 }
 
 type Side = "top" | "right" | "bottom" | "left";

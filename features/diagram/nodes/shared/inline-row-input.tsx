@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { Input } from "@/components/ui/input";
 
 /** How an inline row edit ended. */
@@ -13,12 +14,14 @@ export function InlineRowInput({
     defaultValue = "",
     placeholder,
     maxLength,
+    className,
     onEnd,
 }: {
     label: string;
     defaultValue?: string;
     placeholder?: string;
     maxLength: number;
+    className?: string;
     onEnd: (end: InlineRowEnd, value: string) => void;
 }) {
     return (
@@ -27,7 +30,7 @@ export function InlineRowInput({
             aria-label={label}
             defaultValue={defaultValue}
             placeholder={placeholder}
-            className="nodrag nopan h-7 font-mono text-xs"
+            className={cn("nodrag nopan h-7 font-mono text-xs", className)}
             maxLength={maxLength}
             onFocus={(event) => event.currentTarget.select()}
             onBlur={(event) => {
