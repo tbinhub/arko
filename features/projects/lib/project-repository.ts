@@ -1,3 +1,4 @@
+import Dexie from "dexie";
 import type { DiagramDocument, DiagramEdge } from "@/features/diagram/model/types";
 import { createDiagramDocument } from "@/features/diagram/model/templates";
 import { diagramSchemaVersion } from "@/features/diagram/model/types";
@@ -258,21 +259,19 @@ export async function deleteProject(projectId: string) {
 }
 
 export async function getProjectSummaries(): Promise<ProjectSummary[]> {
-    const [projects, diagrams] = await Promise.all([
-        arkoDatabase.projects.orderBy("updatedAt").reverse().toArray(),
-        arkoDatabase.diagrams.toArray(),
-    ]);
+    const projects = await arkoDatabase.projects.orderBy("updatedAt").reverse().toArray();
 
-    return projects.map((project) => {
-        const projectDiagrams = diagrams
-            .filter((diagram) => diagram.projectId === project.id)
-            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-
-        return {
+    // The index hands over the newest diagram of each project so the others are never loaded
+    return Promise.all(
+        projects.map(async (project) => ({
             ...project,
-            previewDiagram: projectDiagrams[0] ?? null,
-        };
-    });
+            previewDiagram:
+                (await arkoDatabase.diagrams
+                    .where("[projectId+updatedAt]")
+                    .between([project.id, Dexie.minKey], [project.id, Dexie.maxKey])
+                    .last()) ?? null,
+        })),
+    );
 }
 
 export function getProject(projectId: string) {
