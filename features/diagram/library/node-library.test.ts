@@ -52,9 +52,9 @@ describe("node library", () => {
             "Advance",
             "AWS",
             "Google Cloud",
-            "Azure",
             "Kubernetes",
             "DevOps",
+            "Technical",
             "Agent",
             "Storage",
         ]);
@@ -74,6 +74,9 @@ describe("node library", () => {
         expect(find("service", "orchestrator")).toBe("tabler:orchestrator");
         expect(find("service", "stream-processor")).toBe("tabler:stream-processor");
         expect(find("devops", "ops-docker")).toBe("ops:docker");
+        expect(find("technical", "dev-python")).toBe("dev:python");
+        expect(find("technical", "ops-figma")).toBe("ops:figma");
+        expect(find("devops", "ops-figma")).toBeUndefined();
     });
 
     it("creates nodes with independent empty metadata", () => {

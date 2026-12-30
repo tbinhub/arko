@@ -79,22 +79,30 @@ const dataIconNames = ["tabler:stream-processor"] satisfies readonly ComponentIc
 
 const infrastructureIconNames = [
     "tabler:cluster",
-    "tabler:virtual-machine",
     "tabler:region",
 ] satisfies readonly ComponentIconName[];
+
+// Left out of the library while the icon stays in the picker
+const unlistedIconNames: ReadonlySet<ComponentIconName> = new Set([
+    "data:memcached",
+    "data:trino",
+    "ops:splunk",
+]);
 
 function defineBrandLibraryItems(groupId: string) {
     const names =
         componentIconGroups.find((group) => group.id === groupId)?.names ??
         ([] as ComponentIconName[]);
 
-    return names.map((icon) =>
-        defineCloudNodeLibraryItem({
-            id: icon.replace(":", "-"),
-            label: getComponentIconLabel(icon),
-            icon,
-        }),
-    );
+    return names
+        .filter((icon) => !unlistedIconNames.has(icon))
+        .map((icon) =>
+            defineCloudNodeLibraryItem({
+                id: icon.replace(":", "-"),
+                label: getComponentIconLabel(icon),
+                icon,
+            }),
+        );
 }
 
 function defineGenericLibraryItems(iconNames: readonly ComponentIconName[]) {
@@ -136,11 +144,6 @@ const sourceGroups: readonly NodeLibraryGroup[] = [
         label: "Systems",
         items: [
             defineNodeLibraryItem({
-                id: "client-app",
-                label: "Client App",
-                icon: "monitor-smartphone",
-            }),
-            defineNodeLibraryItem({
                 id: "user",
                 label: "User",
                 icon: "user",
@@ -161,11 +164,6 @@ const sourceGroups: readonly NodeLibraryGroup[] = [
                 icon: "box",
             }),
             defineNodeLibraryItem({
-                id: "microservice",
-                label: "Microservice",
-                icon: "boxes",
-            }),
-            defineNodeLibraryItem({
                 id: "server",
                 label: "Server",
                 icon: "server",
@@ -183,17 +181,12 @@ const sourceGroups: readonly NodeLibraryGroup[] = [
             defineNodeLibraryItem({
                 id: "cache",
                 label: "Cache",
-                icon: "memory",
+                icon: "database-zap",
             }),
             defineNodeLibraryItem({
                 id: "queue",
                 label: "Queue",
-                icon: "list-tree",
-            }),
-            defineNodeLibraryItem({
-                id: "message-broker",
-                label: "Message Broker",
-                icon: "mail",
+                icon: "gallery-horizontal-end",
             }),
             defineNodeLibraryItem({
                 id: "worker",
@@ -209,11 +202,6 @@ const sourceGroups: readonly NodeLibraryGroup[] = [
                 id: "scheduler",
                 label: "Scheduler",
                 icon: "workflow",
-            }),
-            defineNodeLibraryItem({
-                id: "object-storage",
-                label: "Object Storage",
-                icon: "hard-drive",
             }),
             defineNodeLibraryItem({
                 id: "cdn",
@@ -240,16 +228,6 @@ const sourceGroups: readonly NodeLibraryGroup[] = [
                 label: "Search Engine",
                 icon: "search",
             }),
-            defineNodeLibraryItem({
-                id: "web-app",
-                label: "Web App",
-                icon: "app-window",
-            }),
-            defineNodeLibraryItem({
-                id: "mobile-app",
-                label: "Mobile App",
-                icon: "smartphone",
-            }),
             defineNodeLibraryItem({ id: "firewall", label: "Firewall", icon: "shield" }),
             defineNodeLibraryItem({
                 id: "monitoring",
@@ -264,8 +242,6 @@ const sourceGroups: readonly NodeLibraryGroup[] = [
                 icon: "bell-ring",
             }),
             defineNodeLibraryItem({ id: "browser", label: "Browser", icon: "globe" }),
-            defineNodeLibraryItem({ id: "desktop-app", label: "Desktop App", icon: "monitor" }),
-            defineNodeLibraryItem({ id: "monolith", label: "Monolith", icon: "layers" }),
             defineNodeLibraryItem({ id: "topic", label: "Topic", icon: "hash" }),
         ],
     },
@@ -662,7 +638,6 @@ const sourceGroups: readonly NodeLibraryGroup[] = [
             }),
         ]),
     },
-    { id: "azure", label: "Azure", items: defineBrandLibraryItems("azure") },
     { id: "ai-tools", label: "AI & ML Tools", items: defineBrandLibraryItems("ai-tools") },
     {
         id: "data-tools",
@@ -676,6 +651,49 @@ const sourceGroups: readonly NodeLibraryGroup[] = [
     },
     { id: "dev", label: "Languages", items: defineBrandLibraryItems("dev") },
 ];
+
+// Products an application talks to or is built with rather than tools that run it
+const technicalOpsIconNames: ReadonlySet<ComponentIconName> = new Set([
+    "ops:stripe",
+    "ops:paypal",
+    "ops:keycloak",
+    "ops:auth0",
+    "ops:okta",
+    "ops:clerk",
+    "ops:supertokens",
+    "ops:appwrite",
+    "ops:pocketbase",
+    "ops:slack",
+    "ops:discord",
+    "ops:telegram",
+    "ops:whatsapp",
+    "ops:zoom",
+    "ops:twilio",
+    "ops:mailgun",
+    "ops:resend",
+    "ops:jira",
+    "ops:confluence",
+    "ops:notion",
+    "ops:figma",
+    "ops:salesforce",
+    "ops:sap",
+    "ops:hubspot",
+    "ops:zendesk",
+    "ops:wordpress",
+    "ops:shopify",
+    "ops:strapi",
+    "ops:sanity",
+    "ops:contentful",
+    "ops:zapier",
+    "ops:posthog",
+    "ops:google-analytics",
+    "ops:mixpanel",
+    "ops:postman",
+    "ops:swagger",
+    "ops:openapi",
+    "ops:insomnia",
+    "ops:apple",
+]);
 
 function mergeGroups(id: string, label: string, sourceIds: readonly string[]): NodeLibraryGroup {
     return {
@@ -744,9 +762,24 @@ export const nodeLibraryGroups: readonly NodeLibraryGroup[] = [
     },
     mergeGroups("aws", "AWS", ["aws"]),
     mergeGroups("gcp", "Google Cloud", ["gcp"]),
-    mergeGroups("azure", "Azure", ["azure"]),
     mergeGroups("k8s", "Kubernetes", ["k8s"]),
-    mergeGroups("devops", "DevOps", ["ops-tools", "dev"]),
+    {
+        id: "devops",
+        label: "DevOps",
+        items: mergeGroups("devops", "DevOps", ["ops-tools"]).items.filter(
+            (item) => !technicalOpsIconNames.has(item.iconName),
+        ),
+    },
+    {
+        id: "technical",
+        label: "Technical",
+        items: [
+            ...mergeGroups("technical", "Technical", ["dev"]).items,
+            ...mergeGroups("technical", "Technical", ["ops-tools"]).items.filter((item) =>
+                technicalOpsIconNames.has(item.iconName),
+            ),
+        ],
+    },
     mergeGroups("agent", "Agent", ["ai-tools"]),
     mergeGroups("storage", "Storage", ["data-tools"]),
 ];
