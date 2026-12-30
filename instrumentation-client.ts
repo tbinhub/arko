@@ -22,6 +22,9 @@ function reportClientError(event: Record<string, unknown>) {
 }
 
 window.addEventListener("error", (event) => {
+    // Browsers say this when a resize needs one more frame to settle and nothing is lost
+    if (event.message?.startsWith("ResizeObserver loop")) return;
+
     reportClientError({
         level: "error",
         event: "client_error",
