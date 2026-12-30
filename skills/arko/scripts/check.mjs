@@ -24,6 +24,9 @@ const icons = new Map();
 for (const match of iconList.matchAll(/^- `([^`]+)`\s*(.*)$/gm)) {
     icons.set(match[1], match[2].trim());
 }
+// Whole icon packs are written in their own file without labels
+const packList = readFileSync(join(here, "..", "references", "more-icons.md"), "utf8");
+for (const match of packList.matchAll(/`((?:lc|tb):[^`]+)`/g)) icons.set(match[1], "");
 
 const nodeColors = [
     "default",
@@ -169,6 +172,11 @@ for (const [kind, items] of [
 }
 const groupIds = new Set(groups.map((group) => group.id));
 const nodeIds = new Set(nodes.map((node) => node.id));
+const sequenceIds = new Set(
+    nodes
+        .filter((node) => node.kind === "sequence" || node.sequence !== undefined)
+        .map((node) => node.id),
+);
 
 const checkKeys = (where, item, allowed) => {
     for (const key of Object.keys(item))
@@ -203,6 +211,8 @@ groups.forEach((group, index) => {
         "description",
         "transparent",
         "locked",
+        "icon",
+        "frame",
         "x",
         "y",
         "width",
@@ -219,6 +229,67 @@ groups.forEach((group, index) => {
     }
     checkParent(where, group.group);
 });
+
+const messageTypes = ["sync", "async", "reply"];
+const fragmentTypes = ["alt", "opt", "loop", "par", "break", "critical"];
+const splittable = ["alt", "par", "critical"];
+
+const participantShapes = ["rectangle", "actor", "database", "queue"];
+
+// A sequence node holds its own participants and messages
+function checkSequence(where, node) {
+    const value = node.sequence;
+    if (!isObject(value))
+        return error(`${where} needs a "sequence" object with "participants" and "messages".`);
+    const listed = Array.isArray(value.participants) ? value.participants : [];
+    if (listed.length < 1 || listed.length > 20)
+        error(`${where} "participants" must list 1 to 20 participants.`);
+    const names = new Set();
+    listed.forEach((item, index) => {
+        const spot = `${where} participants[${index}]`;
+        const id = typeof item === "string" ? item : item?.id;
+        if (typeof id !== "string" || !id.trim()) return error(`${spot} needs a text "id".`);
+        if (names.has(id)) error(`${spot} reuses the id "${id}".`);
+        names.add(id);
+        if (item?.shape !== undefined && !participantShapes.includes(item.shape))
+            error(`${spot} shape "${item.shape}" must be one of ${participantShapes.join(", ")}.`);
+        if (item?.icon !== undefined && !icons.has(item.icon))
+            error(`${spot} icon "${item.icon}" is not in the icon list.`);
+    });
+    const known = (spot, field, id) => {
+        if (!names.has(id))
+            error(`${spot} "${field}" uses the participant "${id}" that is not listed.`);
+    };
+    const walk = (spot, steps) => {
+        if (!Array.isArray(steps)) return error(`${spot} must be a list of messages.`);
+        steps.forEach((step, index) => {
+            const at = `${spot}[${index}]`;
+            if (!isObject(step)) return error(`${at} must be an object.`);
+            if (step.fragment !== undefined) {
+                const kind = String(step.fragment).toLowerCase();
+                if (!fragmentTypes.includes(kind))
+                    error(`${at} "fragment" must be one of ${fragmentTypes.join(", ")}.`);
+                walk(`${at} messages`, step.messages);
+                if (step.else === undefined) return;
+                if (!splittable.includes(kind) || !Array.isArray(step.else))
+                    return error(`${at} "else" is only for ${splittable.join(", ")} as a list.`);
+                step.else.forEach((section, order) =>
+                    walk(`${at} else[${order}] messages`, section?.messages),
+                );
+                return;
+            }
+            if (step.note !== undefined) {
+                const over = Array.isArray(step.over) ? step.over : [step.over];
+                return over.forEach((id) => known(at, "over", id));
+            }
+            known(at, "from", step.from);
+            known(at, "to", step.to);
+            if (step.type !== undefined && !messageTypes.includes(String(step.type).toLowerCase()))
+                error(`${at} "type" must be one of ${messageTypes.join(", ")}.`);
+        });
+    };
+    walk(`${where} messages`, value.messages ?? []);
+}
 
 const cells = new Map();
 // Nodes on a half row or half col sit between two whole lines
@@ -250,7 +321,9 @@ nodes.forEach((node, index) => {
         "bold",
         "class",
         "table",
+        "sequence",
     ]);
+    if (node.kind === "sequence" || node.sequence !== undefined) checkSequence(where, node);
     const drawn =
         ["shape", "text", "note", "label", "box"].includes(String(node.kind)) ||
         node.shape !== undefined;
@@ -315,7 +388,9 @@ nodes.forEach((node, index) => {
 });
 
 const used = new Set([...groups, ...nodes].map((item) => item.group).filter(Boolean));
-for (const group of groups) if (!used.has(group.id)) error(`group "${group.id}" is empty.`);
+for (const group of groups) {
+    if (!used.has(group.id) && !group.frame) error(`group "${group.id}" is empty.`);
+}
 
 const placedCount = cells.size + halfCells.size;
 const onGrid = placedCount > 0 && placedCount === nodes.length;
@@ -385,6 +460,8 @@ edges.forEach((edge, index) => {
             error(`${where} "${field}" points at the group "${id}". Lines connect nodes only.`);
         else if (!nodeIds.has(id))
             error(`${where} "${field}" uses the node "${id}" that does not exist.`);
+        else if (sequenceIds.has(id))
+            error(`${where} "${field}" points at the sequence "${id}". Lines cannot join it.`);
     }
     if (
         edge.color !== undefined &&

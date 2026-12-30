@@ -79,6 +79,7 @@ Every icon name that Arko accepts. Use the name in backticks exactly as written.
 - `credit-card` Credit Card
 - `landmark` Landmark
 - `store` Store
+- `gallery-horizontal-end` Gallery Horizontal End
 
 ## System and AI icons
 
@@ -439,6 +440,8 @@ Every icon name that Arko accepts. Use the name in backticks exactly as written.
 - `data:superset` Apache Superset
 - `data:celery` Celery
 - `data:mqtt` MQTT
+- `data:meilisearch` Meilisearch
+- `data:typesense` Typesense
 
 ## DevOps & observability
 
@@ -494,6 +497,63 @@ Every icon name that Arko accepts. Use the name in backticks exactly as written.
 - `ops:sap` SAP
 - `ops:hubspot` HubSpot
 - `ops:zendesk` Zendesk
+- `ops:podman` Podman
+- `ops:containerd` containerd
+- `ops:portainer` Portainer
+- `ops:harbor` Harbor
+- `ops:argo` Argo
+- `ops:flux` Flux
+- `ops:k3s` K3s
+- `ops:rancher` Rancher
+- `ops:linkerd` Linkerd
+- `ops:vagrant` Vagrant
+- `ops:packer` Packer
+- `ops:git` Git
+- `ops:sonarqube` SonarQube
+- `ops:artifactory` Artifactory
+- `ops:trivy` Trivy
+- `ops:snyk` Snyk
+- `ops:falco` Falco
+- `ops:tailscale` Tailscale
+- `ops:wireguard` WireGuard
+- `ops:openvpn` OpenVPN
+- `ops:netlify` Netlify
+- `ops:digitalocean` DigitalOcean
+- `ops:railway` Railway
+- `ops:render` Render
+- `ops:heroku` Heroku
+- `ops:appwrite` Appwrite
+- `ops:pocketbase` PocketBase
+- `ops:clerk` Clerk
+- `ops:supertokens` SuperTokens
+- `ops:paypal` PayPal
+- `ops:resend` Resend
+- `ops:postman` Postman
+- `ops:swagger` Swagger
+- `ops:openapi` OpenAPI
+- `ops:insomnia` Insomnia
+- `ops:figma` Figma
+- `ops:notion` Notion
+- `ops:discord` Discord
+- `ops:telegram` Telegram
+- `ops:whatsapp` WhatsApp
+- `ops:zoom` Zoom
+- `ops:wordpress` WordPress
+- `ops:shopify` Shopify
+- `ops:strapi` Strapi
+- `ops:sanity` Sanity
+- `ops:contentful` Contentful
+- `ops:zapier` Zapier
+- `ops:posthog` PostHog
+- `ops:google-analytics` Google Analytics
+- `ops:mixpanel` Mixpanel
+- `ops:ubuntu` Ubuntu
+- `ops:debian` Debian
+- `ops:windows` Windows
+- `ops:apple` Apple
+- `ops:pm2` PM2
+- `ops:tomcat` Tomcat
+- `ops:gunicorn` Gunicorn
 
 ## Languages & frameworks
 
@@ -528,30 +588,60 @@ Every icon name that Arko accepts. Use the name in backticks exactly as written.
 - `dev:android` Android
 - `dev:ios` iOS
 - `dev:linux` Linux
+- `dev:nuxt` Nuxt
+- `dev:astro` Astro
+- `dev:remix` Remix
+- `dev:solidjs` SolidJS
+- `dev:qwik` Qwik
+- `dev:bootstrap` Bootstrap
+- `dev:mui` MUI
+- `dev:html5` HTML5
+- `dev:css3` CSS3
+- `dev:sass` Sass
+- `dev:redux` Redux
+- `dev:zod` Zod
+- `dev:bun` Bun
+- `dev:deno` Deno
+- `dev:fastify` Fastify
+- `dev:hono` Hono
+- `dev:php` PHP
+- `dev:ruby` Ruby
+- `dev:elixir` Elixir
+- `dev:scala` Scala
+- `dev:symfony` Symfony
+- `dev:spring` Spring
+- `dev:webassembly` WebAssembly
+- `dev:reactnative` React Native
+- `dev:expo` Expo
+- `dev:dart` Dart
+- `dev:electron` Electron
+- `dev:tauri` Tauri
+- `dev:prisma` Prisma
+- `dev:drizzle` Drizzle
+- `dev:typeorm` TypeORM
+- `dev:sequelize` Sequelize
+- `dev:trpc` tRPC
+- `dev:sidekiq` Sidekiq
+- `dev:jest` Jest
+- `dev:vitest` Vitest
+- `dev:playwright` Playwright
+- `dev:cypress` Cypress
+- `dev:selenium` Selenium
+- `dev:storybook` Storybook
+- `dev:pytest` pytest
+- `dev:junit` JUnit
+- `dev:eslint` ESLint
+- `dev:prettier` Prettier
+- `dev:npm` npm
+- `dev:pnpm` pnpm
+- `dev:yarn` Yarn
+- `dev:gradle` Gradle
+- `dev:webpack` Webpack
+- `dev:turbo` Turborepo
+- `dev:nx` Nx
+- `dev:intellij-idea` IntelliJ IDEA
+- `dev:cursor` Cursor
 
-## Azure icons
+## Whole icon packs
 
-- `azure:virtual-machine` Azure Virtual Machine
-- `azure:app-services` Azure App Service
-- `azure:function-apps` Azure Functions
-- `azure:kubernetes-services` Azure Kubernetes Service (AKS)
-- `azure:container-registries` Azure Container Registry
-- `azure:cosmos-db` Azure Cosmos DB
-- `azure:sql-database` Azure SQL Database
-- `azure:database-postgresql-server` Azure Database for PostgreSQL
-- `azure:database-mysql-server` Azure Database for MySQL
-- `azure:cache-redis` Azure Cache for Redis
-- `azure:storage-accounts` Azure Storage Account
-- `azure:service-bus` Azure Service Bus
-- `azure:event-hubs` Azure Event Hubs
-- `azure:api-management-services` Azure API Management
-- `azure:front-door-and-cdn-profiles` Azure Front Door and CDN
-- `azure:application-gateways` Azure Application Gateway
-- `azure:load-balancers` Azure Load Balancer
-- `azure:virtual-networks` Azure Virtual Network
-- `azure:firewalls` Azure Firewall
-- `azure:key-vaults` Azure Key Vault
-- `azure:application-insights` Application Insights
-- `azure:log-analytics-workspaces` Log Analytics Workspace
-- `azure:devops` Azure DevOps
-- `azure:openai` Azure OpenAI
+Arko also accepts every other Lucide icon as `lc:name` and Tabler as `tb:name`. Use one only when nothing above fits. The full list is at references/more-icons.md in the Arko skill.

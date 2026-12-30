@@ -287,6 +287,8 @@ Group fields
 | `label` | Title of the group |
 | `group` | Id of the group that holds this group, to nest groups |
 | `color` | `gray`, `red`, `orange`, `amber`, `lime`, `green`, `teal`, `cyan`, `blue`, `indigo`, `violet`, `fuchsia`, `pink`, `rose` |
+| `icon` | Optional icon name shown in front of the title |
+| `frame` | `true` for a backdrop that may stay empty. Give it `x`, `y`, `width` and `height` |
 
 Edge fields
 
@@ -314,7 +316,6 @@ Use the exact name from the icon list. The name tells you where the icon comes f
 | `tabler:` | Generic software and AI ideas such as tabler:ai-agent, tabler:saga, tabler:cluster |
 | `aws:` | Amazon Web Services |
 | `gcp:` | Google Cloud |
-| `azure:` | Microsoft Azure |
 | `k8s:` | Kubernetes objects |
 | `ai:` | AI tools and model providers |
 | `data:` | Databases, streaming and data tools |
@@ -325,43 +326,35 @@ Pick the most specific icon that fits. Use a brand icon when the real product is
 
 When the exact product is missing, use the generic icon of its role from the table below, for example `logs` for a SIEM or `circle-dollar` for a payment provider, and put the product name in the label. Never borrow the logo of a different product. A managed service built on an open engine may use the engine icon, for example `data:postgresql` for Neon or `data:redis` for Upstash, with the product name in the label. A product with no icon of its own may use the logo of its vendor, for example `data:databricks` for Unity Catalog.
 
-Names are checked strictly. Arko accepts a few extra spellings such as `postgres` or the label shown in the library, but icons of AWS, Google Cloud and Azure need the full name with the prefix.
+Names are checked strictly. Arko accepts a few extra spellings such as `postgres` or the label shown in the library, but icons of AWS and Google Cloud need the full name with the prefix.
 
 Generic building blocks
 
 | Component | Icon |
 | --- | --- |
-| Client App | `monitor-smartphone` |
 | User | `user` |
 | API | `braces` |
 | API Gateway | `waypoints` |
 | Service | `box` |
-| Microservice | `boxes` |
 | Server | `server` |
 | Load Balancer | `network` |
 | Storage | `database` |
-| Cache | `memory` |
-| Queue | `list-tree` |
-| Message Broker | `mail` |
+| Cache | `database-zap` |
+| Queue | `gallery-horizontal-end` |
 | Worker | `cpu` |
 | Function | `code-2` |
 | Scheduler | `workflow` |
-| Object Storage | `hard-drive` |
 | CDN | `cloud` |
 | Identity Provider | `shield-check` |
 | External Service | `globe` |
 | Container | `container` |
 | Search Engine | `search` |
-| Web App | `app-window` |
-| Mobile App | `smartphone` |
 | Firewall | `shield` |
 | Monitoring | `activity` |
 | Logging | `logs` |
 | Event Bus | `radio-tower` |
 | Notification | `bell-ring` |
 | Browser | `globe` |
-| Desktop App | `monitor` |
-| Monolith | `layers` |
 | Topic | `hash` |
 | AI Agent | `tabler:ai-agent` |
 | Multi-Agent System | `tabler:multi-agent` |
@@ -373,7 +366,6 @@ Generic building blocks
 | Orchestrator | `tabler:orchestrator` |
 | Stream Processor | `tabler:stream-processor` |
 | Cluster | `tabler:cluster` |
-| Virtual Machine | `tabler:virtual-machine` |
 | Region | `tabler:region` |
 
 More roles for products that have no icon of their own
@@ -434,6 +426,8 @@ Everything below is optional. Use it when the request asks for it.
 **Node look.** `style` on a node takes `fill` (hex or `transparent`), `border`, `borderStyle` (solid, dashed, dotted, none), `borderWidth` (1 to 3), `shadow`, `textColor`, `textSize`, `textWeight`, `iconColor`, `iconBackground` and `iconSize`. `locked: true` stops dragging and editing. Groups take `description`, `transparent` and `locked`.
 
 **Shapes and notes.** A node with `"kind": "shape"` and a `shape` of rectangle, ellipse, diamond, hexagon, database or queue is a plain drawn figure, and `label` is its text. A node with `"kind": "text"` is a free note with no border. Both take `fontSize` (sm, md, lg, xl), `align` (left, center, right), `bold` and `style`. A note has no connection points, so lines go to shapes and components only.
+
+**Sequence diagrams.** Use a node with `"kind": "sequence"` when the request is about who calls whom in what order. The whole diagram is one node, and Arko places every part, so never draw lifelines with shapes and lines. `label` is the title. `sequence.participants` lists `{ "id", "label", "shape", "icon", "color" }` from left to right in the order they first act, where `shape` is rectangle, actor, database or queue. Give a person `"shape": "actor"`. `sequence.color` takes one of the component colors for the whole diagram. `sequence.messages` lists the steps from top to bottom. A step is a message `{ "from", "to", "label", "type" }` with `type` sync, async or reply, a note `{ "note", "over": ["a", "b"] }`, or a fragment `{ "fragment", "label", "messages", "else" }` where `fragment` is alt, opt, loop, par, break or critical and `else` is a list of `{ "label", "messages" }` for alt, par and critical. A message from a participant to itself is a step it does alone. Answer every sync call with a reply so its activation bar ends in the right place. `numbered: true` numbers the messages. Keep it to 7 participants and 25 messages, with labels under 40 characters. Lines cannot join a sequence node, and it takes no width, height or style.
 
 **Pixel placement.** Give every node `x` and `y`, and optionally `width` and `height`, to place things by hand instead of on the grid. Groups then need `x`, `y`, `width` and `height` too. Never mix this with `row` and `col`.
 
@@ -701,6 +695,7 @@ Every icon name that Arko accepts. Use the name in backticks exactly as written.
 - `credit-card` Credit Card
 - `landmark` Landmark
 - `store` Store
+- `gallery-horizontal-end` Gallery Horizontal End
 
 ### System and AI icons
 
@@ -1061,6 +1056,8 @@ Every icon name that Arko accepts. Use the name in backticks exactly as written.
 - `data:superset` Apache Superset
 - `data:celery` Celery
 - `data:mqtt` MQTT
+- `data:meilisearch` Meilisearch
+- `data:typesense` Typesense
 
 ### DevOps & observability
 
@@ -1116,6 +1113,63 @@ Every icon name that Arko accepts. Use the name in backticks exactly as written.
 - `ops:sap` SAP
 - `ops:hubspot` HubSpot
 - `ops:zendesk` Zendesk
+- `ops:podman` Podman
+- `ops:containerd` containerd
+- `ops:portainer` Portainer
+- `ops:harbor` Harbor
+- `ops:argo` Argo
+- `ops:flux` Flux
+- `ops:k3s` K3s
+- `ops:rancher` Rancher
+- `ops:linkerd` Linkerd
+- `ops:vagrant` Vagrant
+- `ops:packer` Packer
+- `ops:git` Git
+- `ops:sonarqube` SonarQube
+- `ops:artifactory` Artifactory
+- `ops:trivy` Trivy
+- `ops:snyk` Snyk
+- `ops:falco` Falco
+- `ops:tailscale` Tailscale
+- `ops:wireguard` WireGuard
+- `ops:openvpn` OpenVPN
+- `ops:netlify` Netlify
+- `ops:digitalocean` DigitalOcean
+- `ops:railway` Railway
+- `ops:render` Render
+- `ops:heroku` Heroku
+- `ops:appwrite` Appwrite
+- `ops:pocketbase` PocketBase
+- `ops:clerk` Clerk
+- `ops:supertokens` SuperTokens
+- `ops:paypal` PayPal
+- `ops:resend` Resend
+- `ops:postman` Postman
+- `ops:swagger` Swagger
+- `ops:openapi` OpenAPI
+- `ops:insomnia` Insomnia
+- `ops:figma` Figma
+- `ops:notion` Notion
+- `ops:discord` Discord
+- `ops:telegram` Telegram
+- `ops:whatsapp` WhatsApp
+- `ops:zoom` Zoom
+- `ops:wordpress` WordPress
+- `ops:shopify` Shopify
+- `ops:strapi` Strapi
+- `ops:sanity` Sanity
+- `ops:contentful` Contentful
+- `ops:zapier` Zapier
+- `ops:posthog` PostHog
+- `ops:google-analytics` Google Analytics
+- `ops:mixpanel` Mixpanel
+- `ops:ubuntu` Ubuntu
+- `ops:debian` Debian
+- `ops:windows` Windows
+- `ops:apple` Apple
+- `ops:pm2` PM2
+- `ops:tomcat` Tomcat
+- `ops:gunicorn` Gunicorn
 
 ### Languages & frameworks
 
@@ -1150,30 +1204,60 @@ Every icon name that Arko accepts. Use the name in backticks exactly as written.
 - `dev:android` Android
 - `dev:ios` iOS
 - `dev:linux` Linux
+- `dev:nuxt` Nuxt
+- `dev:astro` Astro
+- `dev:remix` Remix
+- `dev:solidjs` SolidJS
+- `dev:qwik` Qwik
+- `dev:bootstrap` Bootstrap
+- `dev:mui` MUI
+- `dev:html5` HTML5
+- `dev:css3` CSS3
+- `dev:sass` Sass
+- `dev:redux` Redux
+- `dev:zod` Zod
+- `dev:bun` Bun
+- `dev:deno` Deno
+- `dev:fastify` Fastify
+- `dev:hono` Hono
+- `dev:php` PHP
+- `dev:ruby` Ruby
+- `dev:elixir` Elixir
+- `dev:scala` Scala
+- `dev:symfony` Symfony
+- `dev:spring` Spring
+- `dev:webassembly` WebAssembly
+- `dev:reactnative` React Native
+- `dev:expo` Expo
+- `dev:dart` Dart
+- `dev:electron` Electron
+- `dev:tauri` Tauri
+- `dev:prisma` Prisma
+- `dev:drizzle` Drizzle
+- `dev:typeorm` TypeORM
+- `dev:sequelize` Sequelize
+- `dev:trpc` tRPC
+- `dev:sidekiq` Sidekiq
+- `dev:jest` Jest
+- `dev:vitest` Vitest
+- `dev:playwright` Playwright
+- `dev:cypress` Cypress
+- `dev:selenium` Selenium
+- `dev:storybook` Storybook
+- `dev:pytest` pytest
+- `dev:junit` JUnit
+- `dev:eslint` ESLint
+- `dev:prettier` Prettier
+- `dev:npm` npm
+- `dev:pnpm` pnpm
+- `dev:yarn` Yarn
+- `dev:gradle` Gradle
+- `dev:webpack` Webpack
+- `dev:turbo` Turborepo
+- `dev:nx` Nx
+- `dev:intellij-idea` IntelliJ IDEA
+- `dev:cursor` Cursor
 
-### Azure icons
+### Whole icon packs
 
-- `azure:virtual-machine` Azure Virtual Machine
-- `azure:app-services` Azure App Service
-- `azure:function-apps` Azure Functions
-- `azure:kubernetes-services` Azure Kubernetes Service (AKS)
-- `azure:container-registries` Azure Container Registry
-- `azure:cosmos-db` Azure Cosmos DB
-- `azure:sql-database` Azure SQL Database
-- `azure:database-postgresql-server` Azure Database for PostgreSQL
-- `azure:database-mysql-server` Azure Database for MySQL
-- `azure:cache-redis` Azure Cache for Redis
-- `azure:storage-accounts` Azure Storage Account
-- `azure:service-bus` Azure Service Bus
-- `azure:event-hubs` Azure Event Hubs
-- `azure:api-management-services` Azure API Management
-- `azure:front-door-and-cdn-profiles` Azure Front Door and CDN
-- `azure:application-gateways` Azure Application Gateway
-- `azure:load-balancers` Azure Load Balancer
-- `azure:virtual-networks` Azure Virtual Network
-- `azure:firewalls` Azure Firewall
-- `azure:key-vaults` Azure Key Vault
-- `azure:application-insights` Application Insights
-- `azure:log-analytics-workspaces` Log Analytics Workspace
-- `azure:devops` Azure DevOps
-- `azure:openai` Azure OpenAI
+Arko also accepts every other Lucide icon as `lc:name` and Tabler as `tb:name`. Use one only when nothing above fits. The full list is at references/more-icons.md in the Arko skill.
