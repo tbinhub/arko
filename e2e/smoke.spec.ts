@@ -556,7 +556,7 @@ test("imports and reuses a custom SVG icon", async ({ page }) => {
 test("controls the editor side panels", async ({ page }) => {
     await createProject(page, "Panel controls");
 
-    const systemComponent = page.getByRole("button", { name: "Add Client App" });
+    const systemComponent = page.getByRole("button", { name: "Add Server" });
     await expect(systemComponent).toBeVisible();
 
     await page.getByRole("button", { name: "Collapse all groups" }).click();
@@ -592,7 +592,7 @@ test("creates, edits, and persists a component node", async ({ page }) => {
     test.slow();
     await createProject(page, "Component workspace");
     await expect(page.getByText("Arko Library", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Add Client App" }).click();
+    await page.getByRole("button", { name: "Add Server" }).click();
 
     await page.locator("#component-title").fill("API gateway");
     await page.locator("#component-title").blur();
@@ -738,17 +738,17 @@ test("creates, edits, and persists a component node", async ({ page }) => {
 test("drags a library node onto the canvas", async ({ page }) => {
     await createProject(page, "Drag workspace");
 
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 480, y: 320 } });
 
-    await expect(page.locator(".react-flow__node").filter({ hasText: "Client App" })).toBeVisible();
+    await expect(page.locator(".react-flow__node").filter({ hasText: "Server" })).toBeVisible();
 });
 
 test("arranges and styles multiple selected nodes", async ({ page }) => {
     await createProject(page, "Multi selection workspace");
 
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 160, y: 240 } });
     await source.dragTo(canvas, { targetPosition: { x: 420, y: 440 } });
@@ -777,7 +777,7 @@ test("arranges and styles multiple selected nodes", async ({ page }) => {
 test("supports keyboard editing commands", async ({ page }) => {
     await createProject(page, "Keyboard shortcuts workspace");
 
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 180, y: 240 } });
     await source.dragTo(canvas, { targetPosition: { x: 460, y: 400 } });
@@ -820,7 +820,7 @@ test("supports keyboard editing commands", async ({ page }) => {
 test("edits a node from its context menu", async ({ page, browserName }) => {
     await enableClipboard(page, browserName);
     await createProject(page, "Context menu workspace");
-    await page.getByRole("button", { name: "Add Client App" }).click();
+    await page.getByRole("button", { name: "Add Server" }).click();
 
     const nodes = page.locator(".react-flow__node");
     await expect(nodes).toHaveCount(1);
@@ -866,7 +866,7 @@ test("copies a group and a marquee selection as an image", async ({ page, browse
     await enableClipboard(page, browserName);
     await createProject(page, "Copy image workspace");
 
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 120, y: 240 } });
     await source.dragTo(canvas, { targetPosition: { x: 400, y: 420 } });
@@ -902,7 +902,7 @@ test("copies a group and a marquee selection as an image", async ({ page, browse
 test("groups a marquee selection and supports nested groups", async ({ page, browserName }) => {
     await createProject(page, "Nested groups workspace");
 
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 120, y: 240 } });
     await source.dragTo(canvas, { targetPosition: { x: 400, y: 420 } });
@@ -978,7 +978,7 @@ test("renames, recolors, nests, grows and ungroups groups like a design tool", a
     await page.setViewportSize({ width: 1900, height: 1000 });
     await createProject(page, "Group behaviors workspace");
 
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 120, y: 200 } });
     await source.dragTo(canvas, { targetPosition: { x: 420, y: 200 } });
@@ -1088,7 +1088,7 @@ test("aligns nodes inside and outside groups on the canvas", async ({ page }) =>
     await page.setViewportSize({ width: 1900, height: 1000 });
     await createProject(page, "Align across groups workspace");
 
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 300, y: 250 } });
     await source.dragTo(canvas, { targetPosition: { x: 560, y: 270 } });
@@ -1124,7 +1124,7 @@ test("connects a group to a node with its 12 connection handles", async ({ page 
     await page.setViewportSize({ width: 1900, height: 1000 });
     await createProject(page, "Group connection workspace");
 
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 300, y: 250 } });
     await source.dragTo(canvas, { targetPosition: { x: 560, y: 270 } });
@@ -1157,7 +1157,7 @@ test("makes node and group fills transparent", async ({ page }) => {
     await page.setViewportSize({ width: 1900, height: 1000 });
     await createProject(page, "Transparent fill workspace");
 
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 300, y: 250 } });
     await source.dragTo(canvas, { targetPosition: { x: 560, y: 270 } });
@@ -1190,7 +1190,7 @@ test("resizes a group by hand and fits it back", async ({ page }) => {
     await page.setViewportSize({ width: 1900, height: 1000 });
     await createProject(page, "Group resize workspace");
 
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 300, y: 250 } });
     await source.dragTo(canvas, { targetPosition: { x: 560, y: 270 } });
@@ -1245,7 +1245,7 @@ test("shows alignment guides for nodes inside a group and for the group itself",
     await page.setViewportSize({ width: 1900, height: 1000 });
     await createProject(page, "Group guides workspace");
 
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 300, y: 250 } });
     await source.dragTo(canvas, { targetPosition: { x: 620, y: 330 } });
@@ -1341,7 +1341,7 @@ test("uses the canvas toolbar to navigate and frame the diagram", async ({ page 
     await expect(viewport).not.toHaveAttribute("style", initialTransform!);
 
     await toolbar.getByRole("button", { name: "Select", exact: true }).click();
-    await page.getByRole("button", { name: "Add Client App" }).click();
+    await page.getByRole("button", { name: "Add Server" }).click();
     await page.locator(".react-flow__node-component").first().click();
     await expect(toolbar.getByRole("button", { name: "Zoom to selection" })).toBeEnabled();
     await toolbar.getByRole("button", { name: "Zoom to selection" }).click();
@@ -1364,7 +1364,7 @@ test("uses the canvas toolbar to navigate and frame the diagram", async ({ page 
 test("shows alignment guides while dragging a node", async ({ page }) => {
     await createProject(page, "Alignment guides workspace");
 
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 160, y: 220 } });
     await source.dragTo(canvas, { targetPosition: { x: 420, y: 440 } });
@@ -1427,7 +1427,7 @@ test("shows alignment guides while dragging a node", async ({ page }) => {
 
 test("adapts connection points to the component shape", async ({ page }) => {
     await createProject(page, "Connection points workspace");
-    await page.getByRole("button", { name: "Add Client App" }).click();
+    await page.getByRole("button", { name: "Add Server" }).click();
 
     const node = page.locator(".react-flow__node").first();
     await expect(node.locator(".react-flow__handle")).toHaveCount(12);
@@ -1444,7 +1444,7 @@ test("edits a connection label by double-clicking the line", async ({ page }) =>
     await page.setViewportSize({ width: 1900, height: 1000 });
     await createProject(page, "Edge label workspace");
 
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 160, y: 280 } });
     await source.dragTo(canvas, { targetPosition: { x: 440, y: 280 } });
@@ -1486,7 +1486,7 @@ test("edits a connection label by double-clicking the line", async ({ page }) =>
 
 test("exports a diagram to a .arko file and imports it back", async ({ page }) => {
     await createProject(page, "Arko file workspace");
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 160, y: 280 } });
     await source.dragTo(canvas, { targetPosition: { x: 440, y: 280 } });
@@ -1550,7 +1550,7 @@ test("imports a short spec written by an agent and explains mistakes", async ({ 
 test("arranges the diagram with one click on Auto layout", async ({ page }) => {
     await page.setViewportSize({ width: 1900, height: 1000 });
     await createProject(page, "Tidy workspace");
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 160, y: 220 } });
     await dropNearFirstNode(page, source, { x: 360, y: 300 });
@@ -1586,7 +1586,7 @@ test("arranges the diagram with one click on Auto layout", async ({ page }) => {
 test("auto layout only arranges the selection when there is one", async ({ page }) => {
     await page.setViewportSize({ width: 1900, height: 1000 });
     await createProject(page, "Scoped layout workspace");
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 160, y: 200 } });
     await dropNearFirstNode(page, source, { x: 300, y: 260 });
@@ -1630,7 +1630,7 @@ test("configures and persists a connection edge", async ({ page }) => {
     await page.setViewportSize({ width: 1900, height: 1000 });
     await createProject(page, "Connection edge workspace");
 
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 160, y: 280 } });
     await source.dragTo(canvas, { targetPosition: { x: 440, y: 280 } });
@@ -1736,10 +1736,10 @@ test("configures and persists a connection edge", async ({ page }) => {
 
 test("drags a canvas node from its title", async ({ page }) => {
     await createProject(page, "Canvas drag workspace");
-    await page.getByRole("button", { name: "Add Client App" }).click();
+    await page.getByRole("button", { name: "Add Server" }).click();
 
-    const node = page.locator(".react-flow__node").filter({ hasText: "Client App" });
-    const title = node.locator("p", { hasText: "Client App" });
+    const node = page.locator(".react-flow__node").filter({ hasText: "Server" });
+    const title = node.locator("p", { hasText: "Server" });
     const nodeBefore = await node.boundingBox();
     const titleBox = await title.boundingBox();
 
@@ -1758,19 +1758,29 @@ test("drags a canvas node from its title", async ({ page }) => {
     expect(nodeAfter!.x).toBeGreaterThan(nodeBefore!.x + 40);
 });
 
-test("searches and switches between diagrams", async ({ page }) => {
-    await createProject(page, "Architecture workspace");
-    await diagramSwitcher(page).click();
-    await page.getByRole("menuitem", { name: "New diagram" }).click();
-    await expect(diagramSwitcher(page)).toContainText("Diagram 2");
-    await diagramSwitcher(page).click();
-    await page.locator('input[placeholder="Search diagrams…"]:visible').fill("Workflow");
-    await page.getByRole("menuitem", { name: /Workflow diagram/ }).click();
-    await expect(diagramSwitcher(page)).toContainText("Workflow diagram");
-
+async function renameOnlyDiagram(page: import("@playwright/test").Page, title: string) {
     await diagramSwitcher(page).click();
     await page.getByRole("menuitem", { name: /Workflow diagram/ }).hover();
     await page.getByRole("button", { name: "Rename Workflow diagram" }).click();
+    await page.getByRole("textbox", { name: "Workflow name" }).fill(title);
+    await page.getByRole("button", { name: "Save name" }).click();
+    await expect(diagramSwitcher(page)).toContainText(title);
+}
+
+test("searches and switches between diagrams", async ({ page }) => {
+    await createProject(page, "Architecture workspace");
+    await renameOnlyDiagram(page, "First diagram");
+    await diagramSwitcher(page).click();
+    await page.getByRole("menuitem", { name: "New diagram" }).click();
+    await expect(diagramSwitcher(page)).toContainText("Workflow diagram");
+    await diagramSwitcher(page).click();
+    await page.locator('input[placeholder="Search diagrams…"]:visible').fill("First");
+    await page.getByRole("menuitem", { name: /First diagram/ }).click();
+    await expect(diagramSwitcher(page)).toContainText("First diagram");
+
+    await diagramSwitcher(page).click();
+    await page.getByRole("menuitem", { name: /First diagram/ }).hover();
+    await page.getByRole("button", { name: "Rename First diagram" }).click();
     await page.getByRole("textbox", { name: "Workflow name" }).fill("System context");
     await page.getByRole("button", { name: "Save name" }).click();
     await expect(diagramSwitcher(page)).toContainText("System context");
@@ -1781,23 +1791,24 @@ test("searches and switches between diagrams", async ({ page }) => {
 
 test("deletes diagrams from the switcher", async ({ page }) => {
     await createProject(page, "Delete diagram workspace");
+    await renameOnlyDiagram(page, "First diagram");
     await diagramSwitcher(page).click();
     await page.getByRole("menuitem", { name: "New diagram" }).click();
-    await expect(diagramSwitcher(page)).toContainText("Diagram 2");
+    await expect(diagramSwitcher(page)).toContainText("Workflow diagram");
 
     // delete the diagram that is currently open: the editor moves to the other one
     await diagramSwitcher(page).click();
-    await page.getByRole("menuitem", { name: /Diagram 2/ }).hover();
-    await page.getByRole("button", { name: "Delete Diagram 2" }).click();
+    await page.getByRole("menuitem", { name: /Workflow diagram/ }).hover();
+    await page.getByRole("button", { name: "Delete Workflow diagram" }).click();
     await page.getByRole("button", { name: "Delete diagram" }).click();
-    await expect(diagramSwitcher(page)).toContainText("Workflow diagram");
+    await expect(diagramSwitcher(page)).toContainText("First diagram");
     await page.waitForTimeout(350);
     await page.reload();
     await diagramSwitcher(page).click();
-    await expect(page.getByRole("menuitem", { name: /Diagram 2/ })).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: /Workflow diagram/ })).toHaveCount(0);
 
     // the last remaining diagram cannot be deleted
-    await expect(page.getByRole("button", { name: "Delete Workflow diagram" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Delete First diagram" })).toBeDisabled();
 });
 
 test("keeps the editor usable on a mobile viewport", async ({ page }) => {
@@ -1806,7 +1817,7 @@ test("keeps the editor usable on a mobile viewport", async ({ page }) => {
 
     await expect(page.locator(".react-flow")).toBeVisible();
     await expect(page.locator(".react-flow__node")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Add Client App" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Add Server" })).toHaveCount(0);
 });
 
 test("toggles between light and dark themes", async ({ page }) => {
@@ -1823,7 +1834,7 @@ test("toggles between light and dark themes", async ({ page }) => {
 
 test("picks a node icon from the icon grid", async ({ page }) => {
     await createProject(page, "Icon grid");
-    await page.getByRole("button", { name: "Add Client App" }).click();
+    await page.getByRole("button", { name: "Add Server" }).click();
 
     await page.getByRole("button", { name: "Choose component icon" }).click();
     await expect(page.getByText("Select an icon", { exact: true })).toBeVisible();
@@ -1844,7 +1855,7 @@ test("picks a node icon from the icon grid", async ({ page }) => {
 test("chooses the auto layout direction from the options menu", async ({ page }) => {
     await page.setViewportSize({ width: 1900, height: 1000 });
     await createProject(page, "Directed workspace");
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 160, y: 220 } });
     await dropNearFirstNode(page, source, { x: 360, y: 300 });
@@ -1872,7 +1883,7 @@ test("chooses the auto layout direction from the options menu", async ({ page })
 
 test("exports the diagram as PNG, SVG and PDF", async ({ page }) => {
     await createProject(page, "Image export workspace");
-    const source = page.getByRole("button", { name: "Add Client App" });
+    const source = page.getByRole("button", { name: "Add Server" });
     const canvas = page.locator(".react-flow");
     await source.dragTo(canvas, { targetPosition: { x: 160, y: 280 } });
     await source.dragTo(canvas, { targetPosition: { x: 440, y: 280 } });
@@ -2312,4 +2323,152 @@ test("switches the theme from the home page", async ({ page }) => {
     await expect(page.locator("html")).not.toHaveClass(/dark/);
     await page.getByRole("button", { name: "Toggle theme" }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
+});
+
+test("draws and edits a sequence with the mouse", async ({ page }) => {
+    test.slow();
+    await createProject(page, "Sequence workspace");
+    await page.getByRole("button", { name: "Add Sequence" }).click();
+
+    const node = page.locator(".react-flow__node-sequence");
+    const rows = node.locator("ul li");
+    const messages = node.locator('[data-sequence-kind="message"]');
+    const lifelines = node.locator('[data-sequence-kind="lifeline"]');
+    await expect(rows).toHaveCount(4);
+    // The canvas settles on its new frame before any pointer position is read
+    await page.waitForTimeout(600);
+
+    const center = async (target: import("@playwright/test").Locator) => {
+        const box = (await target.boundingBox())!;
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const drag = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down();
+        await page.mouse.move(to.x, to.y, { steps: 8 });
+        await page.mouse.up();
+    };
+
+    const label = await center(node.getByText("GET /items", { exact: true }));
+    await page.mouse.dblclick(label.x, label.y);
+    const input = node.getByRole("textbox", { name: "Message label" });
+    await input.fill("GET /orders");
+    await input.press("Enter");
+    await expect(rows.nth(1)).toHaveText("Web App to API: GET /orders");
+
+    const first = await center(messages.first());
+    const last = (await messages.last().boundingBox())!;
+    await drag(first, { x: first.x, y: last.y + last.height + 8 });
+    await expect(rows.last()).toHaveText("User to Web App: Open page");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(rows.first()).toHaveText("User to Web App: Open page");
+
+    await node.locator("[data-sequence-title]").click();
+    await expect(lifelines).toHaveCount(3);
+    const from = (await lifelines.first().boundingBox())!;
+    const to = (await lifelines.last().boundingBox())!;
+    const bottom = from.y + from.height - 6;
+    await drag({ x: from.x + from.width / 2, y: bottom }, { x: to.x + to.width / 2, y: bottom });
+    await expect(rows).toHaveCount(5);
+    await node.getByRole("textbox", { name: "Message label" }).press("Enter");
+
+    await messages.first().click();
+    await page.keyboard.press("Delete");
+    await expect(rows).toHaveCount(4);
+    await expect(node).toHaveCount(1);
+
+    await node.locator("[data-sequence-title]").click();
+    await node.getByRole("button", { name: "Add new item" }).click();
+    await page.getByRole("button", { name: "Sequence Item", exact: true }).dblclick();
+    const name = page.getByRole("textbox", { name: "Item name" });
+    await name.fill("Orders DB");
+    await name.press("Enter");
+    const selection = page.getByRole("region", { name: "Selection" });
+    await selection.getByRole("button", { name: "Database" }).click();
+    await expect(node.locator('[data-shape="database"]')).toHaveText("Orders DB");
+    const iconChoice = selection.getByRole("button", { name: "Icon", exact: true });
+    await iconChoice.click();
+    await expect(node.locator('[data-shape="database"] svg')).toHaveCount(2);
+    await selection.getByRole("button", { name: "No icon" }).click();
+    await expect(iconChoice).toHaveAttribute("aria-pressed", "false");
+    await expect(selection.getByRole("button", { name: "Choose component icon" })).toHaveCount(0);
+    await expect(node.locator('[data-shape="database"] svg')).toHaveCount(1);
+
+    await page.waitForTimeout(600);
+    await page.reload();
+    await expect(rows).toHaveCount(4);
+    await expect(rows.first()).toHaveText("Web App to API: GET /orders");
+    await expect(node.locator('[data-shape="database"]')).toHaveText("Orders DB");
+
+    // Shift picks a run of messages that one fragment then goes around
+    await page.waitForTimeout(600);
+    await node.locator("[data-sequence-title]").click();
+    await messages.nth(0).click();
+    await messages.nth(1).click({ modifiers: ["Shift"] });
+    await page.getByRole("button", { name: "Wrap in fragment" }).first().click();
+    await page.getByRole("button", { name: "Loop", exact: true }).last().click();
+    await expect(node.getByText("loop", { exact: true })).toBeVisible();
+
+    await node.locator("[data-sequence-title]").click();
+    await page.getByRole("button", { name: "Mermaid code" }).first().click();
+    const code = page.getByRole("textbox", { name: "Mermaid code" });
+    await expect(code).toHaveValue(/participant OrdersDB@\{ "type": "database" \} as Orders DB/);
+    await code.fill("sequenceDiagram\n  nonsense");
+    await expect(page.getByText("Line 2: Syntax is not valid")).toBeVisible();
+    await expect(node.getByText("loop", { exact: true })).toBeVisible();
+    await code.fill(
+        'sequenceDiagram\n  %% palette blue\n  actor U as User\n  participant Q@{ "type": "queue" }\n  U->>Q: publish',
+    );
+    await expect(rows).toHaveText(["User to Q: publish"]);
+    await expect(node.locator('[data-shape="queue"]')).toHaveText("Q");
+
+    // Both panels can be dragged wider
+    for (const [name, way] of [
+        ["Resize component library", 1],
+        ["Resize configuration panel", -1],
+    ] as const) {
+        const handle = page.getByRole("separator", { name });
+        await expect(handle).toHaveCSS("cursor", "col-resize");
+        const start = await center(handle);
+        await drag(start, { x: start.x + 30 * way, y: start.y });
+        await expect(handle).toHaveAttribute("aria-valuenow", "410");
+    }
+
+    // Tab indents inside the code and the typing stays while the diagram follows
+    await code.press("ControlOrMeta+End");
+    await code.press("Enter");
+    const indented = await code.inputValue();
+    await code.press("Tab");
+    await code.press("Backspace");
+    await expect(code).toHaveValue(indented);
+    await code.press("Tab");
+    await code.pressSequentially("Q-->>U: done");
+    await expect(rows).toHaveText(["User to Q: publish", "Q to User: done"]);
+    await expect(code).toHaveValue(/\n {4}Q-->>U: done$/);
+
+    // A new block gets its end so the diagram can follow at once
+    await code.press("Enter");
+    await code.pressSequentially("loop retry");
+    await code.press("Enter");
+    await code.pressSequentially("U->>Q: again");
+    await expect(code).toHaveValue(/loop retry\n +U->>Q: again\n +end$/);
+    await expect(node.getByText("loop", { exact: true })).toBeVisible();
+});
+
+test("keeps an empty frame with its icon across a reload", async ({ page }) => {
+    await createProject(page, "Frame workspace");
+    await page.getByRole("button", { name: "Add Frame" }).click();
+    const frame = page.locator(".react-flow__node-group");
+    await expect(frame).toContainText("Frame");
+
+    await page.getByRole("button", { name: "Icon", exact: true }).click();
+    await page.getByLabel("Label Text").fill("Cloudflare");
+    await page.getByLabel("Label Text").press("Enter");
+    await expect(frame).toContainText("Cloudflare");
+    await expect(frame.locator("svg.lucide-box")).toBeVisible();
+
+    // Saving happens shortly after the last change
+    await page.waitForTimeout(1500);
+    await page.reload();
+    await expect(frame.locator("svg.lucide-box")).toBeVisible();
 });
