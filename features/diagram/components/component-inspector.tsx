@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 import {
     AlignHorizontalJustifyCenter,
     AlignHorizontalJustifyEnd,
@@ -960,34 +961,24 @@ function EmptyInspector({ onHide }: { onHide: () => void }) {
 }
 
 export function ComponentInspector({ onHide }: { onHide: () => void }) {
-    const nodes = useDiagramStore((state) => state.document.nodes);
-    const edges = useDiagramStore((state) => state.document.edges);
     const selectedNodeIds = useDiagramStore((state) => state.selectedNodeIds);
-    const selectedEdgeIds = useDiagramStore((state) => state.selectedEdgeIds);
-    const selectedNodes = nodes.filter(
-        (node): node is ComponentNode =>
-            selectedNodeIds.includes(node.id) && node.type === "component",
+    // Only the chosen items are read so moving anything else leaves the panel alone
+    const picked = useDiagramStore(
+        useShallow((state) => {
+            const ids = new Set(state.selectedNodeIds);
+            return ids.size ? state.document.nodes.filter((node) => ids.has(node.id)) : [];
+        }),
     );
+    const selectedEdge = useDiagramStore((state) =>
+        state.selectedEdgeIds.length
+            ? state.document.edges.find((edge) => state.selectedEdgeIds.includes(edge.id))
+            : undefined,
+    );
+    const selectedNodes = picked.filter((node): node is ComponentNode => node.type === "component");
     const selectedNode = selectedNodes[0];
-    const selectedGroup =
-        selectedNodeIds.length === 1
-            ? nodes.find((node) => node.id === selectedNodeIds[0] && node.type === "group")
-            : undefined;
-    const selectedShape =
-        selectedNodeIds.length === 1
-            ? nodes.find((node) => node.id === selectedNodeIds[0] && node.type === "shape")
-            : undefined;
-    const selectedSequence =
-        selectedNodeIds.length === 1
-            ? nodes.find((node) => node.id === selectedNodeIds[0] && node.type === "sequence")
-            : undefined;
+    const sole = selectedNodeIds.length === 1 ? picked[0] : undefined;
     // Groups, shapes and sequences have no multi-edit panel, so any mix with them is only a count.
-    const selectedGroupCount = nodes.filter(
-        (node) =>
-            (node.type === "group" || node.type === "shape" || node.type === "sequence") &&
-            selectedNodeIds.includes(node.id),
-    ).length;
-    const selectedEdge = edges.find((edge) => selectedEdgeIds.includes(edge.id));
+    const selectedGroupCount = picked.length - selectedNodes.length;
 
     return (
         <div className="h-full min-w-0">
@@ -1001,12 +992,12 @@ export function ComponentInspector({ onHide }: { onHide: () => void }) {
                     data={selectedNode.data}
                     onHide={onHide}
                 />
-            ) : selectedGroup?.type === "group" ? (
-                <GroupInspector node={selectedGroup} onHide={onHide} />
-            ) : selectedShape?.type === "shape" ? (
-                <ShapeInspector node={selectedShape} onHide={onHide} />
-            ) : selectedSequence?.type === "sequence" ? (
-                <SequenceInspector node={selectedSequence} onHide={onHide} />
+            ) : sole?.type === "group" ? (
+                <GroupInspector node={sole} onHide={onHide} />
+            ) : sole?.type === "shape" ? (
+                <ShapeInspector node={sole} onHide={onHide} />
+            ) : sole?.type === "sequence" ? (
+                <SequenceInspector node={sole} onHide={onHide} />
             ) : selectedEdge ? (
                 <ConnectionInspector edge={selectedEdge} onHide={onHide} />
             ) : (
