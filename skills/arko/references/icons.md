@@ -642,6 +642,582 @@ Every icon name that Arko accepts. Use the name in backticks exactly as written.
 - `dev:intellij-idea` IntelliJ IDEA
 - `dev:cursor` Cursor
 
-## Whole icon packs
+## More Lucide icons
 
-Arko also accepts every other Lucide icon as `lc:name` and Tabler as `tb:name`. Use one only when nothing above fits. The full list is at references/more-icons.md in the Arko skill.
+- `lc:server-cog` Server Cog
+- `lc:server-crash` Server Crash
+- `lc:server-nas` Server Nas
+- `lc:server-off` Server Off
+- `lc:server-plus` Server Plus
+- `lc:cpu-ai` Cpu Ai
+- `lc:microchip` Microchip
+- `lc:circuit-board` Circuit Board
+- `lc:hard-drive-download` Hard Drive Download
+- `lc:hard-drive-upload` Hard Drive Upload
+- `lc:power` Power
+- `lc:database-arrow-down` Database Arrow Down
+- `lc:database-arrow-up` Database Arrow Up
+- `lc:database-check` Database Check
+- `lc:database-cog` Database Cog
+- `lc:database-search` Database Search
+- `lc:database-x` Database X
+- `lc:table` Table
+- `lc:table-2` Table 2
+- `lc:table-properties` Table Properties
+- `lc:sheet` Sheet
+- `lc:save` Save
+- `lc:archive` Archive
+- `lc:vault` Vault
+- `lc:barrel` Barrel
+- `lc:cloud-backup` Cloud Backup
+- `lc:cloud-check` Cloud Check
+- `lc:cloud-download` Cloud Download
+- `lc:cloud-upload` Cloud Upload
+- `lc:cloud-sync` Cloud Sync
+- `lc:cloud-off` Cloud Off
+- `lc:router` Router
+- `lc:ethernet-port` Ethernet Port
+- `lc:antenna` Antenna
+- `lc:satellite` Satellite
+- `lc:satellite-dish` Satellite Dish
+- `lc:signal` Signal
+- `lc:wifi-cog` Wifi Cog
+- `lc:wifi-lock` Wifi Lock
+- `lc:wifi-off` Wifi Off
+- `lc:globe-lock` Globe Lock
+- `lc:globe-code` Globe Code
+- `lc:globe-check` Globe Check
+- `lc:earth-lock` Earth Lock
+- `lc:link` Link
+- `lc:link-2` Link 2
+- `lc:unlink` Unlink
+- `lc:plug` Plug
+- `lc:plug-2` Plug 2
+- `lc:usb` Usb
+- `lc:bluetooth` Bluetooth
+- `lc:nfc` Nfc
+- `lc:rss` Rss
+- `lc:tower-control` Tower Control
+- `lc:chart-network` Chart Network
+- `lc:split` Split
+- `lc:merge` Merge
+- `lc:shuffle` Shuffle
+- `lc:repeat` Repeat
+- `lc:refresh-cw` Refresh Cw
+- `lc:refresh-ccw` Refresh Ccw
+- `lc:combine` Combine
+- `lc:group` Group
+- `lc:ungroup` Ungroup
+- `lc:git-fork` Git Fork
+- `lc:git-merge` Git Merge
+- `lc:git-commit-horizontal` Git Commit Horizontal
+- `lc:git-compare` Git Compare
+- `lc:git-graph` Git Graph
+- `lc:git-pull-request-draft` Git Pull Request Draft
+- `lc:milestone` Milestone
+- `lc:signpost` Signpost
+- `lc:toggle-left` Toggle Left
+- `lc:toggle-right` Toggle Right
+- `lc:funnel` Funnel
+- `lc:list-filter` List Filter
+- `lc:arrow-left-right` Arrow Left Right
+- `lc:arrow-right-left` Arrow Right Left
+- `lc:arrow-up-down` Arrow Up Down
+- `lc:import` Import
+- `lc:upload` Upload
+- `lc:download` Download
+- `lc:share-2` Share 2
+- `lc:log-in` Log In
+- `lc:log-out` Log Out
+- `lc:circle-dot-dashed` Circle Dot Dashed
+- `lc:infinity` Infinity
+- `lc:inbox` Inbox
+- `lc:mails` Mails
+- `lc:mail-check` Mail Check
+- `lc:mail-open` Mail Open
+- `lc:message-square` Message Square
+- `lc:message-square-code` Message Square Code
+- `lc:message-square-text` Message Square Text
+- `lc:messages-square` Messages Square
+- `lc:message-circle` Message Circle
+- `lc:bell` Bell
+- `lc:bell-off` Bell Off
+- `lc:megaphone` Megaphone
+- `lc:phone` Phone
+- `lc:phone-call` Phone Call
+- `lc:headset` Headset
+- `lc:at-sign` At Sign
+- `lc:file` File
+- `lc:file-text` File Text
+- `lc:file-code` File Code
+- `lc:file-cog` File Cog
+- `lc:file-key` File Key
+- `lc:file-lock` File Lock
+- `lc:file-search` File Search
+- `lc:file-chart-column` File Chart Column
+- `lc:file-spreadsheet` File Spreadsheet
+- `lc:file-archive` File Archive
+- `lc:file-check` File Check
+- `lc:file-clock` File Clock
+- `lc:file-terminal` File Terminal
+- `lc:file-input` File Input
+- `lc:file-output` File Output
+- `lc:file-database` File Database
+- `lc:files` Files
+- `lc:folder` Folder
+- `lc:folder-open` Folder Open
+- `lc:folder-cog` Folder Cog
+- `lc:folder-code` Folder Code
+- `lc:folder-tree` Folder Tree
+- `lc:folder-lock` Folder Lock
+- `lc:folder-sync` Folder Sync
+- `lc:folder-archive` Folder Archive
+- `lc:folder-key` Folder Key
+- `lc:clipboard-list` Clipboard List
+- `lc:clipboard-check` Clipboard Check
+- `lc:book` Book
+- `lc:book-open` Book Open
+- `lc:library` Library
+- `lc:notebook-text` Notebook Text
+- `lc:scroll` Scroll
+- `lc:receipt` Receipt
+- `lc:receipt-text` Receipt Text
+- `lc:newspaper` Newspaper
+- `lc:terminal` Terminal
+- `lc:code` Code
+- `lc:brackets` Brackets
+- `lc:bug` Bug
+- `lc:bug-play` Bug Play
+- `lc:variable` Variable
+- `lc:regex` Regex
+- `lc:square-function` Square Function
+- `lc:parentheses` Parentheses
+- `lc:square-code` Square Code
+- `lc:component` Component
+- `lc:package` Package
+- `lc:package-2` Package 2
+- `lc:package-check` Package Check
+- `lc:package-search` Package Search
+- `lc:puzzle` Puzzle
+- `lc:toy-brick` Toy Brick
+- `lc:toolbox` Toolbox
+- `lc:hammer` Hammer
+- `lc:cog` Cog
+- `lc:settings` Settings
+- `lc:settings-2` Settings 2
+- `lc:sliders-horizontal` Sliders Horizontal
+- `lc:command` Command
+- `lc:keyboard` Keyboard
+- `lc:shield-ban` Shield Ban
+- `lc:shield-cog` Shield Cog
+- `lc:shield-user` Shield User
+- `lc:shield-x` Shield X
+- `lc:shield-exclamation-point` Shield Exclamation Point
+- `lc:shield-keyhole` Shield Keyhole
+- `lc:shield-lock` Shield Lock
+- `lc:lock` Lock
+- `lc:lock-open` Lock Open
+- `lc:key` Key
+- `lc:key-square` Key Square
+- `lc:scan` Scan
+- `lc:scan-eye` Scan Eye
+- `lc:scan-face` Scan Face
+- `lc:scan-search` Scan Search
+- `lc:scan-text` Scan Text
+- `lc:id-card` Id Card
+- `lc:badge-check` Badge Check
+- `lc:user-check` User Check
+- `lc:user-cog` User Cog
+- `lc:user-key` User Key
+- `lc:user-lock` User Lock
+- `lc:user-search` User Search
+- `lc:user-plus` User Plus
+- `lc:user-shield` User Shield
+- `lc:user-round` User Round
+- `lc:contact` Contact
+- `lc:door-closed-locked` Door Closed Locked
+- `lc:siren` Siren
+- `lc:eye` Eye
+- `lc:eye-off` Eye Off
+- `lc:chart-area` Chart Area
+- `lc:chart-bar` Chart Bar
+- `lc:chart-column` Chart Column
+- `lc:chart-line` Chart Line
+- `lc:chart-pie` Chart Pie
+- `lc:chart-scatter` Chart Scatter
+- `lc:chart-gantt` Chart Gantt
+- `lc:chart-no-axes-column` Chart No Axes Column
+- `lc:circle-gauge` Circle Gauge
+- `lc:trending-up` Trending Up
+- `lc:trending-down` Trending Down
+- `lc:heart-pulse` Heart Pulse
+- `lc:alarm-clock` Alarm Clock
+- `lc:clock` Clock
+- `lc:timer` Timer
+- `lc:hourglass` Hourglass
+- `lc:square-activity` Square Activity
+- `lc:triangle-exclamation-point` Triangle Exclamation Point
+- `lc:octagon-exclamation-point` Octagon Exclamation Point
+- `lc:circle-exclamation-point` Circle Exclamation Point
+- `lc:circle-check` Circle Check
+- `lc:circle-x` Circle X
+- `lc:circle-play` Circle Play
+- `lc:circle-pause` Circle Pause
+- `lc:circle-stop` Circle Stop
+- `lc:circle-question-mark` Circle Question Mark
+- `lc:info` Info
+- `lc:ban` Ban
+- `lc:calendar` Calendar
+- `lc:calendar-check` Calendar Check
+- `lc:calendar-sync` Calendar Sync
+- `lc:brain` Brain
+- `lc:brain-cog` Brain Cog
+- `lc:sparkles` Sparkles
+- `lc:wand-sparkles` Wand Sparkles
+- `lc:bot-message-square` Bot Message Square
+- `lc:audio-lines` Audio Lines
+- `lc:audio-waveform` Audio Waveform
+- `lc:image` Image
+- `lc:mic` Mic
+- `lc:speech` Speech
+- `lc:languages` Languages
+- `lc:lightbulb` Lightbulb
+- `lc:target` Target
+- `lc:tablet` Tablet
+- `lc:tablet-smartphone` Tablet Smartphone
+- `lc:laptop-minimal` Laptop Minimal
+- `lc:monitor-cloud` Monitor Cloud
+- `lc:monitor-check` Monitor Check
+- `lc:monitor-activity` Monitor Activity
+- `lc:tv` Tv
+- `lc:printer` Printer
+- `lc:qr-code` Qr Code
+- `lc:scan-barcode` Scan Barcode
+- `lc:barcode` Barcode
+- `lc:layout-dashboard` Layout Dashboard
+- `lc:layout-grid` Layout Grid
+- `lc:layout-template` Layout Template
+- `lc:layout-list` Layout List
+- `lc:panel-left` Panel Left
+- `lc:camera` Camera
+- `lc:video` Video
+- `lc:webcam` Webcam
+- `lc:watch` Watch
+- `lc:gamepad-2` Gamepad 2
+- `lc:map-pin` Map Pin
+- `lc:map` Map
+- `lc:shopping-cart` Shopping Cart
+- `lc:shopping-bag` Shopping Bag
+- `lc:wallet` Wallet
+- `lc:banknote` Banknote
+- `lc:coins` Coins
+- `lc:handshake` Handshake
+- `lc:briefcase` Briefcase
+- `lc:building` Building
+- `lc:building-complex` Building Complex
+- `lc:factory` Factory
+- `lc:hospital` Hospital
+- `lc:school` School
+- `lc:house` House
+- `lc:truck` Truck
+- `lc:ship` Ship
+- `lc:plane` Plane
+- `lc:car` Car
+- `lc:scale` Scale
+- `lc:tag` Tag
+- `lc:tags` Tags
+- `lc:ticket` Ticket
+- `lc:percent` Percent
+- `lc:rocket` Rocket
+- `lc:flag` Flag
+- `lc:calculator` Calculator
+- `lc:presentation` Presentation
+- `lc:flask-conical` Flask Conical
+- `lc:test-tubes` Test Tubes
+- `lc:microscope` Microscope
+- `lc:flame` Flame
+- `lc:snowflake` Snowflake
+- `lc:recycle` Recycle
+- `lc:trash` Trash
+- `lc:life-buoy` Life Buoy
+- `lc:list` List
+- `lc:list-checks` List Checks
+- `lc:list-ordered` List Ordered
+- `lc:list-todo` List Todo
+- `lc:kanban` Kanban
+- `lc:square-kanban` Square Kanban
+- `lc:grid-3x-3` Grid 3x 3
+- `lc:columns-3` Columns 3
+- `lc:rows-3` Rows 3
+- `lc:square-stack` Square Stack
+- `lc:square-dashed` Square Dashed
+- `lc:circle` Circle
+- `lc:square` Square
+- `lc:hexagon` Hexagon
+- `lc:triangle` Triangle
+- `lc:diamond` Diamond
+- `lc:cylinder` Cylinder
+- `lc:cuboid` Cuboid
+- `lc:sigma` Sigma
+- `lc:star` Star
+- `lc:play` Play
+- `lc:loader` Loader
+- `lc:timer-reset` Timer Reset
+
+## More Tabler icons
+
+- `tb:access-point` Access Point
+- `tb:api` Api
+- `tb:api-book` Api Book
+- `tb:ai` Ai
+- `tb:ai-agent` Ai Agent
+- `tb:ai-agents` Ai Agents
+- `tb:ai-gateway` Ai Gateway
+- `tb:serverless` Serverless
+- `tb:load-balancer` Load Balancer
+- `tb:topology-bus` Topology Bus
+- `tb:topology-complex` Topology Complex
+- `tb:topology-full` Topology Full
+- `tb:topology-full-hierarchy` Topology Full Hierarchy
+- `tb:topology-ring` Topology Ring
+- `tb:topology-ring-2` Topology Ring 2
+- `tb:topology-ring-3` Topology Ring 3
+- `tb:topology-star` Topology Star
+- `tb:topology-star-2` Topology Star 2
+- `tb:topology-star-ring` Topology Star Ring
+- `tb:topology-star-ring-2` Topology Star Ring 2
+- `tb:http-connect` Http Connect
+- `tb:http-delete` Http Delete
+- `tb:http-get` Http Get
+- `tb:http-head` Http Head
+- `tb:http-options` Http Options
+- `tb:http-patch` Http Patch
+- `tb:http-post` Http Post
+- `tb:http-put` Http Put
+- `tb:json` Json
+- `tb:csv` Csv
+- `tb:sql` Sql
+- `tb:binary-tree-2` Binary Tree 2
+- `tb:cylinder` Cylinder
+- `tb:database` Database
+- `tb:database-share` Database Share
+- `tb:database-code` Database Code
+- `tb:database-leak` Database Leak
+- `tb:server` Server
+- `tb:server-2` Server 2
+- `tb:server-bolt` Server Bolt
+- `tb:cloud-code` Cloud Code
+- `tb:cloud-data-connection` Cloud Data Connection
+- `tb:cloud-lock` Cloud Lock
+- `tb:cloud-key` Cloud Key
+- `tb:cloud-search` Cloud Search
+- `tb:cloud-share` Cloud Share
+- `tb:cloud-bolt` Cloud Bolt
+- `tb:device-desktop-analytics` Device Desktop Analytics
+- `tb:device-desktop-code` Device Desktop Code
+- `tb:device-cctv` Device Cctv
+- `tb:device-sim` Device Sim
+- `tb:device-sd-card` Device Sd Card
+- `tb:device-workstation` Device Workstation
+- `tb:device-remote` Device Remote
+- `tb:device-floppy` Device Floppy
+- `tb:device-usb` Device Usb
+- `tb:device-mobile-code` Device Mobile Code
+- `tb:device-mobile-message` Device Mobile Message
+- `tb:device-tablet-code` Device Tablet Code
+- `tb:devices` Devices
+- `tb:devices-2` Devices 2
+- `tb:devices-code` Devices Code
+- `tb:devices-pc` Devices Pc
+- `tb:git-cherry-pick` Git Cherry Pick
+- `tb:git-merge-queue` Git Merge Queue
+- `tb:git-commit` Git Commit
+- `tb:logic-and` Logic And
+- `tb:logic-or` Logic Or
+- `tb:logic-not` Logic Not
+- `tb:logic-nand` Logic Nand
+- `tb:logic-nor` Logic Nor
+- `tb:logic-xor` Logic Xor
+- `tb:hierarchy-2` Hierarchy 2
+- `tb:hierarchy-3` Hierarchy 3
+- `tb:arrows-join` Arrows Join
+- `tb:arrows-shuffle` Arrows Shuffle
+- `tb:arrows-exchange` Arrows Exchange
+- `tb:arrows-random` Arrows Random
+- `tb:arrows-diff` Arrows Diff
+- `tb:arrows-transfer-up` Arrows Transfer Up
+- `tb:arrows-transfer-down` Arrows Transfer Down
+- `tb:relation-one-to-one` Relation One To One
+- `tb:relation-one-to-many` Relation One To Many
+- `tb:table-alias` Table Alias
+- `tb:table-export` Table Export
+- `tb:table-import` Table Import
+- `tb:table-column` Table Column
+- `tb:table-row` Table Row
+- `tb:table-shortcut` Table Shortcut
+- `tb:table-options` Table Options
+- `tb:stack` Stack
+- `tb:stack-3` Stack 3
+- `tb:stack-push` Stack Push
+- `tb:stack-pop` Stack Pop
+- `tb:transfer` Transfer
+- `tb:transfer-in` Transfer In
+- `tb:transfer-out` Transfer Out
+- `tb:transaction-dollar` Transaction Dollar
+- `tb:lambda` Lambda
+- `tb:math-function` Math Function
+- `tb:function` Function
+- `tb:file-lambda` File Lambda
+- `tb:file-function` File Function
+- `tb:world` World
+- `tb:world-www` World Www
+- `tb:world-code` World Code
+- `tb:world-download` World Download
+- `tb:world-upload` World Upload
+- `tb:world-share` World Share
+- `tb:world-search` World Search
+- `tb:world-bolt` World Bolt
+- `tb:lock-password` Lock Password
+- `tb:lock-code` Lock Code
+- `tb:password` Password
+- `tb:password-user` Password User
+- `tb:password-fingerprint` Password Fingerprint
+- `tb:shield-code` Shield Code
+- `tb:shield-key` Shield Key
+- `tb:shield-search` Shield Search
+- `tb:shield-bolt` Shield Bolt
+- `tb:certificate` Certificate
+- `tb:certificate-2` Certificate 2
+- `tb:rubber-stamp` Rubber Stamp
+- `tb:license` License
+- `tb:fingerprint-scan` Fingerprint Scan
+- `tb:building-bank` Building Bank
+- `tb:building-store` Building Store
+- `tb:building-warehouse` Building Warehouse
+- `tb:building-factory-2` Building Factory 2
+- `tb:building-hospital` Building Hospital
+- `tb:building-broadcast-tower` Building Broadcast Tower
+- `tb:building-skyscraper` Building Skyscraper
+- `tb:building-community` Building Community
+- `tb:building-airport` Building Airport
+- `tb:building-cog` Building Cog
+- `tb:buildings` Buildings
+- `tb:message-code` Message Code
+- `tb:messages` Messages
+- `tb:robot` Robot
+- `tb:robot-face` Robot Face
+- `tb:user-code` User Code
+- `tb:user-scan` User Scan
+- `tb:spy` Spy
+- `tb:report-analytics` Report Analytics
+- `tb:report-search` Report Search
+- `tb:report-money` Report Money
+- `tb:cell-signal-5` Cell Signal 5
+- `tb:signal-4g` Signal 4g
+- `tb:signal-5g` Signal 5g
+- `tb:signal-lte` Signal Lte
+- `tb:antenna-bars-5` Antenna Bars 5
+- `tb:broadcast` Broadcast
+- `tb:versions` Versions
+- `tb:timeline` Timeline
+- `tb:subtask` Subtask
+- `tb:source-code` Source Code
+- `tb:container` Container
+- `tb:components` Components
+- `tb:cube` Cube
+- `tb:cube-send` Cube Send
+- `tb:hexagons` Hexagons
+- `tb:box-model` Box Model
+- `tb:blocks` Blocks
+- `tb:packages` Packages
+- `tb:package-export` Package Export
+- `tb:package-import` Package Import
+- `tb:protocol` Protocol
+- `tb:pipeline` Pipeline
+- `tb:matrix` Matrix
+- `tb:vector` Vector
+- `tb:vector-triangle` Vector Triangle
+- `tb:outbound` Outbound
+- `tb:script` Script
+- `tb:settings-automation` Settings Automation
+- `tb:settings-code` Settings Code
+- `tb:adjustments-horizontal` Adjustments Horizontal
+- `tb:test-pipe` Test Pipe
+- `tb:test-pipe-2` Test Pipe 2
+- `tb:tournament` Tournament
+- `tb:spider` Spider
+- `tb:virus-search` Virus Search
+- `tb:traffic-lights` Traffic Lights
+- `tb:barrier-block` Barrier Block
+- `tb:wall` Wall
+- `tb:progress` Progress
+- `tb:progress-check` Progress Check
+- `tb:progress-bolt` Progress Bolt
+- `tb:replace` Replace
+- `tb:code-dots` Code Dots
+- `tb:code-variable` Code Variable
+- `tb:code-ai` Code Ai
+- `tb:codeblock` Codeblock
+- `tb:truck-delivery` Truck Delivery
+- `tb:tool` Tool
+- `tb:tools` Tools
+- `tb:credit-card-pay` Credit Card Pay
+- `tb:cash-register` Cash Register
+- `tb:chart-dots-2` Chart Dots 2
+- `tb:chart-sankey` Chart Sankey
+- `tb:chart-histogram` Chart Histogram
+- `tb:chart-treemap` Chart Treemap
+- `tb:chart-funnel` Chart Funnel
+- `tb:chart-infographic` Chart Infographic
+- `tb:chart-candle` Chart Candle
+- `tb:chart-radar` Chart Radar
+- `tb:alert-hexagon` Alert Hexagon
+- `tb:bell-ringing` Bell Ringing
+- `tb:bucket` Bucket
+- `tb:clock-play` Clock Play
+- `tb:clock-cog` Clock Cog
+- `tb:calendar-event` Calendar Event
+- `tb:calendar-time` Calendar Time
+- `tb:file-certificate` File Certificate
+- `tb:file-invoice` File Invoice
+- `tb:file-rss` File Rss
+- `tb:file-delta` File Delta
+- `tb:file-zip` File Zip
+- `tb:file-code-2` File Code 2
+- `tb:cookie` Cookie
+- `tb:puzzle-2` Puzzle 2
+- `tb:refresh-dot` Refresh Dot
+- `tb:route-scan` Route Scan
+- `tb:route-square` Route Square
+- `tb:route-alt-left` Route Alt Left
+- `tb:analyze` Analyze
+- `tb:heart-rate-monitor` Heart Rate Monitor
+- `tb:zoom-code` Zoom Code
+- `tb:circles-relation` Circles Relation
+- `tb:circuit-switch-closed` Circuit Switch Closed
+- `tb:math-function-y` Math Function Y
+- `tb:switch-horizontal` Switch Horizontal
+- `tb:switch-3` Switch 3
+- `tb:transition-right` Transition Right
+- `tb:webhook-off` Webhook Off
+- `tb:gauge` Gauge
+- `tb:dashboard` Dashboard
+- `tb:cpu` Cpu
+- `tb:waveform` Waveform
+- `tb:waves-electricity` Waves Electricity
+- `tb:perspective` Perspective
+- `tb:note` Note
+- `tb:checklist` Checklist
+- `tb:mailbox` Mailbox
+- `tb:send` Send
+- `tb:speakerphone` Speakerphone
+- `tb:id-badge-2` Id Badge 2
+- `tb:user-shield` User Shield
+- `tb:lifebuoy` Lifebuoy
+- `tb:scan-traces` Scan Traces
+- `tb:scan-cube` Scan Cube
+- `tb:viewfinder` Viewfinder
+- `tb:text-scan-2` Text Scan 2
+- `tb:bandage` Bandage
+- `tb:building-bridge` Building Bridge
+- `tb:building-tunnel` Building Tunnel

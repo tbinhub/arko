@@ -18,11 +18,9 @@ type Entry = {
     label: string;
     // Name and label split into words
     words: Set<string>;
-    // Part of a whole icon pack rather than the library
+    // Offered in the picker but not in the library
     extra: boolean;
 };
-
-export const extraIconGroupIds = ["lucide-more", "tabler-more"];
 
 function toKey(value: string) {
     return value

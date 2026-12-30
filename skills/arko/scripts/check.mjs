@@ -24,9 +24,6 @@ const icons = new Map();
 for (const match of iconList.matchAll(/^- `([^`]+)`\s*(.*)$/gm)) {
     icons.set(match[1], match[2].trim());
 }
-// Whole icon packs are written in their own file without labels
-const packList = readFileSync(join(here, "..", "references", "more-icons.md"), "utf8");
-for (const match of packList.matchAll(/`((?:lc|tb):[^`]+)`/g)) icons.set(match[1], "");
 
 const nodeColors = [
     "default",

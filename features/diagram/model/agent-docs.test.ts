@@ -7,7 +7,6 @@ import {
     agentGuideExample,
     buildAgentGuideFile,
     buildIconReferenceFile,
-    buildMoreIconsFile,
     buildSkillFile,
     roleIcons,
 } from "./agent-docs";
@@ -21,7 +20,6 @@ const checker = join(root, "skills/arko/scripts/check.mjs");
 const files = [
     ["skills/arko/SKILL.md", buildSkillFile],
     ["skills/arko/references/icons.md", buildIconReferenceFile],
-    ["skills/arko/references/more-icons.md", buildMoreIconsFile],
     ["public/agent.md", buildAgentGuideFile],
 ] as const;
 
@@ -95,7 +93,7 @@ describe("agent docs", () => {
     });
 
     it("lists every icon", () => {
-        const text = buildIconReferenceFile() + buildMoreIconsFile();
+        const text = buildIconReferenceFile();
         for (const group of getIconCatalog()) {
             for (const icon of group.icons) {
                 expect(text).toContain(`\`${icon.name}\``);

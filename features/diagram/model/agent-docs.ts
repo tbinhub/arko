@@ -16,7 +16,7 @@ import {
     specNodeSizes,
     specSpacings,
 } from "./arko-spec";
-import { extraIconGroupIds, getIconCatalog } from "./icon-catalog";
+import { getIconCatalog } from "./icon-catalog";
 
 // A small diagram used as the example in the guide
 // A test builds it so the example can never be wrong
@@ -633,8 +633,7 @@ Arko reports each problem with its place, for example \`nodes[2] ("db") icon "po
 }
 
 function iconReference() {
-    const library = getIconCatalog()
-        .filter((group) => !extraIconGroupIds.includes(group.id))
+    return getIconCatalog()
         .map(
             (group) =>
                 `## ${group.label}\n\n${group.icons
@@ -642,24 +641,6 @@ function iconReference() {
                     .join("\n")}`,
         )
         .join("\n\n");
-    return `${library}\n\n## Whole icon packs\n\nArko also accepts every other Lucide icon as \`lc:name\` and Tabler as \`tb:name\`. Use one only when nothing above fits. The full list is at references/more-icons.md in the Arko skill.`;
-}
-
-// Thousands of pack names live apart so the main list stays quick to read
-export function buildMoreIconsFile() {
-    const packs = getIconCatalog()
-        .filter((group) => extraIconGroupIds.includes(group.id))
-        .map(
-            (group) =>
-                `## ${group.label}\n\n${group.icons.map((icon) => `\`${icon.name}\``).join(" ")}`,
-        )
-        .join("\n\n");
-    return `# Arko icon packs
-
-Search this file for a word and use the whole name in backticks.
-
-${packs}
-`;
 }
 
 export const AGENT_SKILL_NAME = "arko";
