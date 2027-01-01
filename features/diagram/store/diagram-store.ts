@@ -186,6 +186,7 @@ type DiagramEditorState = {
     deleteEdge: (edgeId: string) => void;
     addComponentNode: (data: ComponentNodeData, position: { x: number; y: number }) => string;
     updateComponentNode: (nodeId: string, data: ComponentNodeData) => void;
+    placeNode: (nodeId: string, position: { x: number; y: number }) => void;
     addShapeNode: (kind: ShapeKind, position: { x: number; y: number }) => string;
     updateShapeNode: (nodeId: string, patch: Partial<ShapeNodeData>) => void;
     requestShapeEdit: (nodeId: string | null) => void;
@@ -231,6 +232,7 @@ type DiagramEditorState = {
     selectComponentNode: (nodeId: string) => void;
     setSelection: (nodeIds: string[], edgeIds: string[]) => void;
     selectAll: () => void;
+    clearSelection: () => void;
     deleteSelection: () => void;
     beginTransaction: () => void;
     setTitle: (title: string) => void;
@@ -626,6 +628,19 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 revision: state.revision + 1,
             }));
             return node.id;
+        },
+
+        // Part of adding a node so it makes no history step of its own
+        placeNode: (nodeId, position) => {
+            set((state) => ({
+                document: withGraph(state.document, {
+                    nodes: state.document.nodes.map((node) =>
+                        node.id === nodeId ? { ...node, position } : node,
+                    ),
+                    edges: state.document.edges,
+                }),
+                revision: state.revision + 1,
+            }));
         },
 
         addShapeNode: (kind, position) => {
@@ -1602,6 +1617,19 @@ export function createDiagramStore(initialDocument: DiagramDocument) {
                 },
                 selectedNodeIds,
                 selectedEdgeIds,
+                selectedSequencePart: null,
+            }));
+        },
+
+        clearSelection: () => {
+            set((state) => ({
+                document: {
+                    ...state.document,
+                    nodes: state.document.nodes.map((node) => withSelected(node, false)),
+                    edges: state.document.edges.map((edge) => withSelected(edge, false)),
+                },
+                selectedNodeIds: [],
+                selectedEdgeIds: [],
                 selectedSequencePart: null,
             }));
         },
