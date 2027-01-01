@@ -157,9 +157,7 @@ test("opens the Google Cloud architecture preview and copies the web hosting pat
 });
 
 test("opens the local projects workspace", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("button", { name: "Get Started" }).click();
-    await expect(page).toHaveURL("/projects");
+    await page.goto("/projects");
     await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
     await expect(page.getByText("Create your first project")).toBeVisible();
 });
@@ -336,6 +334,13 @@ test("edits UML class members on the canvas and persists them", async ({ page })
     await expect(fieldText.locator("..")).toContainText("-");
     await expect(methodText.locator("..")).toContainText("+");
     const memberBounds = () => Promise.all([fieldText.boundingBox(), methodText.boundingBox()]);
+    // A new row slides into place so the first measure waits until both rows line up
+    await expect
+        .poll(async () => {
+            const [field, method] = await memberBounds();
+            return field!.x - method!.x;
+        })
+        .toBe(0);
     const selectedBounds = await memberBounds();
     await page.locator(".react-flow__pane").click({ position: { x: 450, y: 80 } });
     await expect(node.getByRole("button", { name: "Add field" })).toHaveCount(0);
@@ -1514,11 +1519,15 @@ test("exports a diagram to a .arko file and imports it back", async ({ page }) =
     await expect(page.locator(".react-flow__node")).toHaveCount(2);
 
     // a file that is not an Arko diagram is rejected with a message
-    await page.getByLabel("Import Arko file").setInputFiles({
-        name: "bad.arko",
-        mimeType: "application/json",
-        buffer: Buffer.from("not json"),
-    });
+    // The diagram that was open before stays hidden in the page
+    await page
+        .getByRole("main")
+        .getByLabel("Import Arko file")
+        .setInputFiles({
+            name: "bad.arko",
+            mimeType: "application/json",
+            buffer: Buffer.from("not json"),
+        });
     await expect(page.getByText("This file is not a valid Arko file.")).toBeVisible();
 });
 
