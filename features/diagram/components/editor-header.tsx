@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
     BookOpen,
+    Compass,
     Download,
     Image as ImageIcon,
     Package,
@@ -35,6 +36,7 @@ import {
     exportDiagramImage,
     type DiagramImageFormat,
 } from "@/features/diagram/model/export-diagram-image";
+import { useOnboardingStore } from "@/features/onboarding/lib/onboarding-store";
 import { importDiagram } from "@/features/projects/lib/project-repository";
 import { DiagramSwitcher } from "@/features/projects/components/diagram-switcher";
 
@@ -83,6 +85,7 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
     const redo = useDiagramStore((state) => state.redo);
     const canUndo = useDiagramStore((state) => state.past.length > 0);
     const canRedo = useDiagramStore((state) => state.future.length > 0);
+    const showOnboarding = useOnboardingStore((state) => state.show);
     const store = useDiagramStoreApi();
     const router = useRouter();
     const fileInput = useRef<HTMLInputElement>(null);
@@ -190,6 +193,21 @@ export function EditorHeader({ projectId, diagramId }: { projectId: string; diag
                     </Tooltip>
                 </div>
                 <Separator orientation="vertical" className="mx-2 h-5! w-px! shrink-0 bg-border" />
+                <Tooltip>
+                    <TooltipTrigger
+                        render={
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Take the tour"
+                                onClick={() => showOnboarding("welcome")}
+                            />
+                        }
+                    >
+                        <Compass className="size-4.5" />
+                    </TooltipTrigger>
+                    <TooltipContent>Take the tour</TooltipContent>
+                </Tooltip>
                 <ThemeToggle />
                 <input
                     ref={fileInput}

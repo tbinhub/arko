@@ -3,6 +3,7 @@
 import { ReactFlowProvider } from "@xyflow/react";
 import type { DiagramDocument } from "@/features/diagram/model/types";
 import { DiagramStoreProvider } from "@/features/diagram/store/diagram-store-provider";
+import { Onboarding } from "@/features/onboarding/components/onboarding";
 import { EditorHeader } from "./editor-header";
 import { EditorKeyboardShortcuts } from "./editor-keyboard-shortcuts";
 import { EditorPersistence } from "./editor-persistence";
@@ -26,6 +27,7 @@ export function EditorShell({
                             <EditorWorkspace />
                         </div>
                     </main>
+                    <Onboarding diagramId={initialDocument.id} />
                 </EditorKeyboardShortcuts>
             </ReactFlowProvider>
         </DiagramStoreProvider>

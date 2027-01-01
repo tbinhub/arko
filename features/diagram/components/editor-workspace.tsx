@@ -52,7 +52,10 @@ export function EditorWorkspace() {
             <div className="min-h-0 min-w-0">
                 <DiagramCanvas />
             </div>
-            <div className={isInspectorVisible ? "min-h-0 min-w-0 bg-muted/15" : "min-h-0 min-w-0"}>
+            <div
+                data-onboarding="inspector"
+                className={isInspectorVisible ? "min-h-0 min-w-0 bg-muted/15" : "min-h-0 min-w-0"}
+            >
                 {isInspectorVisible ? (
                     <ComponentInspector onHide={() => setIsInspectorVisible(false)} />
                 ) : null}

@@ -97,6 +97,7 @@ function LibraryItem({ item }: { item: NodeLibraryItem }) {
                         role="button"
                         tabIndex={0}
                         draggable
+                        data-onboarding={`library-${item.id}`}
                         aria-label={`Add ${item.label}`}
                         className="group flex aspect-square min-w-0 cursor-grab touch-none flex-col items-center justify-center gap-2 rounded-lg border bg-background p-2 text-center shadow-xs select-none transition-[border-color,box-shadow,background-color] duration-150 hover:border-foreground/20 hover:bg-accent/50 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none active:cursor-grabbing active:bg-accent"
                         onClick={addAtCanvasCenter}
@@ -605,7 +606,10 @@ export function NodeLibraryPanel({ onHide }: { onHide: () => void }) {
                             ) : null}
                             {groups.map((group) => (
                                 <AccordionItem key={group.id} value={group.id} className="border-0">
-                                    <AccordionTrigger className="px-1 py-2.5 text-xs font-semibold tracking-wide uppercase hover:no-underline">
+                                    <AccordionTrigger
+                                        data-onboarding={`library-group-${group.id}`}
+                                        className="px-1 py-2.5 text-xs font-semibold tracking-wide uppercase hover:no-underline"
+                                    >
                                         {group.label}
                                     </AccordionTrigger>
                                     <AccordionContent className="grid grid-cols-[repeat(auto-fill,4.6875rem)] justify-between gap-2 px-0.5 pb-3">
