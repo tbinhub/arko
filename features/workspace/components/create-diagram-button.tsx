@@ -4,12 +4,19 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
 type CreateDiagramButtonProps = {
     children?: React.ReactNode;
     variant?: "default" | "outline" | "ghost";
     className?: string;
     showIcon?: boolean;
 };
+
+// The database code loads on the click so the home page stays light
+async function resolveRoute() {
+    const { resolveGetStarted } = await import("@/features/onboarding/lib/open-starter");
+    return resolveGetStarted();
+}
 
 export function CreateDiagramButton({
     children = "New diagram",
@@ -21,7 +28,11 @@ export function CreateDiagramButton({
     const [isPending, startTransition] = useTransition();
 
     function createDiagram() {
-        startTransition(() => router.push("/projects"));
+        startTransition(async () => {
+            // The projects page is always a safe place to land
+            const route = await resolveRoute().catch(() => undefined);
+            startTransition(() => router.push(route ?? "/projects"));
+        });
     }
 
     return (
